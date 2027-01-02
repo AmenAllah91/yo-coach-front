@@ -12,7 +12,7 @@
 }
 
 .assign-modal {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   width: 100%;
   max-width: 420px;
   border-radius: 12px;
@@ -24,7 +24,7 @@
 /* Header */
 .assign-modal-header {
   padding: 1.5rem;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -69,8 +69,8 @@
 .assign-option {
   width: 100%;
   border-radius: 12px;
-  border: 2px solid light-dark(#e5e7eb, #34393f);
-  background-color: light-dark(#ffffff, #1d2125);
+  border: 2px solid light-dark(#e5e7eb, #24344c);
+  background-color: light-dark(#ffffff, #121e32);
   padding: 1rem;
   display: flex;
   align-items: center;

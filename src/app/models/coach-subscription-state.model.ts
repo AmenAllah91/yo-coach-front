@@ -7,8 +7,25 @@ export interface CoachSubscriptionState {
   /** Null when the coach has no subscription. */
   status?: CoachSubscriptionStatus | null;
   readOnly: boolean;
-  /** 2026-12-18: personal invitation (access offered by YoCoach): shown as « Invité » only, nothing promised after. */
+  /**
+   * An offered period is running (it decides the rights). 2026-12-18: personal invitation shown as « Invité » only;
+   * since the audit of 2026-12-29 (G3) the screens go by {@link isInvitedCoach}, not by this alone.
+   */
   complimentary?: boolean;
+  /** Audit 2026-12-29 (G3): why the access is offered (PAYMENT_INCIDENT included). */
+  complimentaryReason?: string | null;
+  /**
+   * Audit 2026-12-29 (G3, sent by YoSales): « Invité, rien à payer ». False for a paying coach given a free period, an
+   * invoice still to pay or a payment-incident access. Absent from an older server: {@link complimentary} decides.
+   */
+  invited?: boolean | null;
+  /** End (exclusive) of the offered period, null without end (sent by YoCoach since the official launch, 2026-12-29). */
+  complimentaryEndsAt?: string | null;
+  /**
+   * 2026-12-29: YoCoach is officially launched. From then on an invited coach sees the last day of his offered access
+   * and can choose a subscription (before, no date and no price).
+   */
+  launched?: boolean | null;
   trialEndsAt?: string | null;
   /** Days of trial left in the coach's time zone, today included (1 = last day, 0 = over). Null outside a trial. */
   trialDaysLeft?: number | null;
@@ -183,4 +200,57 @@ export interface CoachFeature {
   allowed: boolean;
   /** QUANTITY: allowed in the period (null = no limit). */
   limit?: number | null;
+  /** Features offered on top of the plan (2027-01-02): the coach has it only thanks to a gift of the admin. */
+  gift?: boolean | null;
+  /** End of that gift (first instant without it); null = without end. */
+  giftEndsAt?: string | null;
+}
+
+/**
+ * Audit 2026-12-29 (G3): the coach is shown « Invité, rien à payer » (no plan, no price, no invoices). Before, any
+ * offered period did it, so a paying coach given a free month or a coach during a payment incident lost the sight of
+ * his invoice to pay.
+ */
+export function isInvitedCoach(state: Pick<CoachSubscriptionState, 'complimentary' | 'invited'> | null | undefined): boolean {
+  if (!state?.complimentary) return false;
+  return state.invited ?? true;
+}
+
+/** 2026-12-29: an invited coach after the official launch: he sees his last day and the subscriptions. */
+export function invitedAfterLaunch(state: Pick<CoachSubscriptionState, 'complimentary' | 'invited' | 'launched'> | null | undefined): boolean {
+  return isInvitedCoach(state) && !!state?.launched;
+}
+
+/**
+ * The last day of the offered access as yyyy-MM-dd (the day before its exclusive end, in the coach's zone), null
+ * without end.
+ */
+export function offeredLastDay(state: Pick<CoachSubscriptionState, 'complimentaryEndsAt' | 'timeZone'> | null | undefined): string | null {
+  const end = state?.complimentaryEndsAt;
+  if (!end) return null;
+  const instant = new Date(end);
+  if (isNaN(instant.getTime())) return null;
+  let day: string;
+  try {
+    // en-CA writes yyyy-MM-dd.
+    day = new Intl.DateTimeFormat('en-CA', { timeZone: state?.timeZone || 'Africa/Tunis', year: 'numeric', month: '2-digit', day: '2-digit' }).format(instant);
+  } catch {
+    day = instant.toISOString().slice(0, 10);
+  }
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+/** Days of offered access left, today included (1 = last day); null without end. */
+export function offeredDaysLeft(state: Pick<CoachSubscriptionState, 'complimentaryEndsAt' | 'timeZone'> | null | undefined, now = new Date()): number | null {
+  const last = offeredLastDay(state);
+  if (!last) return null;
+  let today: string;
+  try {
+    today = new Intl.DateTimeFormat('en-CA', { timeZone: state?.timeZone || 'Africa/Tunis', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  } catch {
+    today = now.toISOString().slice(0, 10);
+  }
+  const days = Math.round((Date.parse(last + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86_400_000) + 1;
+  return Math.max(0, days);
 }

@@ -9,8 +9,10 @@ import { BehaviorSubject, Subject, debounceTime, distinctUntilChanged, switchMap
 import { AdminPaymentsService, PaymentPage, PaymentFilters } from '../../../service/admin-payments.service';
 
 import { PaymentIncidentCardComponent } from '../payment-incident/payment-incident-card.component';
+import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 @Component({selector:'app-admin-payments',standalone:true,
-  imports:[CommonModule,FormsModule,RouterLink,TranslateModule,FeatherModule,PaymentIncidentCardComponent],
+  imports:[PaginationComponent, CommonModule,FormsModule,RouterLink,TranslateModule,FeatherModule,PaymentIncidentCardComponent],
   templateUrl:'./admin-payments.component.html',styleUrl:'./admin-payments.component.scss'})
 export class AdminPaymentsComponent implements OnInit {
   /** 2026-12-14: Finance reads this page too; the payment incident (start / end) stays with administrators. */
@@ -37,6 +39,8 @@ export class AdminPaymentsComponent implements OnInit {
   reset() {this.filters=this.emptyFilters();this.reload$.next();}
   refresh() {this.reload$.next();}
   page(delta:number) {this.filters.page+=delta;this.reload$.next();}
-  back() {this.location.back();}
+  goToPage(page:number) {this.filters.page=page;this.reload$.next();}
+  get pageCount() {return this.result?Math.ceil(this.result.totalElements/this.filters.size):0;}
+  back() {goBackInApp('/');}
   get lastPage() {return !this.result||(this.filters.page+1)*this.filters.size>=this.result.totalElements;}
 }

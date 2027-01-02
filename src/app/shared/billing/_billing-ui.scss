@@ -17,10 +17,10 @@ $bx-ink-2: light-dark(#344054, #c6cdd8);
 $bx-muted: light-dark(#667085, #98a2b0);
 $bx-faint: light-dark(#98a2b3, #6f7883);
 $bx-line: light-dark(#e3e8ef, #2e353d);
-$bx-line-soft: light-dark(#eef2f6, #262c33);
-$bx-surface: light-dark(#ffffff, #1b1f24);
-$bx-subtle: light-dark(#f8fafc, #171b20);
-$bx-canvas: light-dark(#f4f6f9, #121519);
+$bx-line-soft: light-dark(#eef2f6, #1b2943);
+$bx-surface: light-dark(#ffffff, #131d30);
+$bx-subtle: light-dark(#f8fafc, #10192b);
+$bx-canvas: light-dark(#f4f6f9, #0d1422);
 $bx-radius: 14px;
 $bx-radius-sm: 10px;
 $bx-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .05);
@@ -170,7 +170,7 @@ $bx-info-line: light-dark(#b9e6fe, #1e4a62);
   td::before { content: none; }
   tbody tr:last-child td { border-bottom: 0; }
   tbody tr { transition: background-color .12s ease; }
-  tbody tr:hover td { background: light-dark(#fbfcfe, #1e2328); }
+  tbody tr:hover td { background: light-dark(#fbfcfe, #152136); }
   .bx-right { text-align: end; }
 }
 

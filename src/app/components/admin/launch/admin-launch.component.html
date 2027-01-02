@@ -1,0 +1,170 @@
+<main class="page-container" [attr.aria-busy]="loading">
+  <header class="page-header">
+    <button type="button" class="app-page-back" (click)="back()" [attr.aria-label]="'BACK' | translate"><i-feather name="arrow-left"></i-feather></button>
+    <div class="header-content">
+      <h1>{{ 'ADMIN_LAUNCH' | translate }}</h1>
+      <p>{{ 'LAUNCH_PAGE_SUBTITLE' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="secondary-btn" [disabled]="loading" (click)="load()"><i-feather name="refresh-cw"></i-feather>{{ 'ADMIN_REFRESH' | translate }}</button>
+      <button type="button" class="secondary-btn" [disabled]="loading || !view" (click)="preview(true)"><i-feather name="eye"></i-feather>{{ 'LAUNCH_PREVIEW_WINDOW' | translate }}</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <p *ngIf="loading" role="status" class="notice">{{ 'LOADING' | translate }}</p>
+    <p *ngIf="error" role="alert" class="notice error">{{ 'LAUNCH_ERR_LOAD' | translate }} <button type="button" (click)="load()">{{ 'COACH_RETRY' | translate }}</button></p>
+
+    <ng-container *ngIf="view && !loading">
+      <!-- Where the launch stands. -->
+      <section class="launch-state" [attr.data-status]="status" role="status">
+        <div class="launch-state__icon" aria-hidden="true">
+          <i-feather [name]="status === 'DONE' ? 'award' : status === 'RUNNING' ? 'loader' : status === 'PLANNED' ? 'calendar' : 'flag'"></i-feather>
+        </div>
+        <div class="launch-state__text">
+          <ng-container [ngSwitch]="status">
+            <ng-container *ngSwitchCase="'NONE'">
+              <h2>{{ 'LAUNCH_STATE_NONE' | translate }}</h2>
+              <p>{{ 'LAUNCH_STATE_NONE_TEXT' | translate }}</p>
+            </ng-container>
+            <ng-container *ngSwitchCase="'PLANNED'">
+              <h2>{{ 'LAUNCH_STATE_PLANNED' | translate: { date: longDate(view.plan?.launchDate) } }}</h2>
+              <p>{{ 'LAUNCH_STATE_PLANNED_TEXT' | translate }}</p>
+            </ng-container>
+            <ng-container *ngSwitchCase="'RUNNING'">
+              <h2>{{ 'LAUNCH_STATE_RUNNING' | translate }}</h2>
+              <p>{{ 'LAUNCH_STATE_RUNNING_TEXT' | translate }}</p>
+            </ng-container>
+            <ng-container *ngSwitchCase="'DONE'">
+              <h2>{{ 'LAUNCH_STATE_DONE' | translate: { date: longDate(view.plan?.launchDate) } }}</h2>
+              <p *ngIf="view.plan?.report as r">
+                {{ 'LAUNCH_REPORT' | translate: { periods: r.periodsChanged, emails: r.emailsSent } }}
+                <span *ngIf="r.emailsFailed" class="danger"> · {{ 'LAUNCH_REPORT_EMAILS_FAILED' | translate: { count: r.emailsFailed } }}</span>
+              </p>
+              <ul *ngIf="view.plan?.report?.failures?.length" class="failures">
+                <li *ngFor="let f of view.plan?.report?.failures" class="danger">{{ f }}</li>
+              </ul>
+            </ng-container>
+          </ng-container>
+        </div>
+        <div class="launch-state__chips">
+          <span class="chip" [class.on]="view.signupOpen"><i-feather [name]="view.signupOpen ? 'unlock' : 'lock'"></i-feather>{{ (view.signupOpen ? 'LAUNCH_SIGNUP_IS_OPEN' : 'LAUNCH_SIGNUP_IS_CLOSED') | translate }}</span>
+          <span class="chip" [class.on]="view.siteOpen"><i-feather name="globe"></i-feather>{{ (view.siteOpen ? 'LAUNCH_SITE_IS_OPEN' : 'LAUNCH_SITE_IS_CLOSED') | translate }}</span>
+        </div>
+      </section>
+
+      <!-- 1. The day. -->
+      <section *ngIf="editable" class="form-card">
+        <h2><span class="step">1</span>{{ 'LAUNCH_STEP_DAY' | translate }}</h2>
+        <label class="field narrow">
+          <span>{{ 'LAUNCH_DATE' | translate }}</span>
+          <input type="date" [min]="view.today" [(ngModel)]="launchDate" (ngModelChange)="onLaunchDateChange()">
+        </label>
+        <p class="hint">{{ 'LAUNCH_DAY_HINT' | translate }}</p>
+        <label class="check">
+          <input type="checkbox" [(ngModel)]="openSignup">
+          <span><strong>{{ 'LAUNCH_OPEN_SIGNUP' | translate }}</strong><small>{{ (view.signupOpen ? 'LAUNCH_OPEN_SIGNUP_ALREADY' : 'LAUNCH_OPEN_SIGNUP_HINT') | translate }}</small></span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [(ngModel)]="openSite">
+          <span><strong>{{ 'LAUNCH_OPEN_SITE' | translate }}</strong><small>{{ (view.siteOpen ? 'LAUNCH_OPEN_SITE_ALREADY' : 'LAUNCH_OPEN_SITE_HINT') | translate }}</small></span>
+        </label>
+      </section>
+
+      <!-- 2. The invited coaches. -->
+      <section *ngIf="editable" class="form-card">
+        <h2><span class="step">2</span>{{ 'LAUNCH_STEP_INVITED' | translate }}</h2>
+        <div class="choices" role="radiogroup" [attr.aria-label]="'LAUNCH_STEP_INVITED' | translate">
+          <label class="choice" [class.selected]="endMode === 'SAME_DATE'">
+            <input type="radio" name="endMode" value="SAME_DATE" [(ngModel)]="endMode">
+            <strong>{{ 'LAUNCH_MODE_SAME' | translate }} <span class="recommended">{{ 'LAUNCH_RECOMMENDED' | translate }}</span></strong>
+            <small>{{ 'LAUNCH_MODE_SAME_HINT' | translate }}</small>
+          </label>
+          <label class="choice" [class.selected]="endMode === 'KEEP_OWN'">
+            <input type="radio" name="endMode" value="KEEP_OWN" [(ngModel)]="endMode">
+            <strong>{{ 'LAUNCH_MODE_OWN' | translate }}</strong>
+            <small>{{ 'LAUNCH_MODE_OWN_HINT' | translate }}</small>
+          </label>
+        </div>
+        <label class="field narrow">
+          <span>{{ (endMode === 'SAME_DATE' ? 'LAUNCH_LAST_DAY' : 'LAUNCH_LAST_DAY_NO_END') | translate }}</span>
+          <input type="date" [min]="launchDate" [(ngModel)]="invitedLastDay">
+        </label>
+        <p class="hint">{{ (freeMax ? 'LAUNCH_AFTER_HINT' : 'LAUNCH_AFTER_HINT_NO_FREE') | translate: { max: freeMax } }}</p>
+      </section>
+
+      <!-- 3. Coach by coach. -->
+      <section class="form-card">
+        <h2><span *ngIf="editable" class="step">3</span>{{ (editable ? 'LAUNCH_STEP_COACHES' : 'LAUNCH_STEP_COACHES_NOW') | translate }}</h2>
+        <p *ngIf="!invited.length" class="hint">{{ 'LAUNCH_NO_INVITED' | translate }}</p>
+        <ng-container *ngIf="invited.length">
+          <p class="hint summary">
+            {{ 'LAUNCH_SUMMARY' | translate: { count: invited.length } }}
+            <ng-container *ngIf="editable"> · {{ 'LAUNCH_SUMMARY_CHANGED' | translate: { count: changedCount } }}</ng-container>
+            <span *ngIf="limitedCount && freeMax" class="danger"> · {{ 'LAUNCH_SUMMARY_LIMITED' | translate: { count: limitedCount, max: freeMax } }}</span>
+          </p>
+          <div class="coaches-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ 'INVITE_ENDING_COACH' | translate }}</th>
+                  <th>{{ 'LAUNCH_COL_NOW' | translate }}</th>
+                  <th>{{ (editable ? 'LAUNCH_COL_AFTER' : 'LAUNCH_COL_LAST_DAY') | translate }}</th>
+                  <th>{{ 'INVITE_ENDING_CLIENTS' | translate }}</th>
+                  <th *ngIf="editable">{{ 'LAUNCH_COL_CHOICE' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of invited">
+                  <td>
+                    <strong>{{ row.name }}</strong><span *ngIf="row.testAccount" class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span>
+                    <span *ngIf="row.foundingCoach" class="founding-line"><app-founding-badge [small]="true"></app-founding-badge></span>
+                    <small *ngIf="row.email">{{ row.email }}</small>
+                  </td>
+                  <td>{{ row.currentLastDay ? longDate(row.currentLastDay) : ('LAUNCH_NO_END' | translate) }}</td>
+                  <td *ngIf="endsBefore(row)">
+                    <span class="muted-cell">{{ 'LAUNCH_ENDS_BEFORE' | translate }}</span>
+                    <small>{{ 'LAUNCH_ENDS_BEFORE_HINT' | translate }}</small>
+                  </td>
+                  <td *ngIf="!endsBefore(row)" [class.changed]="editable && (after(row) ?? null) !== (row.currentLastDay ?? null)">
+                    <strong>{{ after(row) ? longDate(after(row)) : ('LAUNCH_NO_END' | translate) }}</strong>
+                  </td>
+                  <td>
+                    {{ row.activeClients }}
+                    <small *ngIf="limited(row)" class="danger">{{ 'INVITE_ENDING_LIMITED' | translate: { max: freeMax } }}</small>
+                  </td>
+                  <td *ngIf="editable" class="choice-cell">
+                    <select [disabled]="endsBefore(row)" [(ngModel)]="choices[row.userId].mode" [attr.aria-label]="('LAUNCH_COL_CHOICE' | translate) + ' · ' + row.name">
+                      <option value="RULE">{{ 'LAUNCH_CHOICE_RULE' | translate }}</option>
+                      <option value="KEEP">{{ 'LAUNCH_CHOICE_KEEP' | translate }}</option>
+                      <option value="DATE">{{ 'LAUNCH_CHOICE_DATE' | translate }}</option>
+                    </select>
+                    <input *ngIf="choices[row.userId].mode === 'DATE'" type="date" [min]="launchDate" [(ngModel)]="choices[row.userId].lastDay" [attr.aria-label]="'LAUNCH_CHOICE_DATE' | translate">
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </section>
+
+      <!-- What the coaches will see. -->
+      <section class="form-card see">
+        <h2>{{ 'LAUNCH_SEE_TITLE' | translate }}</h2>
+        <p class="hint">{{ 'LAUNCH_SEE_TEXT' | translate }}</p>
+        <div class="see-actions">
+          <button type="button" class="secondary-btn" (click)="preview(true)"><i-feather name="gift"></i-feather>{{ 'LAUNCH_PREVIEW_INVITED' | translate }}</button>
+          <button type="button" class="secondary-btn" (click)="preview(false)"><i-feather name="user"></i-feather>{{ 'LAUNCH_PREVIEW_OTHER' | translate }}</button>
+        </div>
+      </section>
+
+      <div *ngIf="editable" class="launch-actions">
+        <p *ngIf="formError" role="alert" class="danger">{{ formError | translate }}</p>
+        <button *ngIf="status === 'PLANNED'" type="button" class="secondary-btn cancel" (click)="cancelLaunch()"><i-feather name="x-circle"></i-feather>{{ 'LAUNCH_CANCEL' | translate }}</button>
+        <button type="button" class="primary-btn launch-btn" [disabled]="saving" (click)="save()">
+          <i-feather name="zap"></i-feather>{{ (status === 'PLANNED' ? 'LAUNCH_SAVE_CHANGES' : 'LAUNCH_SAVE') | translate }}
+        </button>
+      </div>
+    </ng-container>
+  </div>
+</main>

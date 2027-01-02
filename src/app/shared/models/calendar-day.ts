@@ -130,6 +130,8 @@ export interface MealReport {
   note: string;
   /** Part of a « modified » meal eaten: « ¼ », « ½ », « ¾ »; '' for the whole meal (or no part given). */
   part: string;
+  /** Names of the foods of a « modified » meal the client did not eat (ticked off one by one, 2027-01-02). */
+  notEaten: string[];
 }
 
 /** « ¼ », « ½ », « ¾ » for the part of a « modified » meal the client ate; '' for all of it or none given. */
@@ -137,6 +139,16 @@ function mealPart(state: string, portion: unknown): string {
   const n = portion === null || portion === undefined || portion === '' ? NaN : Number(portion);
   if (state !== 'MODIFIED' || !Number.isFinite(n) || n <= 0 || n >= 1) return '';
   return n <= 0.25 ? '¼' : n <= 0.5 ? '½' : '¾';
+}
+
+/** Names of the meal's foods the client did not eat, when a « modified » meal was ticked off food by food. */
+function mealNotEaten(state: string, log: any, meal: any): string[] {
+  if (state !== 'MODIFIED' || !Array.isArray(log?.notEatenFoodIds)) return [];
+  const ids = log.notEatenFoodIds.map((id: any) => String(id));
+  return (meal?.foods || [])
+    .filter((food: any) => food?.id != null && ids.includes(String(food.id)))
+    .map((food: any) => String(food?.name || food?.foodRef?.name || '').trim())
+    .filter((name: string) => !!name);
 }
 
 export interface NutritionReport {
@@ -176,11 +188,14 @@ export function nutritionReport(day: any): NutritionReport {
     const id = meal?.id ?? meal?._id;
     const log = logs.find((item) => id != null && String(item?.mealId) === String(id));
     const state = String(log?.status || '').toUpperCase();
+    const notEaten = mealNotEaten(state, log, meal);
     return {
       name: String(meal?.name || '').trim(),
       state: (state === 'AS_PLANNED' || state === 'MODIFIED' || state === 'SKIPPED' ? state : '') as MealState,
       note: String(log?.note || '').trim(),
-      part: mealPart(state, log?.portion),
+      // The foods say what was left out: no « ¾ » as well.
+      part: notEaten.length ? '' : mealPart(state, log?.portion),
+      notEaten,
     };
   });
   return {
@@ -191,6 +206,70 @@ export function nutritionReport(day: any): NutritionReport {
     digestion: String(day?.digestion || '').trim(),
     note: String(day?.overallNote || '').trim(),
   };
+}
+
+/** How the client felt on a nutrition day, as they noted it (each part empty when not noted). */
+export interface DayFeeling {
+  hunger: string;
+  energy: string;
+  digestion: string;
+}
+
+/** yyyy-MM-dd of a date the server sent (« 2026-12-10 », « 2026-12-10T00:00:00Z ») or of a Date, in local time. */
+function isoDayOf(value: unknown): string | null {
+  if (!value) return null;
+  if (typeof value === 'string') {
+    const match = value.match(/^\d{4}-\d{2}-\d{2}/);
+    if (match) return match[0];
+  }
+  const date = value instanceof Date ? value : new Date(String(value));
+  if (Number.isNaN(date.getTime())) return null;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function addDaysIso(iso: string, days: number): string | null {
+  const [y, m, d] = iso.split('-').map(Number);
+  return isoDayOf(new Date(y, m - 1, d + days));
+}
+
+/**
+ * 2026-12-30: the feelings of the client's nutrition day on {@code date} (yyyy-MM-dd), from the meal plans of the
+ * client's calendar (a day without its own date counts from its plan's start). Null when the client noted none that day,
+ * so the workout's window shows nothing.
+ */
+export function dayFeelingOn(mealPlans: any[], date: string): DayFeeling | null {
+  for (const plan of mealPlans || []) {
+    const start = isoDayOf(plan?.startDate);
+    const days: any[] = plan?.mealDays || [];
+    for (let index = 0; index < days.length; index++) {
+      const day = days[index];
+      const dayDate = isoDayOf(day?.date) || (start ? addDaysIso(start, index) : null);
+      if (dayDate !== date) continue;
+      const { hunger, energy, digestion } = nutritionReport(day);
+      if (hunger || energy || digestion) return { hunger, energy, digestion };
+    }
+  }
+  return null;
+}
+
+/** The levels a feeling is saved with: LOW / GOOD / HIGH... by the web app, the client's own word by the mobile app. */
+const FEELING_LEVELS: Record<string, string> = {
+  low: 'LOW', faible: 'LOW', basse: 'LOW',
+  good: 'GOOD', balanced: 'GOOD', 'équilibrée': 'GOOD', steady: 'GOOD', stable: 'GOOD', bonne: 'GOOD',
+  high: 'HIGH', 'élevée': 'HIGH', haute: 'HIGH',
+  poor: 'POOR', mauvaise: 'POOR',
+  great: 'GREAT', super: 'GREAT',
+};
+
+/**
+ * A feeling of the nutrition day in the coach's language (« Élevée »): the web app saves LOW / GOOD / HIGH..., the
+ * mobile app the label of the client's language (« Low », « Faible »...); both read the same, an unknown value as it is.
+ */
+export function feelingText(translate: { instant(key: string): any }, kind: 'HUNGER' | 'ENERGY' | 'DIGESTION', value: string): string {
+  const level = FEELING_LEVELS[String(value || '').trim().toLowerCase()];
+  const key = `CALENDAR_FEELING_${kind}_${level}`;
+  const text = level ? String(translate.instant(key)) : '';
+  return text && text !== key ? text : value;
 }
 
 /**

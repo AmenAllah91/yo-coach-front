@@ -7,7 +7,7 @@
       </span>
     </div>
     <div class="cp-head-actions" *ngIf="writable && overview && !isEmpty">
-      <button type="button" class="cp-btn cp-btn--brand" (click)="emit({ type: 'assign' })">
+      <button [attr.data-guide]="isWorkout ? 'client.assign-workout' : 'client.assign-nutrition'" type="button" class="cp-btn cp-btn--brand" (click)="emit({ type: 'assign' })">
         <i-feather name="plus" class="cp-ico"></i-feather>{{ 'CLIENT_PROGRAMS.ASSIGN_PROGRAM' | translate }}
       </button>
     </div>
@@ -61,11 +61,11 @@
     </div>
 
     <!-- Empty (P8) -->
-    <div class="cp-empty" *ngIf="isEmpty">
+    <div class="cp-empty" *ngIf="isEmpty" [attr.data-guide-empty]="isWorkout ? 'client.program-edit client.program-more' : null">
       <span class="cp-empty-icon" aria-hidden="true"><i-feather [name]="isWorkout ? 'activity' : 'coffee'"></i-feather></span>
       <h3>{{ (isWorkout ? 'CLIENT_PROGRAMS.EMPTY_TITLE_WORKOUT' : 'CLIENT_PROGRAMS.EMPTY_TITLE_NUTRITION') | translate: { name: clientName } }}</h3>
       <p>{{ (isWorkout ? 'CLIENT_PROGRAMS.EMPTY_TEXT_WORKOUT' : 'CLIENT_PROGRAMS.EMPTY_TEXT_NUTRITION') | translate }}</p>
-      <button type="button" class="cp-btn cp-btn--brand" *ngIf="writable" (click)="emit({ type: 'assign' })">
+      <button [attr.data-guide]="isWorkout ? 'client.assign-workout' : 'client.assign-nutrition'" type="button" class="cp-btn cp-btn--brand" *ngIf="writable" (click)="emit({ type: 'assign' })">
         <i-feather name="plus" class="cp-ico"></i-feather>{{ 'CLIENT_PROGRAMS.ASSIGN_PROGRAM' | translate }}
       </button>
     </div>
@@ -87,7 +87,7 @@
         <!-- « Cette semaine · 0/2 séances » et « Voir le suivi » retirés (demande du 2026-11-23) : la semaine en dessous le montre. -->
         <div class="cp-actions">
           <ng-container *ngIf="!c.program.file; else fileCurrentActions">
-            <button type="button" class="cp-btn cp-btn--dark" *ngIf="writable" (click)="editProgram(c.program)">
+            <button [attr.data-guide]="isWorkout ? 'client.program-edit' : null" type="button" class="cp-btn cp-btn--dark" *ngIf="writable" (click)="editProgram(c.program)">
               <i-feather name="edit-2" class="cp-ico"></i-feather>{{ 'CLIENT_PROGRAMS.EDIT' | translate }}
             </button>
           </ng-container>
@@ -245,7 +245,7 @@
         </span>
       </div>
       <div class="cp-next-actions">
-        <button type="button" class="cp-btn cp-btn--outline" *ngIf="writable && !n.program.file"
+        <button [attr.data-guide]="isWorkout ? 'client.program-edit' : null" type="button" class="cp-btn cp-btn--outline" *ngIf="writable && !n.program.file"
                 (click)="emit({ type: 'edit', item: n.program, programId: n.program.id })">
           {{ (nextIncomplete ? 'CLIENT_PROGRAMS.COMPLETE' : 'CLIENT_PROGRAMS.EDIT') | translate }}
         </button>
@@ -339,7 +339,9 @@
   [canEdit]="!!p.edit"
   (edit)="editPreviewDay()"
   (closed)="closePreview()"
+  [canReply]="canReply"
   (message)="messageFromPreview()"
+  (reply)="replyFromPreview($event)"
 ></app-client-activity-detail>
 
 <!-- « Répéter la semaine »: what is copied, where, and what will happen, before anything is saved -->
@@ -433,7 +435,7 @@
 <!-- The « … » menu of a program -->
 <ng-template #menu let-item let-key="key">
   <div class="cp-menu-wrap">
-    <button type="button" class="cp-btn cp-btn--outline cp-btn--icon" [attr.aria-label]="'CLIENT_PROGRAMS.MORE' | translate"
+    <button [attr.data-guide]="isWorkout ? 'client.program-more' : null" type="button" class="cp-btn cp-btn--outline cp-btn--icon" [attr.aria-label]="'CLIENT_PROGRAMS.MORE' | translate"
             [attr.aria-expanded]="openMenuId === key + item.id" (click)="toggleMenu(key + item.id, $event)">
       <i-feather name="more-horizontal" class="cp-ico"></i-feather>
     </button>
@@ -458,8 +460,8 @@
       <button type="button" role="menuitem" *ngIf="writable" (click)="emit({ type: 'duplicate', item, programId: item.id })">
         <i-feather name="copy" class="cp-ico"></i-feather>{{ 'CLIENT_PROGRAMS.DUPLICATE' | translate }}
       </button>
-      <button type="button" role="menuitem" class="is-danger" *ngIf="writable" (click)="emit({ type: 'remove', item, programId: item.id })">
-        <i-feather name="trash-2" class="cp-ico"></i-feather>{{ 'CLIENT_PROGRAMS.REMOVE' | translate }}
+      <button [attr.data-guide]="isWorkout ? 'client.program-remove' : null" type="button" role="menuitem" class="is-danger" *ngIf="writable" (click)="emit({ type: 'remove', item, programId: item.id })">
+        <i-feather name="trash-2" class="cp-ico"></i-feather>{{ (kind === 'WORKOUT' ? 'CLIENT_PROGRAMS.REMOVE_PROGRAM' : 'CLIENT_PROGRAMS.REMOVE_PLAN') | translate }}
       </button>
     </div>
   </div>

@@ -58,8 +58,32 @@ describe('Admin coaches flow', () => {
     });
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => {http.verify();sessionStorage.removeItem('roles');});
+  // The coach's page also loads its activity (2026-12-28), tested in coach-activity.component.spec.ts.
+  afterEach(() => {http.match(r => r.url.endsWith('/activity'));http.verify();sessionStorage.removeItem('roles');});
   const page = (content: AdminCoach[]) => ({content,totalElements:content.length,page:0,size:10,billingAvailable:true,plans:[{id:10,name:'Pro'}]});
+
+  it('shows the last visit of each coach and sorts or filters by it (2026-12-28)', () => {
+    const fixture = TestBed.createComponent(AdminCoachesComponent);
+    fixture.detectChanges();
+    const seen = new Date(Date.now() - 3 * 3600000).toISOString();
+    http.expectOne(r => r.url === url).flush(page([{...coach, lastSeenAt: seen, lastSeenChannel: 'APP', visits7Days: 4},
+      {...coach, id: 'coach-2', name: 'Coach Two', lastSeenAt: null, lastSeenChannel: null, visits7Days: 0}]));
+    fixture.detectChanges();
+    const rows: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+    expect(fixture.nativeElement.querySelector('thead').textContent).toContain('ADMIN_ACTIVITY.LAST_VISIT');
+    expect(rows[0].querySelector('.last-visit')?.textContent).toContain('ADMIN_ACTIVITY.HOURS');
+    expect(rows[0].querySelector('.last-visit i-feather')).toBeTruthy();
+    expect(rows[1].querySelector('.last-visit i-feather')).toBeNull();
+    expect(rows[1].querySelector('.last-visit')?.textContent).toContain('ADMIN_ACTIVITY.NEVER');
+    const component = fixture.componentInstance;
+    component.filters.sort = 'LAST_SEEN'; component.applyFilters();
+    http.expectOne(r => r.url === url && r.params.get('sort') === 'LAST_SEEN').flush(page([]));
+    component.filters.trial = 'ENDING_SOON'; component.applyFilters();
+    http.expectOne(r => r.params.get('trial') === 'ENDING_SOON' && r.params.get('sort') === 'LAST_SEEN').flush(page([]));
+    component.reset();
+    http.expectOne(r => r.url === url && !r.params.has('sort') && !r.params.has('trial')).flush(page([]));
+    expect(Array.from(fixture.nativeElement.querySelectorAll('select option')).map((o: any) => o.value)).toContain('ENDING_SOON');
+  });
 
   it('keeps headers and cells visible inside a narrow scrollable table despite global mobile card styles', () => {
     const fixture = TestBed.createComponent(AdminCoachesComponent);
@@ -113,6 +137,8 @@ describe('Admin coaches flow', () => {
     // 2026-12-17: « Réponses à l'inscription » is the second tab.
     tabs[1].click(); fixture.detectChanges(); http.expectOne(`${url}/coach-1/onboarding`).flush(null, {status:204,statusText:'No Content'}); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_ONBOARDING_NONE');
     tabs[3].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_CYCLE_YEARLY');
+    // 2027-01-02: the subscription tab also shows the features offered on top of the plan.
+    http.expectOne(`${url}/coach-1/feature-gifts`).flush({gifts:[],features:[]}); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('FEATURE_GIFT.TITLE');
     tabs[4].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('6.667 TND'); expect(fixture.nativeElement.textContent).toContain('COACH_INVOICE_PAID');
     tabs[5].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('8 / 5');
     tabs[6].click();http.expectOne(`${url}/coach-1/subscription/history`).flush([]); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_EVENT_PAID'); expect(fixture.nativeElement.textContent).toContain('#42');
@@ -141,8 +167,8 @@ describe('Admin coaches flow', () => {
     http.expectOne(`${url}/coach-1`).flush(coach); http.expectOne(`${url}/coach-1/invoices`).flush([]); fixture.detectChanges();
     const component=fixture.componentInstance;
     fixture.nativeElement.querySelector('.account-actions button').click(); fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('dialog').open).toBeTrue(); http.expectNone(`${url}/coach-1/account`);
-    component.closeAccountAction(); expect(fixture.nativeElement.querySelector('dialog').open).toBeFalse(); http.expectNone(`${url}/coach-1/account`);
+    expect(fixture.nativeElement.querySelector('dialog.account-dialog').open).toBeTrue(); http.expectNone(`${url}/coach-1/account`);
+    component.closeAccountAction(); expect(fixture.nativeElement.querySelector('dialog.account-dialog').open).toBeFalse(); http.expectNone(`${url}/coach-1/account`);
     component.openAccountAction('BLOCK'); component.blockReason='OTHER'; component.blockNote=' '; fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.confirm-action').disabled).toBeTrue(); component.confirmAccountAction(); http.expectNone(`${url}/coach-1/account`);
     component.blockNote='Payment under review'; fixture.detectChanges(); fixture.nativeElement.querySelector('.confirm-action').click();
@@ -150,7 +176,7 @@ describe('Admin coaches flow', () => {
     const request=http.expectOne(`${url}/coach-1/account`); expect(request.request.method).toBe('PATCH');
     expect(request.request.body).toEqual({action:'BLOCK',expectedStatus:'ACTIVE',reason:'OTHER',note:'Payment under review'});
     request.flush({...coach,accountStatus:'BANNED',accountHistory:[{action:'BLOCK',previousStatus:'ACTIVE',status:'BANNED',reason:'OTHER',note:'Payment under review',occurredAt:'2026-10-06T10:00:00Z',actor:'admin-id'}]});
-    fixture.detectChanges(); expect(fixture.nativeElement.querySelector('dialog').open).toBeFalse();
+    fixture.detectChanges(); expect(fixture.nativeElement.querySelector('dialog.account-dialog').open).toBeFalse();
     expect(fixture.nativeElement.textContent).toContain('Payment under review');
     expect(component.accountActions).toEqual(['UNBLOCK']);
     component.section='history'; fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('admin-id');
@@ -171,11 +197,11 @@ describe('Admin coaches flow', () => {
     http.expectOne(`${url}/coach-1`).flush(coach); http.expectOne(`${url}/coach-1/invoices`).flush([]); fixture.detectChanges();
     const component=fixture.componentInstance; component.openAccountAction('DISABLE'); component.confirmAccountAction();
     http.expectOne(`${url}/coach-1/account`).flush('Changed',{status:409,statusText:'Conflict'}); fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('dialog [role="alert"]').textContent).toContain('COACH_ACTION_CONFLICT');
+    expect(fixture.nativeElement.querySelector('dialog.account-dialog [role="alert"]').textContent).toContain('COACH_ACTION_CONFLICT');
     expect(component.coach!.accountStatus).toBe('ACTIVE'); expect(component.validAction).toBeFalse();
     component.confirmAccountAction(); http.expectNone(`${url}/coach-1/account`);
     component.refresh(); http.expectOne(`${url}/coach-1`).flush({...coach,accountStatus:'DISABLED'}); http.expectOne(`${url}/coach-1/invoices`).flush([]);
-    expect(fixture.nativeElement.querySelector('dialog').open).toBeFalse();
+    expect(fixture.nativeElement.querySelector('dialog.account-dialog').open).toBeFalse();
     component.openAccountAction('ACTIVATE'); component.confirmAccountAction();
     http.expectOne(`${url}/coach-1/account`).flush('Unavailable',{status:503,statusText:'Unavailable'}); fixture.detectChanges();
     expect(component.coach!.accountStatus).toBe('DISABLED'); expect(component.actionError).toBe('COACH_ACTION_ERROR'); component.closeAccountAction();

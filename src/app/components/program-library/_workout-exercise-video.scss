@@ -49,7 +49,7 @@
   aspect-ratio: 16 / 9;
   border-radius: 10px;
   overflow: hidden;
-  background: light-dark(#e8eef4, #23272c);
+  background: light-dark(#e8eef4, #18253c);
   isolation: isolate;
 }
 .np-root .wkex-video.is-playing { background: #000; }
@@ -71,6 +71,16 @@
   width: 100% !important;
   height: 100% !important;
   object-fit: cover !important;
+}
+/* Sans image mais avec une vidéo envoyée : une image de la vidéo elle-même (2026-12-30), à la place du « yo ». */
+.np-root .wkex-video__poster > video.wkex-still,
+.np-root .wkex-card__media > video.wkex-still {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  pointer-events: none;
+  background: light-dark(#e8eef4, #18253c);
 }
 /* Sans image : le « yo » de YoCoach au milieu, comme sur les petites images. */
 .np-root .wkex-video__yo { display: flex; width: 100%; height: 100%; }

@@ -22,7 +22,7 @@
   --wb-drawer: clamp(320px, 25vw, 384px);
   --wb-gap: 14px;
   --wb-sticky-top: calc(var(--wb-app-header) + var(--wb-toolbar) + 12px);
-  --wb-border: light-dark(#dce3ea, #353a40);
+  --wb-border: light-dark(#dce3ea, #233658);
   --wb-text: light-dark(#102038, #e5ebf4);
   --wb-muted: light-dark(#64748b, #a5abb4);
   --wb-primary: light-dark(#0d1b33, #e6ecf5);
@@ -49,7 +49,7 @@
   margin: 0 !important;
   overflow: visible !important;
   transform: none !important;
-  background: light-dark(#f7f9fb, #171a1e) !important;
+  background: light-dark(#f7f9fb, #101829) !important;
 }
 
 /* ---------- Toolbar ---------- */
@@ -63,7 +63,7 @@
   min-height: var(--wb-toolbar);
   padding: 8px 20px;
   border-bottom: 1px solid var(--wb-border);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-sizing: border-box;
 }
 
@@ -76,13 +76,13 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: light-dark(#eef0f3, #272b2f);
+  background: light-dark(#eef0f3, #1a2841);
   color: light-dark(#536173, #b4bbc3);
   cursor: pointer;
   transition: background-color .15s ease, color .15s ease;
 
   .np-ico { width: 18px; height: 18px; }
-  &:hover { background: light-dark(#dfe4ea, #2e3237); color: light-dark(#071426, #e7eef7); }
+  &:hover { background: light-dark(#dfe4ea, #1e2f4c); color: light-dark(#071426, #e7eef7); }
   &:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }
 }
 
@@ -137,7 +137,7 @@
   padding: 0 12px;
   border: 1px solid light-dark(#cbd6e2, #353e47);
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: var(--wb-text);
   font-size: 13px;
   font-weight: 600;
@@ -200,7 +200,7 @@
   height: 15px;
   flex: 0 0 auto;
   border: 2px solid rgba(255, 255, 255, .35);
-  border-top-color: light-dark(#fff, #2f3339);
+  border-top-color: light-dark(#fff, #1f2e45);
   border-radius: 50%;
   animation: np-save-spin .8s linear infinite;
 }
@@ -283,7 +283,7 @@
   pointer-events: auto !important;
   border: 1px solid var(--wb-border) !important;
   border-radius: 12px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: none !important;
 }
 
@@ -291,7 +291,7 @@
   position: relative !important;
   flex: 0 0 auto !important;
   padding: 14px 14px 10px !important;
-  border-bottom: 1px solid light-dark(#eef2f6, #32363c) !important;
+  border-bottom: 1px solid light-dark(#eef2f6, #213352) !important;
 
   .np-h6 { margin: 0 !important; font-size: 15px !important; line-height: 20px !important; }
   .np-link { margin-top: 6px !important; font-size: 12.5px !important; }
@@ -387,7 +387,7 @@
   padding: 0 14px;
   border: 1px solid #fca5a5;
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#991b1b, #ffa096);
   font-weight: 600;
   cursor: pointer;
@@ -405,7 +405,7 @@
   overflow: visible !important;
   border: 1px solid var(--wb-border) !important;
   border-radius: 12px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
 }
 
 .np-root.np-layout.settings-collapsed .np-main > .np-card--settings {
@@ -550,7 +550,7 @@
   transform: none !important;
   border: 1px solid var(--wb-border) !important;
   border-radius: 12px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, .05) !important;
 }
 
@@ -614,7 +614,7 @@
     justify-content: center !important;
     border: 0 !important;
     border-radius: 8px !important;
-    background: light-dark(#f4f7fa, #16191d) !important;
+    background: light-dark(#f4f7fa, #0f1828) !important;
     color: light-dark(#405b7d, #98b6dc) !important;
   }
 
@@ -956,9 +956,9 @@
     margin-top: 12px !important;
     padding: 10px !important;
     overflow: visible !important;
-    border: 1px solid light-dark(#edf1f5, #32373c) !important;
+    border: 1px solid light-dark(#edf1f5, #213353) !important;
     border-radius: 10px !important;
-    background: light-dark(#f8fafc, #171a1f) !important;
+    background: light-dark(#f8fafc, #10192a) !important;
   }
 
   .np-root.np-layout .wkex-sets__head,
@@ -1040,7 +1040,7 @@
     height: 36px !important;
     min-height: 36px !important;
     padding: 0 6px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     font-size: 14px !important;
     text-align: center;
   }
@@ -1091,7 +1091,7 @@
     padding-block: 0 0 !important; padding-inline: 25px 4px !important;
     border: 1px solid light-dark(#cbd8e8, #353d47) !important;
     border-radius: 7px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     font-size: 13px !important;
     text-align: center;
   }

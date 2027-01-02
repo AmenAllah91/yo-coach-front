@@ -127,6 +127,19 @@ describe('SidebarComponent upgrade card (SUB-21, 2026-12-19)', () => {
     expect(read('upgradeUrgent', null, { count: 3, max: 3 })).toBeTrue();
     expect(read('upgradeUrgent', null, { count: 9, max: null })).toBeFalse();
   });
+
+  it('official launch (2026-12-29): an invited coach counts the days of his offered access', () => {
+    const offered = (name: string, offeredDaysLeft: number | null): any =>
+      Object.getOwnPropertyDescriptor(SidebarComponent.prototype, name)!.get!.call({ trialDaysLeft: null, freePlanUsage: null, offeredDaysLeft });
+    expect(offered('upgradeLabelKey', 12)).toBe('SIDEBAR_OFFERED_ACCESS');
+    expect(offered('upgradeValueKey', 12)).toBe('SIDEBAR_TRIAL_DAYS_LEFT');
+    expect(offered('upgradeValueKey', 1)).toBe('SIDEBAR_TRIAL_LAST_DAY');
+    expect(offered('upgradeValueKey', 0)).toBe('SIDEBAR_OFFERED_ENDED');
+    expect(offered('upgradeDaysLeft', 12)).toBe(12);
+    expect(offered('upgradeUrgent', 2)).toBeTrue();
+    expect(offered('upgradeMeter', 12)).toBeNull();
+    expect(offered('upgradeDaysLeft', null)).toBeNull(); // before the launch, or no end: no card
+  });
 });
 
 describe('SidebarComponent in a team space (TEAM-10)', () => {
@@ -153,5 +166,102 @@ describe('SidebarComponent in a team space (TEAM-10)', () => {
     const workout = coachMenu().find((item) => item.title === 'WORKOUT')!;
     expect(open(workout)).toBeTrue();
     expect(workout.submenu.length).toBeGreaterThan(0);
+  });
+});
+
+describe('SidebarComponent for an admin account that is also a client (2027-01-01)', () => {
+  const menuTitles = (roles: string[]): string[] => {
+    const routes = ROUTES.map((item) => ({ ...item, submenu: item.submenu?.map((sub) => ({ ...sub })) ?? [] }));
+    return SidebarComponent.prototype.filterSidebarItemsByRoles
+      .call(SidebarComponent.prototype, routes, SidebarComponent.menuRoles(roles))
+      .map((item: any) => item.title);
+  };
+
+  it('drops the client entries for an administrator or a coach, keeps them for a client', () => {
+    expect(SidebarComponent.menuRoles(['ROLE_ADMIN', 'ROLE_CLIENT'])).toEqual(['ROLE_ADMIN']);
+    expect(SidebarComponent.menuRoles(['ROLE_SUPER_ADMIN', 'ROLE_CLIENT'])).toEqual(['ROLE_SUPER_ADMIN']);
+    expect(SidebarComponent.menuRoles(['ROLE_COACH', 'ROLE_CLIENT'])).toEqual(['ROLE_COACH']);
+    expect(SidebarComponent.menuRoles(['ROLE_CLIENT'])).toEqual(['ROLE_CLIENT']);
+  });
+
+  it('shows the admin menu without « Mon plan », « Séances », « Tâches », « Progrès »', () => {
+    const titles = menuTitles(['ROLE_ADMIN', 'ROLE_CLIENT', 'offline_access']);
+    expect(titles).toContain('ADMIN_DASHBOARD');
+    for (const clientOnly of ['SIDEBAR_GROUP_MY_PLAN', 'SIDEBAR_TODAY', 'WORKOUTS', 'TASKS',
+      'SIDEBAR_GROUP_MY_TRACKING', 'SIDEBAR_CLIENT_CHECK_INS', 'SIDEBAR_PROGRESS']) {
+      expect(titles).not.toContain(clientOnly);
+    }
+    expect(menuTitles(['ROLE_CLIENT'])).toContain('SIDEBAR_TODAY');
+  });
+});
+
+describe('SidebarComponent admin menu in sections (2027-01-02)', () => {
+  const menu = (roles: string[]): string[] => {
+    const routes = ROUTES.map((item) => ({ ...item, submenu: item.submenu?.map((sub) => ({ ...sub })) ?? [] }));
+    const filtered = SidebarComponent.prototype.filterSidebarItemsByRoles
+      .call(SidebarComponent.prototype, routes, SidebarComponent.menuRoles(roles));
+    // Like initializeSidebar: « Settings » is in the account menu, not in the side menu.
+    return SidebarComponent.withoutEmptySections(filtered.filter((item: any) => item.path !== '/configuration'))
+      .map((item: any) => item.title);
+  };
+
+  it('shows the home first, then the sections, every page once and no drawer', () => {
+    expect(menu(['ROLE_ADMIN'])).toEqual([
+      'ADMIN_DASHBOARD',
+      'ADMIN_MENU_COACHES', 'COACH_MANAGEMENT', 'ADMIN_COACH_INVITES', 'USERS_MANAGEMENT',
+      'ADMIN_MENU_TO_HANDLE', 'ADMIN_SUPPORT.MENU', 'ADMIN_CHAT_REPORTS', 'ADMIN_APP_FEEDBACK', 'ADMIN_MENU_EMAILS',
+      'ADMIN_MENU_MONEY', 'SUBSCRIPTIONS', 'ADMIN_PAYMENTS', 'BILLING_PLANS',
+      'ADMIN_MENU_COMMUNICATE', 'ADMIN_MENU_ANNOUNCEMENTS', 'ADMIN_LAUNCH',
+      'ADMIN_MENU_CONTENT', 'SIDEBAR_PROGRAMS', 'SIDEBAR_EXERCISES', 'SIDEBAR_MEAL_PLANS', 'SIDEBAR_FOODS', 'ADMIN_SHOW_ME',
+      'ADMIN_MENU_SETTINGS', 'ADMIN_MENU_FEATURES', 'ADMIN_MENU_HISTORY',
+    ]);
+  });
+
+  it('gives Support and Finance only their pages, under their sections', () => {
+    expect(menu(['ROLE_SUPPORT'])).toEqual([
+      'ADMIN_MENU_COACHES', 'COACH_MANAGEMENT', 'ADMIN_COACH_INVITES',
+      'ADMIN_MENU_TO_HANDLE', 'ADMIN_SUPPORT.MENU', 'ADMIN_CHAT_REPORTS', 'ADMIN_APP_FEEDBACK',
+    ]);
+    expect(menu(['ROLE_FINANCE'])).toEqual([
+      'ADMIN_MENU_COACHES', 'COACH_MANAGEMENT',
+      'ADMIN_MENU_MONEY', 'SUBSCRIPTIONS', 'ADMIN_PAYMENTS',
+    ]);
+  });
+
+  it('keeps the coach menu as it was', () => {
+    const titles = menu(['ROLE_COACH']);
+    expect(titles.slice(0, 4)).toEqual(['OVERVIEW', 'CLIENTS', 'CALENDAR_CLIENT_MENU', 'CHAT']);
+    expect(titles).toContain('WORKOUT');
+    expect(titles.filter((title) => title.startsWith('ADMIN'))).toEqual([]);
+  });
+
+  it('does not show the library twice to a coach who is also an administrator', () => {
+    const titles = menu(['ROLE_COACH', 'ROLE_ADMIN']);
+    expect(titles.filter((title) => title === 'SIDEBAR_PROGRAMS')).toEqual([]);
+    expect(titles).toContain('WORKOUT');
+    expect(titles).toContain('ADMIN_SHOW_ME');
+  });
+
+  it('drops a section title with nothing under it', () => {
+    const entry = (title: string, groupTitle = false) => ({ title, groupTitle } as any);
+    const kept = SidebarComponent.withoutEmptySections(
+      [entry('A', true), entry('B', true), entry('b'), entry('C', true)]).map((item) => item.title);
+    expect(kept).toEqual(['B', 'b']);
+  });
+});
+
+describe('SidebarComponent role under the name (2027-01-02)', () => {
+  it('says « Support » / « Finance » for those accounts instead of « Client »', () => {
+    expect(SidebarComponent.roleLabelKey(['ROLE_SUPPORT', 'offline_access'], false)).toBe('STAFF_SUPPORT');
+    expect(SidebarComponent.roleLabelKey(['ROLE_FINANCE'], false)).toBe('STAFF_FINANCE');
+  });
+
+  it('keeps the other accounts as they were', () => {
+    expect(SidebarComponent.roleLabelKey(['ROLE_COACH', 'ROLE_SUPPORT'], false)).toBe('COACH');
+    expect(SidebarComponent.roleLabelKey(['ROLE_ADMIN', 'ROLE_CLIENT'], false)).toBe('ADMIN');
+    expect(SidebarComponent.roleLabelKey(['ROLE_CLIENT', 'ROLE_FINANCE'], false)).toBe('CLIENT');
+    expect(SidebarComponent.roleLabelKey(['ROLE_CLIENT'], false)).toBe('CLIENT');
+    expect(SidebarComponent.roleLabelKey(['ROLE_COACH'], true)).toBe('COACH_TEAM_ROLE_ASSISTANT');
+    expect(SidebarComponent.roleLabelKey([], false)).toBe('CLIENT');
   });
 });

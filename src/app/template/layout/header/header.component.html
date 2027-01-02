@@ -16,11 +16,15 @@
         <!-- Phone: a round button with this icon, the phone's own list opens on tap (no room for the list in the header). -->
         <i-feather name="users" class="team-space__icon" aria-hidden="true"></i-feather>
         <select [ngModel]="teamSpace.ownerId() ?? ''" (ngModelChange)="openSpace($event)" [attr.aria-label]="'COACH_TEAM_SPACE_LABEL' | translate">
-          @if(teamSpace.me()?.ownSpace) { <option value="">{{ 'COACH_TEAM_MY_SPACE' | translate }}</option> }
+          <!-- Équipe 2026-12-29: the unread notifications waiting in each other space. -->
+          @if(teamSpace.me()?.ownSpace) { <option value="">{{ 'COACH_TEAM_MY_SPACE' | translate }}@if(spaceUnread(null); as unread) { ({{ unread }}) }</option> }
           @for(team of teamSpace.me()?.teams ?? []; track team.ownerId) {
-            <option [value]="team.ownerId">{{ 'COACH_TEAM_OF' | translate:{ name: team.ownerName || '…' } }}</option>
+            <option [value]="team.ownerId">{{ 'COACH_TEAM_OF' | translate:{ name: team.ownerName || '…' } }}@if(spaceUnread(team.ownerId); as unread) { ({{ unread }}) }</option>
           }
         </select>
+        @if(otherSpacesUnread > 0) {
+          <span class="team-space__unread" [title]="'COACH_TEAM_SPACE_UNREAD' | translate:{ count: otherSpacesUnread }">{{ otherSpacesUnread > 9 ? '9+' : otherSpacesUnread }}</span>
+        }
       </label>
     } @else if(teamSpace.active()) {
       <span class="team-space-badge" [title]="'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' }">{{ 'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' } }}</span>
@@ -70,14 +74,23 @@
 
       @if(isCoach) {
         <div class="header-menu" ngbDropdown display="static">
-          <button type="button" class="header-round" ngbDropdownToggle
+          <button type="button" class="header-round position-relative" ngbDropdownToggle
                   [attr.aria-label]="'HEADER_HELP' | translate" [title]="'HEADER_HELP' | translate">
             <i-feather name="help-circle"></i-feather>
+            <!-- « Support YoCoach » (2027-01-02): an answer of the team not read yet. -->
+            @if (supportChat.unread() > 0) {
+              <span class="badge badge-notification">{{ supportChat.unread() > 9 ? '9+' : supportChat.unread() }}</span>
+            }
           </button>
           <div class="theme-switch__menu" ngbDropdownMenu role="menu">
+            <button type="button" class="theme-switch__option" ngbDropdownItem (click)="openGuides()">
+              <i-feather name="book-open"></i-feather>
+              <span>{{ 'SHOW_ME.MENU_ITEM' | translate }}</span>
+            </button>
             <button type="button" class="theme-switch__option" ngbDropdownItem (click)="openSupport()">
-              <i-feather name="mail"></i-feather>
+              <i-feather name="message-square"></i-feather>
               <span>{{ 'SETTINGS_HELP_CONTACT' | translate }}</span>
+              @if (supportChat.unread() > 0) { <span class="header-count">{{ supportChat.unread() }}</span> }
             </button>
             <button type="button" class="theme-switch__option" ngbDropdownItem (click)="openFeedback()">
               <i-feather name="smile"></i-feather>
@@ -85,6 +98,20 @@
             </button>
           </div>
         </div>
+      }
+
+      <!-- 2026-12-27: Fenko, the coach's assistant: its face in a round, a blue dot until it was opened once.
+           Never in a team space (audit équipe 2026-12-28): the panel is not there and the server refuses Fenko to an assistant.
+           Audit 2026-12-28: same rule as the chat (main layout), so only while Fenko is switched on. -->
+      @if (isCoach && fenko.available() && fenkoSwitchedOn) {
+        <!-- 2026-12-29: the mouse over the round (or the keyboard on it) asks what the opening needs, before the click. -->
+        <button data-guide="fenko.open" type="button" class="header-round header-fenko" [class.header-fenko--open]="fenko.open()" (click)="toggleFenko()"
+                (pointerenter)="fenko.warmUp(true)" (focus)="fenko.warmUp(true)"
+                [attr.aria-expanded]="fenko.open()" [attr.aria-label]="(fenko.open() ? 'YOMATE.CLOSE' : 'YOMATE.OPEN') | translate"
+                [title]="'Fenko'">
+          <app-yomate-mark [size]="30"></app-yomate-mark>
+          @if (!fenko.everOpened()) { <span class="header-fenko__new" aria-hidden="true"></span> }
+        </button>
       }
 
       <div class="dropdown">
@@ -140,7 +167,7 @@
               </button>
             }
           }
-          @if(!notifications.length) { <div class="notification-empty">{{ 'NO_NOTIFICATIONS' | translate }}</div> }
+          @if(!spaceNotifications.length) { <div class="notification-empty">{{ 'NO_NOTIFICATIONS' | translate }}</div> }
         </div>
       </div>
     </div>

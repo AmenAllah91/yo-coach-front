@@ -1,0 +1,38 @@
+<section class="widget jreq" *ngIf="requests.length" aria-labelledby="jreq-title">
+  <header class="widget-header">
+    <span class="widget-icon" aria-hidden="true"><i-feather name="user-plus"></i-feather></span>
+    <div class="widget-heading">
+      <h2 id="jreq-title">{{ 'CDASH.JOIN_CARD.TITLE' | translate }}</h2>
+      <p>{{ (requests.length === 1 ? 'CDASH.JOIN_CARD.WAITING_ONE' : 'CDASH.JOIN_CARD.WAITING') | translate: { count: requests.length } }}</p>
+    </div>
+  </header>
+
+  <ul class="rows">
+    <li *ngFor="let request of shown; trackBy: trackById">
+      <div class="wrow jreq-row">
+        <span class="avatar tone-{{ tone(request) }}" aria-hidden="true">{{ initialsOf(request.clientName) }}</span>
+        <span class="row-text">
+          <span class="row-title">{{ request.clientName | displayName }}</span>
+          <span class="row-sub">
+            {{ (request.waitlisted ? 'JOIN.STATUS_WAITLIST' : (request.source === 'INVITATION' ? 'JOIN.SOURCE_INVITATION' : 'JOIN.SOURCE_LINK')) | translate }}<ng-container *ngIf="when(request)"> · {{ when(request) }}</ng-container>
+          </span>
+          <span class="row-sub jreq-message" *ngIf="request.message" [title]="request.message">« {{ request.message }} »</span>
+        </span>
+        <span class="jreq-actions">
+          <button type="button" class="jreq-btn jreq-btn--accept" (click)="accept(request)" [disabled]="busyId === request.id">
+            <i-feather name="check"></i-feather>{{ 'JOIN.ACCEPT' | translate }}
+          </button>
+          <button type="button" class="jreq-btn" (click)="decline(request)" [disabled]="busyId === request.id">
+            {{ 'JOIN.DECLINE' | translate }}
+          </button>
+        </span>
+      </div>
+    </li>
+  </ul>
+
+  <footer class="widget-footer" *ngIf="requests.length > shown.length">
+    <a routerLink="/clients" [queryParams]="{ tab: 'requests' }" class="see-all">
+      {{ 'CDASH.JOIN_CARD.SEE_ALL' | translate: { count: requests.length } }} <span class="dir-arrow" aria-hidden="true">→</span>
+    </a>
+  </footer>
+</section>

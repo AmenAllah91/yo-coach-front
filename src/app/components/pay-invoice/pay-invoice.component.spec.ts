@@ -1,6 +1,6 @@
 import { of, throwError } from 'rxjs';
 
-import { PayInvoiceComponent } from './pay-invoice.component';
+import { PayInvoiceComponent, packExpired } from './pay-invoice.component';
 
 describe('PayInvoiceComponent (SUB-36, payment audit CE-M6)', () => {
   const invoice = { id: 90, amount: 15, currency: 'USD', status: 'UNPAID', planName: 'Pro' } as any;
@@ -61,6 +61,31 @@ describe('PayInvoiceComponent (SUB-36, payment audit CE-M6)', () => {
 
     expect(c.error).toBe('PAY_INVOICE_NOT_PAYABLE');
     expect(c.invoice).toBeNull();
+  });
+
+  it('a pack of Fenko credits not paid in time is bought again, not paid at its old price (2026-12-30)', () => {
+    const late = { ...invoice, credits: 2000, creditPack: 'PACK_2000', dueDate: '2026-12-01T10:00:00Z' };
+    const billing = billingWith([late]);
+    const c = create('90', billing);
+
+    c.ngOnInit();
+
+    expect(c.error).toBe('PAY_INVOICE_PACK_EXPIRED');
+    expect(c.invoice).toBeNull();
+    expect(packExpired({ ...late, dueDate: '2999-01-01T00:00:00Z' })).toBeFalse();
+    expect(packExpired({ ...invoice, dueDate: '2026-12-01T10:00:00Z' })).toBeFalse(); // the subscription: not a pack
+  });
+
+  it('a pack refused by the server because it is late says so too', () => {
+    const billing = billingWith([{ ...invoice, credits: 200, dueDate: '2999-01-01T00:00:00Z' }]);
+    billing.initiateInvoicePayment.and.returnValue(throwError(() => ({ status: 409,
+      error: { message: 'PACK_EXPIRED: this Fenko credits invoice was not paid in time' } })));
+    const c = create('90', billing);
+    c.ngOnInit();
+
+    c.pay();
+
+    expect(c.error).toBe('PAY_INVOICE_PACK_EXPIRED');
   });
 
   it('an invoice already paid shows a thank-you message instead of an error', () => {

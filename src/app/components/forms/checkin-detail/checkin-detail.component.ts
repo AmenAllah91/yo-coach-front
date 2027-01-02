@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { catchError, finalize, forkJoin, of, Subscription } from 'rxjs';
+import { FenkoAskButtonComponent } from 'app/components/yomate/fenko-ask-button.component';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { arLocaleOr, enOrAr, intlLocale, normalizeLang } from '@shared/i18n/app-lang';
 import { Answer, AnswerPhoto, QuestionType, Submission } from '../../../models/forms.model';
@@ -16,6 +17,7 @@ import { SubmissionsApiService } from '../services/submissions-api.service';
 import { selectedOptionIds } from '../checkin-pages';
 import { CheckinPhotosComponent } from '../checkin-photos/checkin-photos.component';
 import { CheckinPhotosCompareComponent } from '../checkin-photos/checkin-photos-compare.component';
+import { TeamSpaceService } from 'app/service/team-space.service';
 
 export interface DetailOption { id: string; label: string; }
 
@@ -53,7 +55,7 @@ export interface CheckinReviewed { updated: FormAssignment; goNext: boolean; }
 @Component({
   selector: 'app-checkin-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, SectionLoaderComponent, CheckinPhotosComponent, CheckinPhotosCompareComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, SectionLoaderComponent, CheckinPhotosComponent, CheckinPhotosCompareComponent, FenkoAskButtonComponent],
   templateUrl: './checkin-detail.component.html',
   styleUrl: './checkin-detail.component.scss',
 })
@@ -65,6 +67,8 @@ export class CheckinDetailComponent implements OnChanges, OnDestroy {
   @Input() preview: CheckinPreview | null | undefined;
   /** Another check-in waits to be reviewed after this one. */
   @Input() hasNext = false;
+  /** 2026-12-29 (Fenko lot 2): the client's name, for « Réponses de Sami » above Fenko's box (the server reads it again). */
+  @Input() clientName: string | null = null;
   @Output() reviewed = new EventEmitter<CheckinReviewed>();
   /** « Suivant à traiter » on a check-in already reviewed (or not answered yet). */
   @Output() next = new EventEmitter<void>();
@@ -79,6 +83,12 @@ export class CheckinDetailComponent implements OnChanges, OnDestroy {
   saving = false;
   cancelingCorrection = false;
   actionError: string | null = null;
+  /**
+   * Audit équipe 2026-12-28: an assistant with « Questionnaires » in « Lecture » reads the answers; reviewing, the
+   * comment and cancelling a correction are disabled before he types anything (the server refuses them). Always false
+   * in one's own space.
+   */
+  readonly readOnly = !TeamSpaceService.storedCanEdit('TRACKING');
 
   private ownPreview: CheckinPreview | null = null;
   private loadSub?: Subscription;
@@ -372,7 +382,7 @@ export class CheckinDetailComponent implements OnChanges, OnDestroy {
 
   /** Marks the check-in reviewed with the optional comment the client reads (or saves the edited comment). */
   saveReview(goNext = false): void {
-    if (!this.assignment || this.saving) return;
+    if (!this.assignment || this.saving || this.readOnly) return;
     const feedback = this.feedback.trim() || null;
     this.saving = true;
     this.actionError = null;

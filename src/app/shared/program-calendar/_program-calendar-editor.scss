@@ -34,8 +34,9 @@
   z-index: 1050;
   top: calc(var(--wb-app-header, 56px) + 16px);
   bottom: 16px;
-  inset-inline-start: max(16px, calc((100vw - 960px) / 2));
-  inset-inline-end: max(16px, calc((100vw - 960px) / 2));
+  /* Centred in the page beside the menu (--yc-menu-w, styles/_beside-menu.scss), not on the whole screen. */
+  inset-inline-start: calc(var(--yc-menu-w, 0px) + max(16px, calc((100vw - var(--yc-menu-w, 0px) - 960px) / 2)));
+  inset-inline-end: max(16px, calc((100vw - var(--yc-menu-w, 0px) - 960px) / 2));
   width: auto !important;
   max-width: none !important;
   margin: 0 !important;
@@ -46,7 +47,7 @@
   overscroll-behavior: contain;
   border: 1px solid light-dark(#dbe3ec, #353e47) !important;
   border-radius: 14px;
-  background: light-dark(#f7f9fb, #171a1e) !important;
+  background: light-dark(#f7f9fb, #101829) !important;
   box-shadow: 0 24px 60px rgba(15, 23, 42, .28) !important;
 }
 .np-root.np-layout.is-cal-editing .np-card--day > .np-mobile-days,
@@ -72,8 +73,9 @@
      On a small screen the left edge moves just enough to keep the window 720px wide. */
   .np-root.np-layout.is-cal-editing .np-main > .np-card.np-card--day { transition: left .2s ease, right .2s ease; }
   .np-root.np-layout.is-cal-editing.exercise-drawer-open .np-main > .np-card.np-card--day {
-    inset-inline-start: max(16px, min(calc((100vw - 960px) / 2), calc(100vw - var(--exercise-drawer-width) - 16px - 720px)));
-    inset-inline-end: max(16px, calc((100vw - 960px) / 2), calc(var(--exercise-drawer-width) + 16px));
+    inset-inline-start: calc(var(--yc-menu-w, 0px) + max(16px, min(calc((100vw - var(--yc-menu-w, 0px) - 960px) / 2),
+      calc(100vw - var(--yc-menu-w, 0px) - var(--exercise-drawer-width) - 16px - 720px))));
+    inset-inline-end: max(16px, calc((100vw - var(--yc-menu-w, 0px) - 960px) / 2), calc(var(--exercise-drawer-width) + 16px));
   }
 }
 @media (min-width: 901px) and (prefers-reduced-motion: reduce) {
@@ -99,7 +101,7 @@
 .np-root.np-layout .np-toolbar__savebtn.has-changes { position: relative; }
 .np-root.np-layout .np-toolbar__savebtn.has-changes::after {
   content: ''; position: absolute; top: -4px; inset-inline-end: -4px; width: 11px; height: 11px; border-radius: 50%;
-  background: #e08a00; box-shadow: 0 0 0 2px light-dark(#fff, #1d2125);
+  background: #e08a00; box-shadow: 0 0 0 2px light-dark(#fff, #121e32);
 }
 
 /* A rest / free day back to a workout / meals in one click. */
@@ -131,9 +133,10 @@
 .np-root.np-layout.pc-embedded .np-main { height: 0 !important; min-height: 0 !important; overflow: visible !important; padding: 0 !important; background: transparent !important; }
 
 /* While the program is read: the window's frame, with a spinner (not the editor's page). */
-.pc-embed-loading { position: fixed; z-index: 1050; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px));
+.pc-embed-loading { position: fixed; z-index: 1050; top: 50%; left: calc(50% + var(--yc-menu-w, 0px) / 2 * var(--yc-dir, 1));
+  transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px));
   display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 24px; border-radius: 14px;
-  background: light-dark(#fff, #1d2125); box-shadow: 0 24px 60px rgba(15, 23, 42, .28); color: light-dark(#334155, #d1d7e0);
+  background: light-dark(#fff, #121e32); box-shadow: 0 24px 60px rgba(15, 23, 42, .28); color: light-dark(#334155, #d1d7e0);
   font-size: 14px; font-weight: 600; text-align: center;
   /* Shown only if the reading lasts: a quick opening goes straight to the window, no box flashing before it. */
   animation: pc-embed-late .2s ease-out .35s both; }
@@ -141,6 +144,6 @@
 .pc-embed-loading__spin { width: 28px; height: 28px; border: 3px solid light-dark(#dbeaf3, #2b3a42); border-top-color: #44b4df;
   border-radius: 50%; animation: pc-spin .8s linear infinite; }
 .pc-embed-loading__close { min-height: 38px; padding: 0 18px; border: 1px solid light-dark(#cbd6e2, #353e47); border-radius: 8px;
-  background: light-dark(#fff, #1d2125); color: inherit; font: inherit; cursor: pointer; }
+  background: light-dark(#fff, #121e32); color: inherit; font: inherit; cursor: pointer; }
 @keyframes pc-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pc-embed-loading__spin { animation-duration: 2s; } }

@@ -30,7 +30,7 @@
         {{ 'MY_SUB_CLIENTS' | translate: { count: state.activeClients ?? 0, max: state.maxActiveClients } }}
       </p>
       <p *ngIf="isReadOnly" class="read-only-note">{{ 'NOTICE_READ_ONLY_TEXT' | translate }}</p>
-      <p *ngIf="isInvited" class="muted">{{ 'BILLING_INVITED_NOTE' | translate }}</p>
+      <p *ngIf="isInvited" class="muted">{{ invitedNoteKey | translate: { date: offeredUntil } }}</p>
       <p *ngIf="state.planArchived && !isInvited" class="muted archived-note">{{ 'MY_SUB_PLAN_ARCHIVED' | translate: { plan: state.planName } }}</p>
       <p *ngIf="guaranteedLine as g" class="muted guaranteed-note">{{ g.key | translate: g.params }}</p>
       <p *ngIf="pendingChange as change" class="muted pending-change">{{ 'CHANGE_PLAN_SCHEDULED_TEXT' | translate: change }}</p>
@@ -40,7 +40,7 @@
       </p>
 
       <div class="actions">
-        <button *ngIf="canUpgradeToPaid" type="button" class="btn-primary" (click)="reactivate()">{{ 'UPGRADE_TO_PAID_PLAN' | translate }}</button>
+        <button *ngIf="canUpgradeToPaid" type="button" class="btn-primary" (click)="reactivate()">{{ (isInvited ? 'NOTICE_CHOOSE_PLAN' : 'UPGRADE_TO_PAID_PLAN') | translate }}</button>
         <button *ngIf="isReadOnly" type="button" class="btn-primary" (click)="reactivate()">{{ 'BANNER_REACTIVATE' | translate }}</button>
         <button *ngIf="canChangePlan" type="button" class="btn-primary" [disabled]="busy" (click)="changePlan()">{{ 'MY_SUB_CHANGE_PLAN' | translate }}</button>
         <button *ngIf="canResume" type="button" class="btn-primary" [disabled]="busy" (click)="resume()">{{ 'MY_SUB_RESUME' | translate }}</button>
@@ -105,11 +105,7 @@
           </div>
         </li>
       </ul>
-      <div class="app-pagination" *ngIf="invoicePageCount > 1">
-        <button type="button" class="page-btn" [disabled]="invoicePage === 0" [attr.aria-label]="'PREVIOUS_PAGE' | translate" (click)="goToInvoicePage(invoicePage - 1)">&lt;</button>
-        <button type="button" class="page-btn" *ngFor="let page of invoicePages" [class.active]="page === invoicePage" [attr.aria-current]="page === invoicePage ? 'page' : null" (click)="goToInvoicePage(page)">{{ page + 1 }}</button>
-        <button type="button" class="page-btn" [disabled]="invoicePage === invoicePageCount - 1" [attr.aria-label]="'NEXT_PAGE' | translate" (click)="goToInvoicePage(invoicePage + 1)">&gt;</button>
-      </div>
+      <app-pagination [page]="invoicePage" [totalPages]="invoicePageCount" (pageChange)="goToInvoicePage($event)"></app-pagination>
     </div>
   </ng-container>
 </section>

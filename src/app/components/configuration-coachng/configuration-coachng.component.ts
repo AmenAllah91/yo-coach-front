@@ -38,14 +38,21 @@ import { CoachSubscriptionStateService } from 'app/service/coach-subscription-st
 import { enOrAr, isRtlLang } from '@shared/i18n/app-lang';
 import { INACTIVE_DAY_CHOICES, MAX_REST_SECONDS, PROGRAM_WEEK_CHOICES } from '@shared/models/coach-defaults';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
-import { tooManyPasswordAttemptsText } from '@shared/password-attempts';
+import { emailChangeCode, emailChangeErrorText, emailFieldError, passwordChangeRefusal, passwordFormErrors } from '@shared/account-form-rules';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
+import { goBackInApp } from '../../service/back-navigation.service';
+import { TeamSpaceService } from 'app/service/team-space.service';
 
 type SettingsTab = 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences';
 /** The tabs saved by the page's one « Enregistrer » (the others have their own actions: billing, ChatGPT / Claude). */
 type EditableTab = 'account' | 'publicProfile' | 'preferences' | 'automaticMessages' | 'notifications';
 
-/** 2026-12-26: coaches never see ChatGPT / Claude named; the linking tab stays in the code, hidden. */
-const AI_CONNECT_TAB_SHOWN = false;
+/**
+ * 2026-12-26: hidden (Fenko is the only AI shown). 2026-12-28: shown again — the server refuses ChatGPT / Claude until
+ * the coach accepts here (AGREEMENT_NEEDED), so a hidden tab blocked the link for every coach. This settings page is the
+ * one place where ChatGPT / Claude may be named.
+ */
+const AI_CONNECT_TAB_SHOWN = true;
 
 const TAB_LABELS: Record<Exclude<SettingsTab, 'password'>, string> = {
   account: 'ACCOUNT',
@@ -70,7 +77,7 @@ type SettingsTabGroup = { title: string; tabs: { id: SettingsTab; label: string 
 @Component({
   selector: 'app-configuration-coachng',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, PlanBillingTabComponent, AiConnectTabComponent, FeatherModule],
+  imports: [DeleteDialogComponent, CommonModule, FormsModule, TranslateModule, PlanBillingTabComponent, AiConnectTabComponent, FeatherModule],
   templateUrl: './configuration-coachng.component.html',
   styleUrl: './configuration-coachng.component.scss',
 })
@@ -183,12 +190,14 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
 
   /** Feature switches (2026-12-11): « ChatGPT / Claude » disappears while the admin turned it off. */
   private readonly featureSwitches = inject(FeatureSwitchService);
+  private readonly teamSpace = inject(TeamSpaceService);
 
-  /** 2026-12-26: false, the « ChatGPT / Claude » tab is hidden for coaches. */
+  /** The « ChatGPT / Claude » tab (hidden 2026-12-26, shown again 2026-12-28). */
   readonly aiConnectTabShown = AI_CONNECT_TAB_SHOWN;
 
+  /** On for YoCoach, and never in a head coach's team space (the link is the account owner's, refused to assistants). */
   get aiConnectOn(): boolean {
-    return this.featureSwitches.isOn('feature.ai_connect');
+    return this.featureSwitches.isOn('feature.ai_connect') && !this.teamSpace.isTeamSpace();
   }
 
   /** The tabs shown (the same arrays while nothing changes, so the buttons are not drawn again). */
@@ -209,8 +218,7 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
     const tabs = [
       tab('account'), tab('publicProfile'), tab('plan'),
       tab('preferences'), tab('automaticMessages'), tab('notifications'),
-      // 2026-12-26: the « ChatGPT / Claude » tab is hidden for every coach (YoMate is the only AI shown). The
-      // component stays; with the tab gone, ?tab=aiConnect is ignored and Réglages opens on « Compte ».
+      // « ChatGPT / Claude » (shown again 2026-12-28): the coach accepts here before ChatGPT / Claude can read.
       ...(this.isCoach && AI_CONNECT_TAB_SHOWN ? [tab('aiConnect')] : []),
     ];
     return [{ title: '', tabs }];
@@ -470,7 +478,7 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
     });
   }
 
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/'); }
 
   private async loadCurrentUserProfile(): Promise<void> {
     const account = await this.authService.getCurrentUserDetails();
@@ -1012,9 +1020,8 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
     if (!lastName) errors.lastName = this.translate.instant('ACCOUNT_LAST_NAME_REQUIRED');
     else if (lastName.length > 100) errors.lastName = this.translate.instant('ACCOUNT_LAST_NAME_MAX_LENGTH');
 
-    if (!email) errors.email = this.translate.instant('ACCOUNT_EMAIL_REQUIRED');
-    else if (email.length > 254) errors.email = this.translate.instant('ACCOUNT_EMAIL_MAX_LENGTH');
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = this.translate.instant('ACCOUNT_EMAIL_INVALID');
+    const emailError = emailFieldError(email, this.translate); // shared with « Mon compte » (2026-12-28)
+    if (emailError) errors.email = emailError;
 
     return { ...errors, ...this.accountServerErrors };
   }
@@ -1024,23 +1031,8 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
   }
 
   get passwordValidationErrors(): Partial<Record<'oldPassword' | 'newPassword' | 'confirmPassword', string>> {
-    const errors: Partial<Record<'oldPassword' | 'newPassword' | 'confirmPassword', string>> = {};
-    const { oldPassword, newPassword, confirmPassword } = this.passwordFormModel;
-    const commonPasswords = new Set(['password', 'password123', '12345678', '123456789', '1234567890', 'qwerty123', 'azerty123']);
-
-    if (!oldPassword) errors.oldPassword = this.translate.instant('PASSWORD_CURRENT_REQUIRED');
-    if (this.currentPasswordServerError) errors.oldPassword = this.currentPasswordServerError;
-
-    if (!newPassword) errors.newPassword = this.translate.instant('PASSWORD_NEW_REQUIRED');
-    else if (newPassword.length < 10) errors.newPassword = this.translate.instant('PASSWORD_MIN_LENGTH_10');
-    else if (newPassword.length > 128) errors.newPassword = this.translate.instant('PASSWORD_MAX_LENGTH_128');
-    else if (newPassword === oldPassword) errors.newPassword = this.translate.instant('PASSWORD_MUST_DIFFER');
-    else if (commonPasswords.has(newPassword.toLowerCase())) errors.newPassword = this.translate.instant('PASSWORD_TOO_COMMON');
-
-    if (!confirmPassword) errors.confirmPassword = this.translate.instant('PASSWORD_CONFIRM_REQUIRED');
-    else if (confirmPassword !== newPassword) errors.confirmPassword = this.translate.instant('PASSWORDS_DO_NOT_MATCH');
-
-    return errors;
+    // The same checks as « Mon compte » of an assistant (2026-12-28).
+    return passwordFormErrors(this.passwordFormModel, this.currentPasswordServerError, this.translate);
   }
 
   get passwordSaveDisabled(): boolean {
@@ -1142,15 +1134,10 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
       },
       error: (error) => {
         this.isChangingPassword = false;
-        const details = JSON.stringify(error?.error ?? error ?? '').toLowerCase();
-        const tooMany = tooManyPasswordAttemptsText(error, this.translate);
-        if (tooMany) {
-          this.passwordError = tooMany;
-        } else if (details.includes('current password is incorrect')) {
-          this.currentPasswordServerError = this.translate.instant('PASSWORD_CURRENT_INCORRECT');
-        } else {
-          this.passwordError = this.translate.instant('PASSWORD_CHANGE_ERROR');
-        }
+        // Too many tries, a wrong current password, anything else: the same texts as « Mon compte » (2026-12-28).
+        const refusal = passwordChangeRefusal(error, this.translate);
+        if (refusal.currentPassword) this.currentPasswordServerError = refusal.currentPassword;
+        else this.passwordError = refusal.message ?? '';
       },
     });
   }
@@ -1285,21 +1272,12 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
   }
 
   private serverCode(error: any): string {
-    return String(error?.error?.code ?? '');
+    return emailChangeCode(error);
   }
 
-  /** The text of a refusal of the change of address (codes of the server, see EmailChangeService). */
+  /** The text of a refusal of the change of address (shared with « Mon compte » since 2026-12-28). */
   private emailChangeError(error: any): string {
-    const keys: Record<string, string> = {
-      EMAIL_IN_USE: 'ACCOUNT_EMAIL_IN_USE',
-      EMAIL_INVALID: 'ACCOUNT_EMAIL_INVALID',
-      EMAIL_CODE_REQUIRED: 'EMAIL_CODE_REQUIRED',
-      EMAIL_CODE_EXPIRED: 'EMAIL_CODE_EXPIRED',
-      EMAIL_CODE_LIMIT: 'EMAIL_CODE_LIMIT',
-      EMAIL_CODE_NOT_SENT: 'EMAIL_CODE_NOT_SENT',
-      TOO_MANY_EMAIL_CODES: 'PLEASE_TRY_AGAIN_LATER',
-    };
-    return this.translate.instant(keys[this.serverCode(error)] || 'ACCOUNT_EMAIL_CHANGE_FAILED');
+    return emailChangeErrorText(error, this.translate);
   }
 
   private startEmailChangeCountdown(seconds: number): void {
@@ -1464,7 +1442,8 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
         console.error('[ACCOUNT] Account deletion failed', err);
         this.isDeletingAccount = false;
         this.showDeleteAccountModal = false;
-        this.showPopup('error');
+        // Audit 2026-12-29 (G2): the subscription could not be stopped, so the account was kept: say so.
+        this.showPopup('error', err?.error?.code === 'ACCOUNT_CLOSURE_FAILED' ? 'DELETE_ACCOUNT_BILLING_FAILED' : undefined);
       },
     });
   }

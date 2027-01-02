@@ -7,6 +7,7 @@ import { FeatherModule } from 'angular-feather';
 import { Subject, takeUntil } from 'rxjs';
 import { SUPPORT_EMAIL } from 'app/shared/support-contact';
 import { SUPPORT_MESSAGE_MAX, SupportService, SupportTopic } from 'app/service/support.service';
+import { AuthService } from 'app/config/auth.service';
 
 /**
  * « Aide » (2026-12-15): a topic, a message, « Envoyer ». The page, the version and the browser are added by
@@ -29,12 +30,27 @@ export class SupportDialogComponent implements OnInit, OnDestroy {
   message = '';
   state: 'form' | 'sending' | 'sent' | 'failed' | 'tooMany' = 'form';
   copied = false;
+  /** A client (Réglages › Aide): the buttons take the coach's color, not YoCoach's night (2026-12-27). */
+  forClient = false;
+  /**
+   * « Support YoCoach » (2027-01-02): a coach talks live with the team in app-support-chat; this e-mail window stays
+   * for the other accounts. Nothing is shown before the roles are known.
+   */
+  chatInstead = true;
 
   private readonly destroy$ = new Subject<void>();
 
-  constructor(private support: SupportService, private translate: TranslateService) {}
+  constructor(private support: SupportService, private translate: TranslateService, private auth: AuthService) {}
 
   ngOnInit(): void {
+    this.auth.extractRoles().then(
+      roles => (this.forClient = roles.includes('ROLE_CLIENT') && !roles.includes('ROLE_COACH')),
+      () => undefined,
+    );
+    this.auth.realRoles().then(
+      roles => (this.chatInstead = roles.includes('ROLE_COACH')),
+      () => (this.chatInstead = false),
+    );
     this.support.isOpen$.pipe(takeUntil(this.destroy$)).subscribe(open => {
       if (open && !this.isOpen) {
         this.state = 'form';
@@ -98,7 +114,7 @@ export class SupportDialogComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.isOpen) this.onBackdropClick();
+    if (this.isOpen && !this.chatInstead) this.onBackdropClick();
   }
 
   onKeydown(event: KeyboardEvent): void {

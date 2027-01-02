@@ -90,10 +90,8 @@ h2, h3 { margin: 0; }
 .credit-line { color: $bx-info !important; }
 .inv-actions { text-align: end; }
 .inv-actions .bx-btn + .bx-btn { margin-inline-start: 6px; }
-.invoices-foot { justify-content: space-between; }
-.invoices-foot span { font-size: 12.5px; }
-.pager { display: flex; gap: 6px; }
-.pager .bx-btn { padding: 0 10px; }
+.invoices-foot { justify-content: center; }
+.invoices-foot app-pagination { padding: 0; }
 :host-context([dir='rtl']) .dir-flip { transform: scaleX(-1); }
 
 // ─── Invoice details ──────────────────────────────────

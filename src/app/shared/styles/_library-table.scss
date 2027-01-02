@@ -70,3 +70,34 @@
     }
   }
 }
+
+/* Compact row (2026-12-29): a long name or description no longer makes a huge row. The name and the description
+   are cut with "…" (full text on hover: title attribute), the small labels sit side by side on one line.
+   One line each on a computer, two on the phone cards. */
+.programs-table.programs-table--cap .program-name,
+.programs-table.programs-table--cap .program-meta {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.programs-table.programs-table--cap .program-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 4px;
+}
+
+@media (max-width: 900px) {
+  .programs-table.programs-table--cap .program-name,
+  .programs-table.programs-table--cap .program-meta {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}

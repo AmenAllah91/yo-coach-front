@@ -2,9 +2,9 @@ $brand: #44b4df;
 $brand-strong: #1592c4;
 $ink: light-dark(#12213d, #e5ebf4);
 $muted: light-dark(#5f7392, #a6acb4);
-$line: light-dark(#e1e8f0, #33393f);
-$soft: light-dark(#f5f8fb, #161a1e);
-$card: light-dark(#fff, #1d2125);
+$line: light-dark(#e1e8f0, #24344c);
+$soft: light-dark(#f5f8fb, #101829);
+$card: light-dark(#fff, #121e32);
 
 .wz {
   position: fixed; inset: 0; z-index: 1100; background: rgba(15, 23, 42, .55);
@@ -61,7 +61,7 @@ $card: light-dark(#fff, #1d2125);
   &:hover { border-color: $brand; }
 }
 .wz-drop--round { border-radius: 50%; }
-.wz-drop--logo { background-size: contain; background-color: light-dark(#fff, #11161b); }
+.wz-drop--logo { background-size: contain; background-color: light-dark(#fff, #0d1423); }
 .wz-drop--small { width: 110px; height: 110px; border-radius: 12px; }
 
 .wz-list { display: flex; flex-direction: column; gap: 10px; }

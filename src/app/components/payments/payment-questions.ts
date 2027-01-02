@@ -25,6 +25,26 @@ export function unlinkPaymentAccountQuestion(method: 'stripe' | 'paypal'): Confi
   };
 }
 
+/** 2026-12-28: the coach stops a client's automatic renewal. */
+export const STOP_AUTO_RENEW_QUESTION: ConfirmOptions = {
+  title: 'CONFIRM_ACTION.STOP_AUTO_RENEW_TITLE',
+  text: 'CONFIRM_ACTION.STOP_AUTO_RENEW_TEXT',
+  confirm: 'PAY_AUTO_STOP',
+  cancel: 'CONFIRM_ACTION.KEEP',
+  icon: 'refresh-cw',
+};
+
+/** The trash button of a promotion (2026-12-28). */
+export function deletePromotionQuestion(name: string): ConfirmOptions {
+  return {
+    title: 'CONFIRM_ACTION.DELETE_PROMOTION_TITLE',
+    text: 'CONFIRM_ACTION.DELETE_PROMOTION_TEXT',
+    params: { name },
+    confirm: 'DELETE',
+    icon: 'trash-2',
+  };
+}
+
 /** The trash button of an offer. */
 export function deleteOfferQuestion(name: string): ConfirmOptions {
   return {

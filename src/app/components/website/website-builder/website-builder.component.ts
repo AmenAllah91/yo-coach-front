@@ -30,11 +30,13 @@ import {
 import { PhotoPalette, contrastRatio, dominantColors, palettesFromColors, readImagePixels } from '../models/photo-palette';
 import { FaqItem } from '../models/website-models';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
+import { FenkoAskButtonComponent } from '../../yomate/fenko-ask-button.component';
 import { WebsiteWizardComponent, WizardResult } from '../website-wizard/website-wizard.component';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { YoMateService } from 'app/service/yomate.service';
 import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from '@shared/website-photo';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 type DescriptionBlockType = 'text' | 'heading' | 'image';
 
@@ -130,7 +132,7 @@ const DOMAIN_PATTERN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)
 @Component({
   selector: 'app-yo-coach-builder',
   standalone: true,
-  imports: [IfFeatureOnDirective, CommonModule, FormsModule, FeatherModule, RouterModule, TranslateModule, BrandingLockBannerComponent, WebsiteAiDialogComponent, WebsiteWizardComponent],
+  imports: [IfFeatureOnDirective, CommonModule, FormsModule, FeatherModule, RouterModule, TranslateModule, BrandingLockBannerComponent, WebsiteAiDialogComponent, WebsiteWizardComponent, FenkoAskButtonComponent],
   templateUrl: './website-builder.component.html',
   styleUrls: ['./website-builder.component.scss']
 })
@@ -240,13 +242,13 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
 
   openAi(): void { this.aiDialog?.open(); }
 
-  // ---- Top bar (2026-12-26): YoMate, « Voir », « Enregistrer »; the rest in « ⋯ ». ----
+  // ---- Top bar (2026-12-26): Fenko, « Voir », « Enregistrer »; the rest in « ⋯ ». ----
   private readonly featureSwitches = inject(FeatureSwitchService);
   private readonly teamSpace = inject(TeamSpaceService);
   private readonly yomate = inject(YoMateService);
   moreOpen = false;
 
-  /** YoMate (the chat paid with credits) makes the site; shown like its chat: the owner only, while YoCoach has it on. */
+  /** Fenko (the chat paid with credits) makes the site; shown like its chat: the owner only, while YoCoach has it on. */
   get yomateOn(): boolean {
     return !this.teamSpace.isTeamSpace() && this.featureSwitches.isOn('ai.yomate');
   }
@@ -313,7 +315,7 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     this.websiteService.getAssistantDraft().subscribe({
       next: (draft) => {
         this.assistantChecking = false;
-        if (!draft?.title) return;
+        if (!draft?.title && !draft?.part) return;
         const key = this.draftKey(draft);
         if (this.assistantApplied && !this.assistantDraftKey) this.assistantDraftKey = key; // back from the preview
         if (key === this.assistantDraftKey) return;
@@ -333,7 +335,13 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     const draft = this.assistantDraft;
     if (!draft || !this.builderReady || this.loading || this.saving) return;
     this.assistantUndo = { ...this.payload(), videoUrl: this.video.url };
-    this.putAssistantDraftInPage(draft);
+    // Fenko (2026-12-29): one part changed, made from what the page shows (the saved site or the draft already in
+    // it): only that part changes, the rest of the page (and the coach's own changes) stays. Else the whole draft.
+    if (draft.part && (!draft.basedOn || draft.basedOn === this.assistantDraftKey)) {
+      this.putAssistantPartInPage(draft);
+    } else {
+      this.putAssistantDraftInPage(draft);
+    }
     this.assistantDraftKey = this.draftKey(draft);
     this.assistantDraft = null;
     this.assistantApplied = true;
@@ -366,10 +374,60 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     if (draft.videoUrl) this.video.url = draft.videoUrl;
     const questions = (draft.faq || []).filter((f) => f?.question?.trim() && f?.answer?.trim());
     if (questions.length) this.faq = questions.map((f) => ({ question: f.question, answer: f.answer }));
-    // YoMate (2026-12-25): the photos the coach sent in the chat, in their places.
+    // Fenko (2026-12-25): the photos the coach sent in the chat, in their places.
     if (draft.profileImage) this.profile = { ...this.profile, image: draft.profileImage };
     if (draft.logo) this.profile = { ...this.profile, logo: draft.logo };
     if (draft.heroImage) this.design = normalizeDesign({ ...this.design, heroImage: draft.heroImage });
+  }
+
+  /** Fenko (2026-12-29): only the part of the page Fenko changed. */
+  private putAssistantPartInPage(draft: WebsiteAssistantDraft): void {
+    switch (draft.part) {
+      case 'top':
+        this.profile = { ...this.profile, title: draft.title || this.profile.title, slogan: draft.slogan ?? this.profile.slogan };
+        if (draft.ctaLabel) this.cta = { ...this.cta, enabled: true, label: draft.ctaLabel };
+        this.activeSection = 'profile';
+        break;
+      case 'about':
+        this.profile = { ...this.profile, bio: draft.bio ?? this.profile.bio };
+        this.descriptionBlocks = [
+          ...this.descriptionBlocks.filter((b) => b.type !== 'text'),
+          ...(draft.descriptionBlocks || []).map((content) => ({ id: this.generateId(), type: 'text' as const, content })),
+        ];
+        this.activeSection = 'description';
+        break;
+      case 'services':
+        this.services = (draft.services || []).map((s, i) => ({ image: this.services[i]?.image || '', title: s.title,
+          description: s.description || '', price: s.price || '' }));
+        this.activeSection = 'services';
+        break;
+      case 'faq':
+        this.faq = (draft.faq || []).filter((f) => f?.question?.trim() && f?.answer?.trim())
+          .map((f) => ({ question: f.question, answer: f.answer }));
+        this.activeSection = 'faq';
+        break;
+      case 'stats':
+        this.stats = (draft.stats || []).map((s) => ({ value: s.value, label: s.label }));
+        this.activeSection = 'stats';
+        break;
+      case 'links':
+        this.socialLinks = { ...EMPTY_SOCIAL_LINKS, ...(draft.socialLinks || {}) } as SocialLinks;
+        this.video.url = draft.videoUrl || '';
+        this.activeSection = 'social';
+        break;
+      case 'look':
+        if (draft.design) {
+          this.design = normalizeDesign({ ...this.design, ...draft.design, heroImage: this.design.heroImage });
+          ensureWebsiteFontsLoaded(this.design.font);
+        }
+        if (draft.colors) {
+          this.colors = { ...this.colors, ...draft.colors };
+          this.announcement.bgColor = this.colors.announcementBg;
+          this.announcement.textColor = this.colors.announcementText;
+        }
+        this.activeSection = 'theme';
+        break;
+    }
   }
 
   /** « Annuler »: what was on screen before comes back, and ChatGPT / Claude's draft is thrown away. */
@@ -630,7 +688,7 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     this.assistantSignal = this.assistantSignals.on('WEBSITE').subscribe(() => this.loadAssistantDraft());
   }
 
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/coach-dashboard'); }
 
   loadWebsiteOrUserData(): void {
     const saved = this.builderState.getDraft();

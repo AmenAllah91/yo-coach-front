@@ -21,7 +21,7 @@
     <section *ngIf="lastCreated as created" class="form-card created" role="status">
       <h2>{{ 'INVITE_CREATED' | translate: { name: created.name } }}</h2>
       <p class="code">{{ created.code }}</p>
-      <p class="hint">{{ created.planName }} · {{ period(created) }} <app-founding-badge *ngIf="created.foundingCoach" [small]="true"></app-founding-badge></p>
+      <p class="hint">{{ created.planName }} · {{ period(created) }}<ng-container *ngIf="created.fenkoCredits"> · {{ 'INVITE_FENKO_PLUS' | translate: { count: created.fenkoCredits } }}</ng-container> <app-founding-badge *ngIf="created.foundingCoach" [small]="true"></app-founding-badge></p>
       <div class="copy-row">
         <input type="text" readonly [value]="link(created)" [attr.aria-label]="'INVITE_LINK' | translate">
         <button type="button" class="secondary-btn" (click)="copy(link(created))"><i-feather name="link"></i-feather>{{ 'INVITE_COPY_LINK' | translate }}</button>
@@ -67,15 +67,26 @@
         <span>{{ ('HEALTH_DURATION_' + form.duration) | translate }} *</span>
         <input type="number" min="1" max="36500" step="1" [(ngModel)]="form.amount">
       </label>
+      <!-- 2026-12-28: Fenko credits offered with the code (administrators only). -->
+      <div *ngIf="canGiveCredits" class="field fenko-credits">
+        <span id="invite-fenko-label">{{ 'INVITE_FENKO' | translate }}</span>
+        <div class="credit-choices" role="group" aria-labelledby="invite-fenko-label">
+          <button type="button" *ngFor="let n of creditChoices" [class.active]="credits === n" [attr.aria-pressed]="credits === n" (click)="form.fenkoCredits = n">{{ n === 0 ? ('INVITE_FENKO_NONE' | translate) : n }}</button>
+          <input type="number" min="0" [max]="maxCredits" step="1" [(ngModel)]="form.fenkoCredits" [attr.aria-label]="'INVITE_FENKO_OTHER' | translate">
+        </div>
+        <small *ngIf="!creditsOk" class="hint danger" role="alert">{{ 'INVITE_FENKO_RANGE' | translate }}</small>
+        <small class="hint">{{ 'INVITE_FENKO_HINT' | translate }}</small>
+      </div>
       <label class="field">
         <span>{{ 'HEALTH_INTERNAL_NOTE' | translate }}</span>
         <textarea rows="2" maxlength="500" [(ngModel)]="form.note"></textarea>
       </label>
-      <label class="founding-choice">
+      <p *ngIf="!isAdmin" class="hint">{{ 'INVITE_SUPPORT_MAX' | translate }}</p>
+      <label *ngIf="isAdmin" class="founding-choice">
         <input type="checkbox" [(ngModel)]="form.foundingCoach">
         <span><app-founding-badge [small]="true"></app-founding-badge> {{ 'INVITE_FOUNDING' | translate }}</span>
       </label>
-      <label class="founding-choice">
+      <label *ngIf="isAdmin" class="founding-choice">
         <input type="checkbox" [(ngModel)]="form.testAccount">
         <span><span class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span> {{ 'INVITE_TEST' | translate }}</span>
       </label>
@@ -90,6 +101,43 @@
 
     <p *ngIf="loading" role="status" class="notice">{{ 'LOADING' | translate }}</p>
     <p *ngIf="error" role="alert" class="notice error">{{ 'INVITE_ERR_LOAD' | translate }} <button type="button" (click)="refresh()">{{ 'COACH_RETRY' | translate }}</button></p>
+
+    <!-- Audit 2026-12-29 (G4): the offered periods that end soon (the coach gets an e-mail 7 days before and on the last day). -->
+    <section class="form-card ending" [attr.aria-label]="'INVITE_ENDING_TITLE' | translate">
+      <h2>{{ 'INVITE_ENDING_TITLE' | translate }}</h2>
+      <p class="hint">{{ 'INVITE_ENDING_HINT' | translate }}</p>
+      <p *ngIf="endingError" role="alert" class="notice error">{{ 'INVITE_ENDING_ERROR' | translate }} <button type="button" (click)="loadEnding()">{{ 'COACH_RETRY' | translate }}</button></p>
+      <p *ngIf="!endingError && !ending.length" class="hint">{{ 'INVITE_ENDING_EMPTY' | translate }}</p>
+      <div *ngIf="ending.length" class="coaches-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'INVITE_ENDING_COACH' | translate }}</th>
+              <th>{{ 'INVITE_ENDING_LAST_DAY' | translate }}</th>
+              <th>{{ 'INVITE_ENDING_CLIENTS' | translate }}</th>
+              <th>{{ 'INVITE_ENDING_EMAILS' | translate }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let e of ending">
+              <td><strong>{{ e.name }}</strong><span *ngIf="e.testAccount" class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span><span *ngIf="e.foundingCoach" class="founding-line"><app-founding-badge [small]="true"></app-founding-badge></span><small *ngIf="e.email">{{ e.email }}</small></td>
+              <td>{{ e.lastDay | date: 'dd/MM/yyyy' }}<small>{{ e.daysLeft === 1 ? ('INVITE_ENDING_TODAY' | translate) : ('INVITE_ENDING_DAYS_LEFT' | translate: { count: e.daysLeft }) }}</small></td>
+              <td>{{ e.activeClients }}
+                <small *ngIf="e.paying">{{ 'INVITE_ENDING_PAYING' | translate }}</small>
+                <small *ngIf="e.willBeLimited" class="danger">{{ 'INVITE_ENDING_LIMITED' | translate: { max: e.freeMax } }}</small>
+              </td>
+              <td>
+                <small *ngIf="emailSent(e, 'ENDS_IN_7_DAYS')">✓ {{ 'INVITE_ENDING_EMAIL_7' | translate }}</small>
+                <small *ngIf="emailSent(e, 'ENDS_IN_1_DAY')">✓ {{ 'INVITE_ENDING_EMAIL_1' | translate }}</small>
+                <small *ngIf="!e.emailsSent?.length">{{ 'INVITE_ENDING_NONE_SENT' | translate }}</small>
+              </td>
+              <td class="row-actions"><a class="secondary-btn" [routerLink]="['/admin/coaches', e.userId]">{{ 'INVITE_SEE_COACH' | translate }}</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
     <ng-container *ngIf="!loading && !error">
       <p class="hint counts">{{ 'INVITE_COUNTS' | translate: counts }}</p>
@@ -109,19 +157,23 @@
             <tr *ngFor="let i of items" [class.ended]="i.status === 'CANCELLED'">
               <td><strong>{{ i.name }}</strong><span *ngIf="i.testAccount" class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span><span *ngIf="i.foundingCoach" class="founding-line"><app-founding-badge [small]="true"></app-founding-badge></span><small *ngIf="i.email">{{ i.email }}</small><small *ngIf="i.note" class="note">{{ i.note }}</small></td>
               <td class="code-cell">{{ i.code }}</td>
-              <td>{{ i.planName }}<small>{{ period(i) }}</small></td>
+              <td>{{ i.planName }}<small>{{ period(i) }}</small><small *ngIf="i.fenkoCredits" class="fenko-line">{{ 'INVITE_FENKO_PLUS' | translate: { count: i.fenkoCredits } }}</small></td>
               <td>
                 <span class="status" [attr.data-status]="i.status">{{ ('INVITE_STATUS_' + i.status) | translate }}</span>
                 <small *ngIf="i.status === 'USED'">{{ i.usedByLogin }} · {{ i.usedAt | date: 'dd/MM/yyyy HH:mm' }}</small>
                 <small *ngIf="i.grantStatus === 'FAILED'" class="danger">{{ 'INVITE_GRANT_FAILED' | translate }}</small>
                 <small *ngIf="i.foundingCoach && i.foundingGiven === false" class="danger">{{ 'INVITE_FOUNDING_NOT_GIVEN' | translate }}</small>
+                <small *ngIf="i.fenkoCredits && i.fenkoCreditsGiven === false" class="danger">{{ 'INVITE_FENKO_NOT_GIVEN' | translate }}</small>
               </td>
               <td class="row-actions">
                 <ng-container *ngIf="i.status === 'PENDING' || i.status === 'RESERVED'">
-                  <button type="button" class="secondary-btn" (click)="openCard(i)" [attr.aria-label]="'INVITE_CARD_OPEN' | translate" [title]="'INVITE_CARD_OPEN' | translate"><i-feather name="image"></i-feather></button>
-                  <button type="button" class="secondary-btn" (click)="copy(message(i))" [attr.aria-label]="'INVITE_COPY_MESSAGE' | translate"><i-feather name="copy"></i-feather></button>
+                  <ng-container *ngIf="!masked(i)">
+                    <button type="button" class="secondary-btn" (click)="openCard(i)" [attr.aria-label]="'INVITE_CARD_OPEN' | translate" [title]="'INVITE_CARD_OPEN' | translate"><i-feather name="image"></i-feather></button>
+                    <button type="button" class="secondary-btn" (click)="copy(message(i))" [attr.aria-label]="'INVITE_COPY_MESSAGE' | translate"><i-feather name="copy"></i-feather></button>
+                  </ng-container>
                   <button type="button" class="secondary-btn danger" (click)="cancelInvite(i)">{{ 'INVITE_CANCEL' | translate }}</button>
                 </ng-container>
+                <button *ngIf="i.status === 'USED'" type="button" class="secondary-btn" (click)="openCard(i)" [attr.aria-label]="'INVITE_CARD_OPEN' | translate" [title]="'INVITE_CARD_OPEN' | translate"><i-feather name="image"></i-feather></button>
                 <a *ngIf="i.status === 'USED' && i.usedByUserId" class="secondary-btn" [routerLink]="['/admin/coaches', i.usedByUserId]">{{ 'INVITE_SEE_COACH' | translate }}</a>
               </td>
             </tr>
@@ -132,4 +184,4 @@
   </div>
 </main>
 
-<app-invite-card *ngIf="cardInvite as c" [invite]="c" [message]="message(c)" (closed)="cardInvite = null"></app-invite-card>
+<app-invite-card *ngIf="cardInvite as c" [invite]="c" [founding]="cardFounding" [message]="message(c)" (closed)="closeCard()"></app-invite-card>

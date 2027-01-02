@@ -3,7 +3,7 @@
 
 // « Voir le profil »: next to the message button, outlined.
 .activity-modal__header .activity-detail-profile,
-.nutrition-report__actions .activity-detail-profile { border:1px solid light-dark(#cfd9e3, #353d45); background:light-dark(#fff, #1d2125); color:light-dark(#091426, #e8eef7); }
+.nutrition-report__actions .activity-detail-profile { border:1px solid light-dark(#cfd9e3, #353d45); background:light-dark(#fff, #121e32); color:light-dark(#091426, #e8eef7); }
 
 // « Modifier la séance » (client's « Programmes » tab): the main action, dark like the tab's « Modifier ».
 .activity-modal__header .activity-detail-edit,
@@ -24,3 +24,20 @@
 .nutrition-report__eaten em { font-style:normal; font-weight:400; }
 .nutrition-report__eaten-hint { margin:6px 0 0; color:light-dark(#8192a6, #9299a1); font-size:10.5px; }
 .nutrition-meal__swapped { display:block; color:light-dark(#b45309, #f0b45a) !important; font-size:10px !important; font-weight:600 !important; text-transform:none !important; }
+/* 2027-01-02 : aliment d'un repas « Modifié » que le client n'a pas mangé (coché aliment par aliment). */
+.nutrition-meal__content li.is-not-eaten { color:light-dark(#98a2b3, #6b7a90); text-decoration:line-through; }
+.nutrition-meal__not-eaten { display:block; color:light-dark(#b45309, #f0b45a) !important; font-size:10px !important; font-weight:700 !important; text-transform:none !important; text-decoration:none; }
+
+/* 2026-12-30 : « Répondre » sous ce que le client a écrit (comme le panneau du jour du calendrier). */
+.activity-reply { flex:none; align-self:flex-start; display:inline-flex; align-items:center; gap:5px; margin-inline-start:auto; padding:4px 10px; border:1px solid transparent; border-radius:999px; background:none; color:light-dark(#1f87b3, #5cc2ee); font-size:12px; font-weight:700; line-height:1.2; cursor:pointer; transition:background .15s ease, border-color .15s ease; }
+.activity-reply i { font-size:11px; }
+.activity-reply:hover,
+.activity-reply:focus-visible { border-color:light-dark(#d6eef8, #24414c); background:light-dark(#f2fafd, #172a31); }
+.activity-modal--detail .activity-client-note--reply { display:flex; align-items:flex-start; gap:8px; }
+.nutrition-meal__content .activity-reply,
+.nutrition-report__aside .activity-reply { margin-top:6px; margin-inline-start:-10px; }
+
+/* 2026-12-30 : « Ce jour-là · Faim : Élevée · Énergie : Basse », la journée nutrition du client, en une ligne discrète. */
+.activity-day-feeling { margin:10px 0 0; padding:8px 12px; display:flex; align-items:center; gap:8px; border-radius:8px; background:light-dark(#f4f7fa, #142033); color:light-dark(#3e5269, #c1c8d1); font-size:12.5px; line-height:1.4; }
+.activity-day-feeling > i { flex:none; color:light-dark(#16a34a, #4ade80); font-size:12px; }
+.activity-day-feeling strong { color:light-dark(#18283b, #e3eaf3); }

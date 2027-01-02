@@ -37,7 +37,7 @@ import { TeamLibraryItem, TeamLibraryService } from 'app/service/team-library.se
   styles: [`
     :host { display: block; margin-bottom: 14px; }
     .lpb { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px;
-      border: 1px solid light-dark(#e2e8f0, #34393f); background: light-dark(#f8fafc, #171a1f); color: light-dark(#334155, #d1d7e0); }
+      border: 1px solid light-dark(#e2e8f0, #24344c); background: light-dark(#f8fafc, #10192a); color: light-dark(#334155, #d1d7e0); }
     .lpb-icon { flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
       background: light-dark(#e2e8f0, #283342); color: light-dark(#475569, #bfc5ce); }
     .lpb-icon ::ng-deep svg { width: 17px; height: 17px; }

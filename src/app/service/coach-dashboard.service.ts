@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { ClientTrends, ClientWins } from '../template/client-insights';
 import { environment } from '@env/environment';
 import {
   ActivityQuery,
@@ -11,7 +12,9 @@ import {
   DashboardConversation,
   DashboardPage,
   DashboardPreferences,
+  DashboardSnooze,
   DashboardSummary,
+  DashboardTrends,
   DashboardWatchedClient,
 } from '../models/coach-dashboard.model';
 
@@ -31,6 +34,21 @@ export class CoachDashboardService {
   getAlerts(type: DashboardAlertType, page = 0, size = 20): Observable<DashboardPage<DashboardAlertItem>> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http.get<DashboardPage<DashboardAlertItem>>(`${this.baseUrl}/alerts/${type}`, { params, headers: this.widgetHeaders });
+  }
+
+  /** « ✓ Fait » (2026-12-28): the client leaves this category for 3 days. The account owner only. */
+  snooze(type: DashboardAlertType, clientId: string): Observable<DashboardSnooze> {
+    return this.http.post<DashboardSnooze>(`${this.baseUrl}/alerts/${type}/snoozes`, { clientId }, { headers: this.widgetHeaders });
+  }
+
+  /** « Annuler » after « Fait »: the client is back in the category. */
+  unsnooze(type: DashboardAlertType, clientId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/alerts/${type}/snoozes/${encodeURIComponent(clientId)}`, { headers: this.widgetHeaders });
+  }
+
+  /** The small curves under the figures (2026-12-28). The account owner only (it shows money). */
+  getTrends(): Observable<DashboardTrends> {
+    return this.http.get<DashboardTrends>(`${this.baseUrl}/trends`, { headers: this.widgetHeaders });
   }
 
   getActivities(query: ActivityQuery = {}): Observable<ClientActivityPage> {
@@ -54,6 +72,16 @@ export class CoachDashboardService {
     let params = new HttpParams();
     ids.forEach((id) => (params = params.append('ids', id)));
     return this.http.get<DashboardClientStats[]>(`${this.baseUrl}/client-stats`, { params, headers: this.widgetHeaders });
+  }
+
+  /** Fiche client D3 (2026-12-29): the curves of the last 8 weeks (attendance, eaten, weight). */
+  getClientTrends(clientId: string): Observable<ClientTrends> {
+    return this.http.get<ClientTrends>(`${this.baseUrl}/client-trends/${encodeURIComponent(clientId)}`, { headers: this.widgetHeaders });
+  }
+
+  /** Fiche client D4 (2026-12-29): the client's run of sessions, recent records and habit runs. */
+  getClientWins(clientId: string): Observable<ClientWins> {
+    return this.http.get<ClientWins>(`${this.baseUrl}/client-wins/${encodeURIComponent(clientId)}`, { headers: this.widgetHeaders });
   }
 
   /** « Clients à surveiller »: the clients of the dashboard figure, each with why (2026-12-09 server). */

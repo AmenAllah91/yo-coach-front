@@ -39,10 +39,10 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
   min-width: 0 !important;
   margin: 0 !important;
   padding: 0 0 18px !important;
-  border: 1px solid light-dark(#dce3ea, #353a40) !important;
-  border-inline-start: 1px solid light-dark(#dce3ea, #353a40) !important;
+  border: 1px solid light-dark(#dce3ea, #233658) !important;
+  border-inline-start: 1px solid light-dark(#dce3ea, #233658) !important;
   border-radius: 14px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: 0 2px 4px rgba(15, 23, 42, .06) !important;
   box-sizing: border-box !important;
 }
@@ -58,9 +58,9 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
   padding-block: 20px 18px !important; padding-inline: 27px 24px !important;
   overflow: hidden !important; // the blue bar follows the card's rounded corner
   border: 0 !important;
-  border-bottom: 1px solid light-dark(#e5eaf0, #34383d) !important;
+  border-bottom: 1px solid light-dark(#e5eaf0, #223455) !important;
   border-radius: 13px 13px 0 0 !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   font-weight: 400 !important;
   line-height: 20px !important;
   box-sizing: border-box !important;
@@ -103,7 +103,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
   flex: 0 0 auto !important;
   padding: 3px 9px !important;
   border-radius: 6px !important;
-  background: light-dark(#eef2f6, #14171b) !important;
+  background: light-dark(#eef2f6, #0e1625) !important;
   color: light-dark(#64748b, #a5abb4) !important;
   font-size: 12px !important;
   font-weight: 500 !important;
@@ -116,7 +116,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
 }
 
 #{$rail} .wk-day-editor__status.is-rest {
-  background: light-dark(#f1f5f9, #15181d) !important;
+  background: light-dark(#f1f5f9, #0c1526) !important;
   color: light-dark(#64748b, #a5abb4) !important;
 }
 
@@ -159,7 +159,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
   padding: 0 20px !important;
   border: 1px solid light-dark(#cbd6e2, #353e47) !important;
   border-radius: 9px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   color: light-dark(#102038, #e5ebf4) !important;
   font-size: 14px !important;
   font-weight: 500 !important;
@@ -223,7 +223,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
   overflow: visible !important;
   border: 1px solid light-dark(#d8e4ef, #313b43) !important;
   border-radius: 10px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: none !important;
 }
 
@@ -233,9 +233,9 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
   gap: 12px !important;
   min-height: 76px !important;
   padding: 12px 14px !important;
-  border-bottom: 1px solid light-dark(#e8eef4, #33383c) !important;
+  border-bottom: 1px solid light-dark(#e8eef4, #213454) !important;
   border-radius: 10px 10px 0 0 !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
 }
 
 #{$rail} .np-meal__drag {
@@ -282,7 +282,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
 #{$rail} .np-meal-title-row small.np-meal-status.is-hidden {
   padding: 1px 8px !important;
   border-radius: 999px !important;
-  background: light-dark(#f1f5f9, #15181d) !important;
+  background: light-dark(#f1f5f9, #0c1526) !important;
   color: light-dark(#64748b, #a5abb4) !important;
   text-transform: none !important;
 }
@@ -315,7 +315,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
 #{$rail} .np-meal__body {
   padding: 12px 14px !important;
   border-radius: 0 0 10px 10px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
 }
 
 /* ---------- Phones: the header wraps, the cheat-meal button takes the full width ---------- */
@@ -373,7 +373,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
   padding: 14px;
   border: 1px solid light-dark(#d7ecf6, #2e3a40);
   border-radius: 14px;
-  background: linear-gradient(180deg, light-dark(#f7fcfe, #181b1f) 0%, light-dark(#fff, #1d2125) 100%);
+  background: linear-gradient(180deg, light-dark(#f7fcfe, #10192b) 0%, light-dark(#fff, #121e32) 100%);
 }
 
 .np-recipe-card__media {
@@ -386,7 +386,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
   border: 1px solid light-dark(#dce8f2, #303a42);
   border-radius: 12px;
   color: #44b4df;
-  background: light-dark(#eef8fc, #131a1d);
+  background: light-dark(#eef8fc, #0f1727);
 
   img { width: 100%; height: 100%; object-fit: cover; }
   i-feather { width: 26px; height: 26px; }
@@ -441,7 +441,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
 }
 
 .np-recipe-card .np-recipe-chip { color: light-dark(#6d4fd0, #ada0ff); background: light-dark(#f0ebff, #332a48); }
-.np-recipe-meta { color: light-dark(#475569, #bfc5ce); background: light-dark(#f1f5f9, #15181d); }
+.np-recipe-meta { color: light-dark(#475569, #bfc5ce); background: light-dark(#f1f5f9, #0c1526); }
 
 .np-recipe-card__servings {
   grid-area: servings;
@@ -449,7 +449,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
   justify-items: center;
   gap: 6px;
   padding-inline-start: 18px;
-  border-inline-start: 1px solid light-dark(#e6e9ee, #34383e);
+  border-inline-start: 1px solid light-dark(#e6e9ee, #223555);
 
   small { max-width: 150px; color: light-dark(#94a3b8, #8c919a); font-size: 11px; text-align: center; }
 }
@@ -467,9 +467,9 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
   align-items: center;
   height: 40px;
   overflow: hidden;
-  border: 1px solid light-dark(#d8dde6, #373b42);
+  border: 1px solid light-dark(#d8dde6, #24385a);
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 
   button {
     display: grid;
@@ -482,7 +482,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
     background: transparent;
     cursor: pointer;
 
-    &:hover:not(:disabled) { background: light-dark(#f1f5f9, #15181d); }
+    &:hover:not(:disabled) { background: light-dark(#f1f5f9, #0c1526); }
     &:disabled { color: #cbd5e1; cursor: not-allowed; }
     i-feather { width: 15px; height: 15px; }
   }
@@ -552,7 +552,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
     grid-template-columns: auto auto;
     justify-content: space-between;
     padding: 10px 0 0;
-    border-top: 1px solid light-dark(#e6e9ee, #34383e);
+    border-top: 1px solid light-dark(#e6e9ee, #223555);
     border-inline-start: 0;
 
     small { grid-column: 1 / -1; max-width: none; text-align: start; }
@@ -574,7 +574,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
     padding: 3px 8px;
     border-radius: 7px;
     color: light-dark(#334155, #d1d7e0);
-    background: light-dark(#f1f5f9, #15181d);
+    background: light-dark(#f1f5f9, #0c1526);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
   }

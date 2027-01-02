@@ -1,5 +1,57 @@
 import { RouteInfo } from '../sidebar.metadata';
 
+// Admin menu (2027-01-02): the home on top, then titled sections (like the client menu) in place of one « Administrator »
+// drawer of 15 pages. Support and Finance see only their pages; a section left without a page is dropped by the sidebar.
+const ADMINS = ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN'];
+const SUPPORT = [...ADMINS, 'ROLE_SUPPORT'];
+const FINANCE = [...ADMINS, 'ROLE_FINANCE'];
+const STAFF = [...ADMINS, 'ROLE_SUPPORT', 'ROLE_FINANCE'];
+
+const adminSection = (title: string, roles: string[]): RouteInfo => ({
+  path: '', title, iconType: '', icon: '', class: '', groupTitle: true, badge: '', badgeClass: '', submenu: [], roles,
+});
+
+const adminPage = (path: string, title: string, icon: string, roles: string[], more: Partial<RouteInfo> = {}): RouteInfo => ({
+  path, title, iconType: 'feather', icon, class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [], roles, ...more,
+});
+
+// The shared library (programs, exercises, meal plans, foods): a coach who is also an administrator already has it in
+// his own menu.
+const library = { hideForRoles: ['ROLE_COACH'] };
+
+const adminItems: RouteInfo[] = [
+  adminPage('/admin/dashboard', 'ADMIN_DASHBOARD', 'home', ADMINS),
+  adminSection('ADMIN_MENU_COACHES', STAFF),
+  adminPage('/admin/coaches', 'COACH_MANAGEMENT', 'users', STAFF),
+  adminPage('/admin/invitations', 'ADMIN_COACH_INVITES', 'gift', SUPPORT),
+  adminPage('/users', 'USERS_MANAGEMENT', 'list', ADMINS),
+  adminSection('ADMIN_MENU_TO_HANDLE', SUPPORT),
+  // « Support YoCoach » (2027-01-02): its badge counts the requests nobody took yet.
+  adminPage('/admin/support', 'ADMIN_SUPPORT.MENU', 'life-buoy', SUPPORT),
+  adminPage('/admin/chat-reports', 'ADMIN_CHAT_REPORTS', 'flag', SUPPORT),
+  adminPage('/admin/feedback', 'ADMIN_APP_FEEDBACK', 'message-circle', SUPPORT),
+  adminPage('/admin/emails', 'ADMIN_MENU_EMAILS', 'mail', ADMINS),
+  adminSection('ADMIN_MENU_MONEY', FINANCE),
+  adminPage('/admin/subscriptions', 'SUBSCRIPTIONS', 'credit-card', FINANCE),
+  adminPage('/admin/payments', 'ADMIN_PAYMENTS', 'dollar-sign', FINANCE),
+  adminPage('/admin/plans', 'BILLING_PLANS', 'layers', ADMINS),
+  adminSection('ADMIN_MENU_COMMUNICATE', ADMINS),
+  adminPage('/admin/announcements', 'ADMIN_MENU_ANNOUNCEMENTS', 'volume-2', ADMINS),
+  adminPage('/admin/launch', 'ADMIN_LAUNCH', 'zap', ADMINS),
+  adminSection('ADMIN_MENU_CONTENT', ADMINS),
+  // The ready-made programs and meal plans of YoCoach are a tab of these pages (2026-11-20).
+  adminPage('/workout/program-library', 'SIDEBAR_PROGRAMS', 'folder', ['ROLE_ADMIN'],
+    { ...library, activeOn: ['/workout/public-templates'] }),
+  adminPage('/workout/exercise-library', 'SIDEBAR_EXERCISES', 'target', ['ROLE_ADMIN'], library),
+  adminPage('/nutrition/plans', 'SIDEBAR_MEAL_PLANS', 'book-open', ['ROLE_ADMIN'],
+    { ...library, activeOn: ['/nutrition/public-templates'] }),
+  adminPage('/nutrition/custom-foods', 'SIDEBAR_FOODS', 'carrot', ['ROLE_ADMIN'], library),
+  adminPage('/admin/guides', 'ADMIN_SHOW_ME', 'compass', ADMINS),
+  adminSection('ADMIN_MENU_SETTINGS', ADMINS),
+  adminPage('/admin/features', 'ADMIN_MENU_FEATURES', 'power', ADMINS),
+  adminPage('/admin/history', 'ADMIN_MENU_HISTORY', 'clock', ADMINS),
+];
+
 export const items: RouteInfo[] = [
   {
     path: '/coach-dashboard',
@@ -74,65 +126,6 @@ export const items: RouteInfo[] = [
     roles: ['ROLE_CLIENT'],
   },
   {
-    path: '',
-    title: 'ADMIN',
-    iconType: 'feather',
-    icon: 'shield',
-    class: '',
-    groupTitle: false,
-    badge: '',
-    badgeClass: '',
-    roles: ['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_SUPPORT','ROLE_FINANCE'],
-    submenu: [
-      {
-        path: '/admin/coaches', title: 'COACH_MANAGEMENT', iconType: 'feather', icon: 'users',
-        class: '', groupTitle: false, badge: '', badgeClass: '', roles: ['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_SUPPORT','ROLE_FINANCE'], submenu: [],
-      },
-      {
-        path: '/admin/dashboard',
-        title: 'ADMIN_DASHBOARD',
-        iconType: 'feather',
-        icon: 'bar-chart-2',
-        class: '',
-        groupTitle: false,
-        badge: '',
-        badgeClass: '',
-        roles: ['ROLE_ADMIN','ROLE_SUPER_ADMIN'], submenu: [],
-      },
-      {
-        path: '/users',
-        title: 'USERS_MANAGEMENT',
-        iconType: 'feather',
-        icon: 'users',
-        class: '',
-        groupTitle: false,
-        badge: '',
-        badgeClass: '',
-        roles: ['ROLE_ADMIN','ROLE_SUPER_ADMIN'], submenu: [],
-      },
-      {
-        path: '/admin/subscriptions',
-        title: 'SUBSCRIPTIONS',
-        iconType: 'feather',
-        icon: 'credit-card',
-        class: '',
-        groupTitle: false,
-        badge: '',
-        badgeClass: '',
-        roles: ['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_FINANCE'], submenu: [],
-      },
-      {path:'/admin/plans',title:'BILLING_PLANS',iconType:'feather',icon:'layers',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
-      {path:'/admin/payments',title:'ADMIN_PAYMENTS',iconType:'feather',icon:'dollar-sign',class:'',groupTitle:false,badge:'',badgeClass:'',roles: ['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_FINANCE'],submenu:[]},
-      {path:'/admin/history',title:'ADMIN_HISTORY',iconType:'feather',icon:'clock',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
-      {path:'/admin/emails',title:'ADMIN_EMAILS',iconType:'feather',icon:'mail',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
-      {path:'/admin/announcements',title:'ADMIN_ANNOUNCEMENTS',iconType:'feather',icon:'volume-2',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
-      {path:'/admin/invitations',title:'ADMIN_COACH_INVITES',iconType:'feather',icon:'gift',class:'',groupTitle:false,badge:'',badgeClass:'',roles: ['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_SUPPORT'],submenu:[]},
-      {path:'/admin/chat-reports',title:'ADMIN_CHAT_REPORTS',iconType:'feather',icon:'flag',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_SUPPORT'],submenu:[]},
-      {path:'/admin/feedback',title:'ADMIN_APP_FEEDBACK',iconType:'feather',icon:'message-circle',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_SUPPORT'],submenu:[]},
-      {path:'/admin/features',title:'ADMIN_FEATURE_SWITCHES',iconType:'feather',icon:'power',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
-    ],
-  },
-  {
     path: '/clients/client-nutrition',
     title: 'NUTRITION',
     iconType: 'feather',
@@ -173,7 +166,7 @@ export const items: RouteInfo[] = [
     groupTitle: false,
     badge: '',
     badgeClass: '',
-    roles: ['ROLE_COACH', 'ROLE_ADMIN'],
+    roles: ['ROLE_COACH'],
     submenu: [
       {
         path: '/workout/program-library',
@@ -258,38 +251,6 @@ export const items: RouteInfo[] = [
         badge: '',
         badgeClass: '',
         submenu: [],
-      },
-    ],
-  },
-  {
-    path: '',
-    title: 'NUTRITION',
-    iconType: 'feather',
-    icon: 'apple',
-    class: '',
-    groupTitle: false,
-    badge: '',
-    badgeClass: '',
-    roles: ['ROLE_ADMIN'],
-    submenu: [
-      {
-        path: '/nutrition/plans',
-        title: 'SIDEBAR_MEAL_PLANS',
-        // The YoCoach templates are a tab of this page (2026-11-20).
-        activeOn: ['/nutrition/public-templates'],
-        iconType: 'feather',
-        // « book-open » (2026-12-09): « clipboard-list » is the « Check-ins » icon.
-        icon: 'book-open',
-        class: '',
-        groupTitle: false,
-        badge: '',
-        badgeClass: '',
-        submenu: [],
-      },
-      {
-        path: '/nutrition/custom-foods', title: 'SIDEBAR_FOODS',
-        iconType: 'feather', icon: 'carrot', class: '', groupTitle: false,
-        badge: '', badgeClass: '', submenu: [],
       },
     ],
   },
@@ -402,4 +363,5 @@ export const items: RouteInfo[] = [
       // 2026-11-30: "Referral" left this menu, the "Refer a coach" card above the account opens it.
     ],
   },
+  ...adminItems,
 ];

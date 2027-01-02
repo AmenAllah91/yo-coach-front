@@ -17,13 +17,14 @@
 
 <ng-container *ngIf="!loading && !loadError && state">
   <!-- Plan -->
-  <section class="bx-card plan" [class.plan--alert]="statusTone === 'bad' && !isInvited" [attr.aria-label]="'BILLING_YOUR_PLAN' | translate">
+  <section data-guide="plan.current" class="bx-card plan" [class.plan--alert]="statusTone === 'bad' && !isInvited" [attr.aria-label]="'BILLING_YOUR_PLAN' | translate">
     <div class="plan__top">
       <div class="plan__identity">
         <p class="bx-eyebrow">{{ 'BILLING_YOUR_PLAN' | translate }}</p>
         <div class="plan__name-row">
           <h3 class="plan__name">{{ isInvited ? ('SUB_STATUS_INVITED' | translate) : (state.planName || '—') }}</h3>
           <span *ngIf="!isInvited" class="bx-pill" [ngClass]="'bx-pill--' + statusTone">{{ statusLabelKey | translate }}</span>
+          <span *ngIf="offeredUntil" class="bx-pill bx-pill--plain">{{ 'BILLING_OFFERED_UNTIL' | translate: { date: offeredUntil } }}</span>
           <span *ngIf="isTrial && !isInvited && state.trialDaysLeft != null" class="bx-pill bx-pill--plain">{{ 'BILLING_TRIAL_DAYS_LEFT' | translate: { count: state.trialDaysLeft } }}</span>
         </div>
         <p *ngIf="priceLine as p" class="plan__price">
@@ -35,7 +36,7 @@
         <button *ngIf="lateInvoice as late" type="button" class="bx-btn bx-btn--primary" [disabled]="payingInvoiceId != null" (click)="pay(late)">
           <i-feather name="lock"></i-feather>{{ 'CHANGE_PLAN_PAY_AMOUNT' | translate: { amount: money(late.amount, late.currency) } }}
         </button>
-        <button *ngIf="canUpgradeToPaid" type="button" class="bx-btn bx-btn--primary" (click)="reactivate()">{{ 'UPGRADE_TO_PAID_PLAN' | translate }}</button>
+        <button *ngIf="canUpgradeToPaid" type="button" class="bx-btn bx-btn--primary" (click)="reactivate()">{{ (isInvited ? 'NOTICE_CHOOSE_PLAN' : 'UPGRADE_TO_PAID_PLAN') | translate }}</button>
         <button *ngIf="isReadOnly" type="button" class="bx-btn bx-btn--primary" (click)="reactivate()">{{ 'BANNER_REACTIVATE' | translate }}</button>
         <button *ngIf="canChangePlan" type="button" class="bx-btn" [disabled]="busy" (click)="changePlan()">{{ 'MY_SUB_CHANGE_PLAN' | translate }}</button>
         <button *ngIf="canResume" type="button" class="bx-btn bx-btn--primary" [disabled]="busy" (click)="resume()">{{ 'MY_SUB_RESUME' | translate }}</button>
@@ -74,7 +75,11 @@
     </div>
 
     <div *ngIf="isInvited" class="plan__notes">
-      <div class="bx-callout bx-callout--info"><i-feather name="gift"></i-feather><p>{{ 'BILLING_INVITED_NOTE' | translate }}</p></div>
+      <div class="bx-callout bx-callout--info"><i-feather name="gift"></i-feather><p>{{ invitedNoteKey | translate: { date: offeredUntil } }}</p></div>
+    </div>
+
+    <div *ngIf="giftedFeatures.length" class="plan__notes">
+      <div *ngFor="let g of giftedFeatures" class="bx-callout bx-callout--ok"><i-feather name="gift"></i-feather><p>{{ (g.until ? 'BILLING_FEATURE_GIFT_UNTIL' : 'BILLING_FEATURE_GIFT_NO_END') | translate: g }}</p></div>
     </div>
 
     <div *ngIf="isReadOnly || (state.planArchived && !isInvited) || guaranteedLine || pendingChange || (canChangePlan && state.suggestedDowngrade) || actionError || actionNotice" class="plan__notes">
@@ -98,7 +103,7 @@
   </section>
 
   <!-- 2026-12-09: the one « Abonnement » page: the plans right here (every « upgrade / change » button leads here). -->
-  <section *ngIf="plansShown as block" class="plans-block">
+  <section data-guide="plan.choose" *ngIf="plansShown as block" class="plans-block">
     <div class="bx-section" [id]="plansAnchor">
       <div>
         <h3 class="bx-section__title">{{ (block === 'change' ? 'MY_SUB_OTHER_PLANS' : 'CHECKOUT_TITLE') | translate }}</h3>
@@ -163,7 +168,7 @@
   </section>
 
   <!-- Invoices (none while invited, 2026-12-20) -->
-  <section *ngIf="!isInvited" class="bx-card">
+  <section data-guide="billing.invoices" *ngIf="!isInvited" class="bx-card">
     <header class="bx-card__head">
       <div>
         <h3 class="bx-card__title">{{ 'BILLING_HISTORY_TITLE' | translate }}</h3>
@@ -205,10 +210,10 @@
             </td>
             <td class="inv-status"><span class="bx-pill" [ngClass]="'bx-pill--' + invoiceTone(invoice)">{{ invoiceStatusKey(invoice) | translate }}</span></td>
             <td class="inv-actions">
-              <button *ngIf="isPayable(invoice)" type="button" class="bx-btn bx-btn--primary bx-btn--sm" [disabled]="payingInvoiceId != null" (click)="pay(invoice)">
+              <button data-guide="billing.pay" *ngIf="isPayable(invoice)" type="button" class="bx-btn bx-btn--primary bx-btn--sm" [disabled]="payingInvoiceId != null" (click)="pay(invoice)">
                 {{ (payingInvoiceId === invoice.id ? 'CHECKOUT_REDIRECTING' : state.autoCharge && state.card ? 'MY_SUB_PAY_WITH_CARD' : 'BANNER_PAY') | translate: { card: cardLabel } }}
               </button>
-              <button type="button" class="bx-btn bx-btn--ghost bx-btn--sm" (click)="openInvoice(invoice)">{{ 'BILLING_DETAILS' | translate }}</button>
+              <button data-guide="billing.details" type="button" class="bx-btn bx-btn--ghost bx-btn--sm" (click)="openInvoice(invoice)">{{ 'BILLING_DETAILS' | translate }}</button>
             </td>
           </tr>
         </tbody>
@@ -216,11 +221,7 @@
     </div>
 
     <footer class="bx-card__foot invoices-foot" *ngIf="invoicePageCount > 1">
-      <span class="bx-muted bx-num">{{ 'BILLING_PAGE_OF' | translate: { page: invoicePage + 1, count: invoicePageCount } }}</span>
-      <div class="pager">
-        <button type="button" class="bx-btn bx-btn--sm" [disabled]="invoicePage === 0" [attr.aria-label]="'PREVIOUS_PAGE' | translate" (click)="goToInvoicePage(invoicePage - 1)"><i-feather name="chevron-left" class="dir-flip"></i-feather></button>
-        <button type="button" class="bx-btn bx-btn--sm" [disabled]="invoicePage === invoicePageCount - 1" [attr.aria-label]="'NEXT_PAGE' | translate" (click)="goToInvoicePage(invoicePage + 1)"><i-feather name="chevron-right" class="dir-flip"></i-feather></button>
-      </div>
+      <app-pagination [page]="invoicePage" [totalPages]="invoicePageCount" (pageChange)="goToInvoicePage($event)"></app-pagination>
     </footer>
   </section>
 </ng-container>
@@ -250,7 +251,7 @@
     </div>
     <footer class="invoice-modal__foot">
       <button type="button" class="bx-btn" (click)="closeInvoice()">{{ 'CLOSE' | translate }}</button>
-      <button *ngIf="isPayable(inv)" type="button" class="bx-btn bx-btn--primary" [disabled]="payingInvoiceId != null" (click)="pay(inv)">
+      <button data-guide="billing.pay" *ngIf="isPayable(inv)" type="button" class="bx-btn bx-btn--primary" [disabled]="payingInvoiceId != null" (click)="pay(inv)">
         {{ (payingInvoiceId === inv.id ? 'CHECKOUT_REDIRECTING' : state?.autoCharge && state?.card ? 'MY_SUB_PAY_WITH_CARD' : 'BANNER_PAY') | translate: { card: cardLabel } }}
       </button>
     </footer>

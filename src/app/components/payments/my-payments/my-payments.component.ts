@@ -4,6 +4,7 @@ import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ClientPayment, ClientPayments, ClientPaymentsService } from 'app/service/client-payments.service';
 import { PaymentFormat, paymentStatusClass, paymentStatusKey } from '../payment-format';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 /** « Mes paiements » of a client (2026-11-30): paid until when, the payment waiting (with « Payer »), the history. */
 @Component({
@@ -17,6 +18,9 @@ export class MyPaymentsComponent implements OnInit {
   data: ClientPayments | null = null;
   loading = true;
   error = '';
+  /** 2026-12-28: « Arrêter le prélèvement automatique », asked twice. */
+  confirmStop = false;
+  stopping = false;
   readonly format: PaymentFormat;
   readonly statusKey = (p: ClientPayment): string => paymentStatusKey(p, true);
   readonly statusClass = (p: ClientPayment): string => paymentStatusClass(p, true);
@@ -50,7 +54,23 @@ export class MyPaymentsComponent implements OnInit {
     }
   }
 
+  stopAutoRenew(): void {
+    if (this.stopping) return;
+    this.stopping = true;
+    this.payments.stopMyAutoRenew().subscribe({
+      next: (data) => {
+        this.data = data;
+        this.stopping = false;
+        this.confirmStop = false;
+      },
+      error: () => {
+        this.stopping = false;
+        this.error = this.translate.instant('PAY_ERROR');
+      },
+    });
+  }
+
   goBack(): void {
-    window.history.back();
+    goBackInApp('/client-dashboard');
   }
 }

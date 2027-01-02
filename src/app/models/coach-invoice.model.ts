@@ -20,6 +20,9 @@ export interface CoachInvoice {
   referralCreditAmount?: number | null;
   planSnapshot?: string | null;
   events?: CoachInvoiceEvent[];
+  /** Fenko (2026-12-27): a pack of credits (named « 200 crédits Fenko » by the server); null for the subscription. */
+  credits?: number | null;
+  creditPack?: string | null;
 }
 
 export interface CoachInvoiceEvent {
@@ -58,6 +61,8 @@ export interface InvoicePaymentStatus {
   paymentRejected?: boolean;
   /** The invoice was cancelled (VOID): it can no longer be paid, nothing is waited for. */
   invoiceVoid?: boolean;
+  /** Fenko (2026-12-27): the credits of a pack of credits (added once it is paid); null for every other invoice. */
+  credits?: number | null;
 }
 
 /** SUB-35: answer of cancel / resume. */

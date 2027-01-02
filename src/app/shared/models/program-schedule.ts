@@ -234,6 +234,11 @@ export function isHasActivityError(error: any): boolean {
   return error?.status === 409 && error?.error?.code === 'PROGRAM_HAS_ACTIVITY';
 }
 
+/** « Arrêter aujourd'hui » refused: the program already ends, or the client did nothing in it (409, 2026-12-29). */
+export function isNothingToStopError(error: any): boolean {
+  return error?.status === 409 && error?.error?.code === 'PROGRAM_NOTHING_TO_STOP';
+}
+
 /** « Annuler » an assignment refused: the client already started the new program (409). */
 export function isUndoClientStartedError(error: any): boolean {
   return error?.status === 409 && error?.error?.code === 'UNDO_CLIENT_STARTED';

@@ -22,6 +22,10 @@ export interface AdminCoach {
   foundingCoachNumber?: number | null;
   /** Test account (2026-12-18): never counted in the Founding Coach numbers. */
   testAccount?: boolean;
+  /** Activité des coachs (2026-12-28): the last visit, site (WEB) or phone (APP), and the visits of the last 7 days. */
+  lastSeenAt?: string | null;
+  lastSeenChannel?: 'WEB' | 'APP' | null;
+  visits7Days?: number;
   subscription: {
     subscriptionId: number | null;
     status: string | null;
@@ -61,7 +65,9 @@ export interface CoachPage {
 }
 /** The number a coach would get (null: test account), and how many Founding Coaches would move back one place. */
 export interface FoundingPreview { number: number | null; test: boolean; already: boolean; movedBack: number; }
-export interface CoachFilters { search: string; account: string; trial: string; planId: string; usage?: string; founding?: string; page: number; size: number; }
+export interface CoachFilters { search: string; account: string; trial: string; planId: string; usage?: string; founding?: string;
+  /** 2026-12-28: '' = newest sign-up first, LAST_SEEN, TRIAL_END. */
+  sort?: string; page: number; size: number; }
 export interface CoachInvoice {
   id: number; amount: number; currency: string; status: string; invoiceDate: string | null;
   dueDate: string | null; planName: string | null;
@@ -89,13 +95,32 @@ export interface CoachDiagnostics {
   lastLogin:string|null;lastActivity:string|null;lastSync?:string|null;subscriptionEvents?:SubscriptionAdminEvent[];
 }
 
+/**
+ * Features offered on top of the plan (2027-01-02): one yes / no feature given to one coach. status: ACTIVE (the coach
+ * has it thanks to the gift), IN_PLAN (the plan already gives it), WAITING (no paid plan, trial or offered period now),
+ * ENDED, REVOKED.
+ */
+export interface FeatureGiftAdmin {
+  id: number; code: string; labelFr?: string | null; labelEn?: string | null; labelAr?: string | null;
+  startsAt: string; endsAt: string | null; revokedAt: string | null; reason: string; note: string | null;
+  actor: string | null; revokedBy: string | null; status: 'ACTIVE' | 'IN_PLAN' | 'WAITING' | 'ENDED' | 'REVOKED' | null;
+}
+/** A yes / no feature that may be offered, and whether the coach has it now (by the plan or a gift). */
+export interface OfferableFeature {
+  code: string; labelFr?: string | null; labelEn?: string | null; labelAr?: string | null; allowedNow: boolean; byGift: boolean;
+}
+export interface CoachFeatureGifts { gifts: FeatureGiftAdmin[]; features: OfferableFeature[]; noCustomer?: boolean; }
+export interface FeatureGiftCommand {
+  code: string; duration: string; amount: number | null; endDate: string | null; reason: string; note: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminCoachesService {
   private url = `${environment.baseApiUrl}/api/admin/coaches`;
   constructor(private http: HttpClient) {}
   list(filters: CoachFilters) {
     let params = new HttpParams().set('page', filters.page).set('size', filters.size);
-    for (const key of ['search', 'account', 'trial', 'planId', 'usage', 'founding'] as const) {
+    for (const key of ['search', 'account', 'trial', 'planId', 'usage', 'founding', 'sort'] as const) {
       if (filters[key]?.trim()) params = params.set(key, filters[key]!.trim());
     }
     return this.http.get<CoachPage>(this.url, { params });
@@ -106,6 +131,10 @@ export class AdminCoachesService {
   resync(id:string){return this.http.post<CoachDiagnostics>(`${this.url}/${encodeURIComponent(id)}/diagnostics/resync`,{});}
   offerAccess(id:string,command:object){return this.http.post(`${this.url}/${encodeURIComponent(id)}/complimentary`,command);}
   revokeAccess(id:string,grantId:number){return this.http.post(`${this.url}/${encodeURIComponent(id)}/complimentary/${grantId}/revoke`,{});}
+  /** Features offered on top of the plan (2027-01-02). */
+  featureGifts(id:string){return this.http.get<CoachFeatureGifts>(`${this.url}/${encodeURIComponent(id)}/feature-gifts`);}
+  offerFeature(id:string,command:FeatureGiftCommand){return this.http.post<FeatureGiftAdmin>(`${this.url}/${encodeURIComponent(id)}/feature-gifts`,command);}
+  revokeFeature(id:string,giftId:number){return this.http.post<FeatureGiftAdmin>(`${this.url}/${encodeURIComponent(id)}/feature-gifts/${giftId}/revoke`,{});}
   /** Marks or unmarks a test account (2026-12-18): the Founding Coach numbers are done again. */
   setTest(id: string, test: boolean) {
     return this.http.put<AdminCoach>(`${this.url}/${encodeURIComponent(id)}/test`, { test });

@@ -1,0 +1,137 @@
+@if (isCoach && chat.open()) {
+  <section class="sc-panel" role="dialog" aria-modal="false" aria-labelledby="sc-title">
+    <header class="sc-head">
+      <span class="sc-logo" aria-hidden="true"><img src="assets/logo/yocoach-logo-yo.svg" alt="" /></span>
+      <div class="sc-head__text">
+        <h2 class="sc-title" id="sc-title">{{ 'SUPPORT_CHAT.TITLE' | translate }}</h2>
+        <p class="sc-sub">
+          @if (assigneeName; as name) {
+            @if (chat.ticket()?.assigneeOnline) { <span class="sc-dot" aria-hidden="true"></span> }
+            {{ 'SUPPORT_CHAT.WITH' | translate: { name: name } }}
+          } @else if (chat.teamOnline()) {
+            <span class="sc-dot" aria-hidden="true"></span>{{ 'SUPPORT_CHAT.TEAM_ONLINE' | translate }}
+          } @else {
+            {{ 'SUPPORT_CHAT.TEAM_OFFLINE' | translate }}
+          }
+        </p>
+      </div>
+      <button type="button" class="sc-close" (click)="close()" [attr.aria-label]="'CLOSE' | translate" [title]="'CLOSE' | translate">
+        <i-feather name="x"></i-feather>
+      </button>
+    </header>
+
+    <div class="sc-body" #scroller (scroll)="onScroll()" aria-live="polite">
+      @if (chat.hasMore()) {
+        <button type="button" class="sc-older" [disabled]="loadingOlder" (click)="loadOlder()">
+          {{ (loadingOlder ? 'LOADING' : 'SUPPORT_CHAT.OLDER') | translate }}
+        </button>
+      }
+
+      @if (chat.loading() && !chat.loaded()) {
+        <p class="sc-state">{{ 'LOADING' | translate }}</p>
+      } @else if (chat.loadError() && !chat.loaded()) {
+        <p class="sc-state">{{ 'SUPPORT_CHAT.LOAD_FAILED' | translate }}
+          <button type="button" class="sc-link" (click)="chat.load()">{{ 'SUPPORT.RETRY' | translate }}</button></p>
+      } @else if (chat.loaded() && !chat.lines().length) {
+        <div class="sc-welcome">
+          <span class="sc-welcome__hand" aria-hidden="true">👋</span>
+          <p class="sc-welcome__title">{{ 'SUPPORT_CHAT.WELCOME_TITLE' | translate }}</p>
+          <p class="sc-welcome__text">{{ 'SUPPORT_CHAT.WELCOME_TEXT' | translate }}</p>
+        </div>
+      }
+
+      @for (line of chat.lines(); track line.id; let i = $index) {
+        @if (dayLabel(i); as day) { <div class="sc-day"><span>{{ day }}</span></div> }
+
+        @if (line.type === 'EVENT') {
+          <div class="sc-event" [class.sc-event--new]="line.event === 'NEW_REQUEST'" [class.sc-event--joined]="line.event === 'JOINED' || line.event === 'HANDED_OVER'">
+            @if (line.event === 'JOINED' || line.event === 'HANDED_OVER') {
+              <span class="sc-event__logo" aria-hidden="true"><img src="assets/logo/yocoach-logo-yo.svg" alt="" /></span>
+            }
+            <span>{{ eventKey(line) | translate: eventParams(line) }}</span>
+          </div>
+        } @else {
+          <div class="sc-msg" [class.sc-msg--mine]="isMine(line)" [class.sc-msg--team]="!isMine(line)">
+            @if (showAuthor(i)) {
+              <span class="sc-msg__author">{{ 'SUPPORT_CHAT.AUTHOR' | translate: { name: line.authorName || ('SUPPORT_CHAT.TEAM' | translate) } }}</span>
+            }
+            <div class="sc-bubble" [class.sc-bubble--failed]="line.failed">
+              @if (line.type === 'IMAGE') {
+                @if (pictureUrl(line); as url) {
+                  <a class="sc-picture" [href]="url" target="_blank" rel="noopener"><img [src]="url" [alt]="line.attachmentName || ''" /></a>
+                } @else {
+                  <span class="sc-picture sc-picture--wait"><i-feather name="image"></i-feather></span>
+                }
+              } @else if (line.type === 'DOCUMENT') {
+                <a class="sc-file" [attr.href]="fileUrlOf(line)" target="_blank" rel="noopener">
+                  <i-feather name="file-text"></i-feather>
+                  <span class="sc-file__name">{{ line.attachmentName }}</span>
+                  <small>{{ sizeLabel(line.attachmentSize) }}</small>
+                </a>
+              }
+              @if (line.content) { <p class="sc-text">{{ line.content }}</p> }
+            </div>
+            <span class="sc-meta">
+              @if (line.pending) { {{ 'SUPPORT_CHAT.SENDING' | translate }} }
+              @else if (line.failed) {
+                <span class="sc-meta__failed">{{ 'SUPPORT_CHAT.NOT_SENT' | translate }}</span>
+                <button type="button" class="sc-link" (click)="retry(line)">{{ 'SUPPORT.RETRY' | translate }}</button>
+              } @else {
+                {{ time(line) }}
+                @if (seen(line)) { · {{ 'SUPPORT_CHAT.SEEN' | translate }} }
+              }
+            </span>
+          </div>
+        }
+      }
+
+      @if (chat.ticket()?.awaitingAnswer) {
+        <div class="sc-card" role="group" [attr.aria-label]="'SUPPORT_CHAT.SOLVED_QUESTION' | translate">
+          <p class="sc-card__title">{{ 'SUPPORT_CHAT.SOLVED_QUESTION' | translate }}</p>
+          <div class="sc-card__actions">
+            <button type="button" class="sc-btn sc-btn--primary" [disabled]="answering" (click)="answer(true)">{{ 'SUPPORT_CHAT.SOLVED_YES' | translate }}</button>
+            <button type="button" class="sc-btn" [disabled]="answering" (click)="answer(false)">{{ 'SUPPORT_CHAT.SOLVED_NO' | translate }}</button>
+          </div>
+        </div>
+      } @else if (chat.ticket()?.canRate) {
+        <div class="sc-card" role="group" [attr.aria-label]="'SUPPORT_CHAT.RATE_QUESTION' | translate">
+          <p class="sc-card__title">{{ 'SUPPORT_CHAT.RATE_QUESTION' | translate }}</p>
+          <div class="sc-faces">
+            @for (face of faces; track face.value) {
+              <button type="button" class="sc-face" [disabled]="answering" (click)="rate(face.value)"
+                      [attr.aria-label]="face.label | translate" [title]="face.label | translate">{{ face.emoji }}</button>
+            }
+          </div>
+        </div>
+      } @else if (rated()) {
+        <p class="sc-thanks">{{ 'SUPPORT_CHAT.RATE_THANKS' | translate }}</p>
+      }
+
+      @if (chat.typingName(); as name) {
+        <p class="sc-typing"><span class="sc-typing__dots" aria-hidden="true"><i></i><i></i><i></i></span>{{ 'SUPPORT_CHAT.TYPING' | translate: { name: name } }}</p>
+      }
+    </div>
+
+    <footer class="sc-foot">
+      @if (error) { <p class="sc-error" role="alert">{{ error | translate }}</p> }
+      @if (file) {
+        <div class="sc-chip">
+          @if (filePreview) { <img [src]="filePreview" alt="" /> } @else { <i-feather name="file-text"></i-feather> }
+          <span class="sc-chip__name">{{ file.name }}</span>
+          <button type="button" (click)="removeFile()" [attr.aria-label]="'SUPPORT_CHAT.REMOVE_FILE' | translate"><i-feather name="x"></i-feather></button>
+        </div>
+      }
+      <div class="sc-compose">
+        <button type="button" class="sc-attach" (click)="pickFile()" [attr.aria-label]="'SUPPORT_CHAT.ATTACH' | translate" [title]="'SUPPORT_CHAT.ATTACH' | translate">
+          <i-feather name="paperclip"></i-feather>
+        </button>
+        <input #fileInput type="file" hidden accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" (change)="onFile($event)" />
+        <textarea #field class="sc-field" rows="1" [maxlength]="max" [(ngModel)]="text" (input)="onInput()" (keydown)="onKeydown($event)"
+                  (paste)="onPaste($event)" [placeholder]="'SUPPORT_CHAT.PLACEHOLDER' | translate" [attr.aria-label]="'SUPPORT_CHAT.PLACEHOLDER' | translate"></textarea>
+        <button type="button" class="sc-send" [class.active]="canSend" [disabled]="!canSend" (click)="send()" [attr.aria-label]="'SUPPORT.SEND' | translate" [title]="'SUPPORT.SEND' | translate">
+          <i-feather name="send"></i-feather>
+        </button>
+      </div>
+    </footer>
+  </section>
+}

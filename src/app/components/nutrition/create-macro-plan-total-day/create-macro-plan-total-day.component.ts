@@ -37,11 +37,13 @@ import { DayWindowFootComponent, DayWindowHeadComponent, ViewSwitchComponent } f
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-dialog.component';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
+import { PlanDeleteDialogsComponent } from '@shared/components/plan-delete-dialogs/plan-delete-dialogs.component';
 @Component({
   selector: 'app-create-macro-plan-total-day',
   standalone: true,
-  imports: [NutritionCopiesComponent, MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent,
+  imports: [PlanDeleteDialogsComponent, NutritionCopiesComponent, MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent,
     ScaleCaloriesDialogComponent,
     FeatherModule,
     NgForOf,
@@ -830,6 +832,6 @@ selectDay(day: MealDay) {
 
   /** Standard application back action used by the shared Workout/Nutrition header. */
   goBack(): void {
-    if (!this.clientMode.goBack()) window.history.back();
+    if (!this.clientMode.goBack()) goBackInApp('/nutrition/plans');
   }
 }

@@ -32,7 +32,7 @@
       <!-- Tabs + filters -->
       <div class="tabs-wrap">
         <div class="tabs" role="tablist" [attr.aria-label]="'CHECK_IN_TABS' | translate">
-          <button
+          <button [attr.data-guide]="tab.id === 'to_review' ? 'answers.to-review' : null"
             *ngFor="let tab of tabs"
             class="tab-btn"
             role="tab"
@@ -134,15 +134,19 @@
             </div>
             </ng-template>
           </div>
-          <select
-            *ngIf="formOptions.length > 1"
-            class="form-select"
-            [value]="formFilter"
-            (change)="onFormFilter($any($event.target).value)"
-            [attr.aria-label]="'CHK_FILTER_FORM' | translate">
-            <option value="">{{ 'CHK_ALL_FORMS' | translate }}</option>
-            <option *ngFor="let f of formOptions" [value]="f.id" [selected]="f.id === formFilter">{{ f.name }}</option>
-          </select>
+          <!-- Questionnaire filter: same box as the client filter (icon, name, arrow), on the same line -->
+          <div *ngIf="formOptions.length > 1" class="form-filter" [class.has-value]="!!formFilter">
+            <svg class="form-filter-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>
+            <select
+              class="form-filter-select"
+              [value]="formFilter"
+              (change)="onFormFilter($any($event.target).value)"
+              [attr.aria-label]="'CHK_FILTER_FORM' | translate">
+              <option value="">{{ 'CHK_ALL_FORMS' | translate }}</option>
+              <option *ngFor="let f of formOptions" [value]="f.id" [selected]="f.id === formFilter">{{ f.name }}</option>
+            </select>
+            <svg class="form-filter-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+          </div>
         </div>
       </div>
 
@@ -259,7 +263,7 @@
           </div>
 
           <div class="actions" (click)="$event.stopPropagation()">
-            <button *ngIf="row.tab === 'to_review'" class="row-cta row-cta-open" type="button" (click)="openCheckIn(row)">
+            <button data-guide="answers.review" *ngIf="row.tab === 'to_review'" class="row-cta row-cta-open" type="button" (click)="openCheckIn(row)">
               {{ 'CHK_REVIEW' | translate }}
             </button>
             <!-- « Relancer »: a notification on the client's phone, once a day at most -->
@@ -280,10 +284,10 @@
                     (click)="modifyScheduled(row, $event)">
               {{ 'CIWHEN.MODIFY' | translate }}
             </button>
-            <!-- « Arrêter » a send to come (asks first) -->
+            <!-- « Arrêter les envois » (or « Arrêter l'envoi » for a single one) a send to come (asks first), 2026-12-29 -->
             <button *ngIf="row.planned" class="row-cta row-cta-light ck-stop" type="button" [disabled]="saving"
                     [title]="'CHK_STOP_SCHEDULED_HINT' | translate" (click)="stopScheduled(row, $event)">
-              {{ 'CHK_STOP_SCHEDULED' | translate }}
+              {{ (sendsOnce(row) ? 'CHECKIN_REMOVE.STOP_ONCE' : 'CHECKIN_REMOVE.STOP') | translate }}
             </button>
             <button *ngIf="row.tab === 'overdue' && !row.hasAnswers" class="action-btn action-danger" type="button" [disabled]="saving || bulkBusy"
                     (click)="cancelCheckIn(row, $event)" [title]="'CHK_CANCEL_CHECKIN' | translate" [attr.aria-label]="'CHK_CANCEL_CHECKIN' | translate">
@@ -309,7 +313,7 @@
             <button type="button" class="notice-link empty-link" (click)="clearFilters()">{{ 'CHK_CLEAR_FILTERS' | translate }}</button>
           </ng-container>
           <ng-template #noFilterTpl>
-            <h3 class="empty-title">{{ ('CHK_EMPTY_' + activeTab.toUpperCase()) | translate }}</h3>
+            <h3 class="empty-title" [attr.data-guide-empty]="activeTab === 'to_review' ? 'answers.review' : null">{{ ('CHK_EMPTY_' + activeTab.toUpperCase()) | translate }}</h3>
             <p class="empty-subtitle">{{ ('CHK_EMPTY_' + activeTab.toUpperCase() + '_HINT') | translate }}</p>
             <a *ngIf="activeTab === 'pending'" routerLink="/forms" class="notice-link empty-link">{{ 'CHK_GO_TEMPLATES' | translate }}</a>
           </ng-template>
@@ -327,15 +331,8 @@
             {{ (filteredRows.length !== 1 ? 'CHK_COUNT_MANY' : 'CHK_COUNT_ONE') | translate }}
           </ng-template>
         </p>
-        <div class="pager" *ngIf="totalPages > 1">
-          <button class="icon-btn" type="button" (click)="prevPage()" [disabled]="safePage <= 1" [attr.aria-label]="'PREVIOUS_PAGE' | translate">
-            <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>
-          </button>
-          <button *ngFor="let p of pages" type="button" class="page-btn" [class.active]="p === safePage" (click)="goToPage(p)">{{ p }}</button>
-          <button class="icon-btn" type="button" (click)="nextPage()" [disabled]="safePage >= totalPages" [attr.aria-label]="'NEXT_PAGE' | translate">
-            <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
-          </button>
-        </div>
+        <!-- Pages are counted from 1 here, from 0 in the page bar. -->
+        <app-pagination [page]="safePage - 1" [totalPages]="totalPages" (pageChange)="goToPage($event + 1)"></app-pagination>
       </div>
 
       <!-- Actions on the ticked check-ins -->
@@ -406,6 +403,7 @@
       <app-checkin-detail
         *ngIf="selectedAssignment as current"
         [assignment]="current"
+        [clientName]="selected.name"
         [preview]="knownPreview(selected)"
         [hasNext]="hasNextToReview"
         (reviewed)="onReviewed($event)"

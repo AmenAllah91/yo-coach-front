@@ -1,18 +1,18 @@
 :host {
-  --bm-body: light-dark(#e5e7eb, #3a3f47);
+  --bm-body: light-dark(#e5e7eb, #263c60);
   --bm-empty: light-dark(#d1d5db, #4b5160);
   --bm-selected: #1EA2D2;
   position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center;
 }
 .bf-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .45); }
 .bf-window {
-  position: relative; width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
-  background: light-dark(#fff, #1f2329); color: light-dark(#111827, #e5e7eb); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  position: relative; width: min(720px, calc(100vw - var(--yc-menu-w, 0px) - 32px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
+  background: light-dark(#fff, #152137); color: light-dark(#111827, #e5e7eb); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.25);
 }
 .bf-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 8px; }
 .bf-head h2 { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
 .bf-steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
-.bf-steps button { border: 0; background: light-dark(#f1f5f9, #2a2f37); color: light-dark(#64748b, #aab2bd); border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer; }
+.bf-steps button { border: 0; background: light-dark(#f1f5f9, #1d2d49); color: light-dark(#64748b, #aab2bd); border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer; }
 .bf-steps .is-on button { background: #1EA2D2; color: #fff; font-weight: 600; }
 .bf-close { border: 0; background: none; font-size: 26px; line-height: 1; color: inherit; cursor: pointer; padding: 0 4px; }
 .bf-body { padding: 8px 20px 12px; overflow: auto; }
@@ -22,7 +22,7 @@
 .bf-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .bf-type {
   display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 10px; border-radius: 14px; cursor: pointer;
-  border: 2px solid light-dark(#e5e7eb, #3a3f47); background: light-dark(#fff, #262b32); color: inherit;
+  border: 2px solid light-dark(#e5e7eb, #263c60); background: light-dark(#fff, #1a2942); color: inherit;
 }
 .bf-type:hover { border-color: #1EA2D2; }
 .bf-type.is-on { border-color: #1EA2D2; background: light-dark(#eaf7fc, #15313d); }
@@ -43,14 +43,14 @@
 .bf-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .bf-tile {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px; border-radius: 12px; cursor: pointer;
-  border: 2px solid light-dark(#e5e7eb, #3a3f47); background: light-dark(#fff, #262b32); color: inherit; text-align: start;
+  border: 2px solid light-dark(#e5e7eb, #263c60); background: light-dark(#fff, #1a2942); color: inherit; text-align: start;
 }
 .bf-tile:hover { border-color: #1EA2D2; }
 .bf-tile.is-on { border-color: #1EA2D2; background: light-dark(#eaf7fc, #15313d); }
 .bf-tile.is-empty:not(.is-on) { opacity: .5; }
 .bf-tile__label { font-weight: 600; font-size: 14px; }
 
-.bf-foot { display: flex; align-items: center; gap: 10px; padding: 12px 20px 18px; border-top: 1px solid light-dark(#eef0f3, #2f343c); }
+.bf-foot { display: flex; align-items: center; gap: 10px; padding: 12px 20px 18px; border-top: 1px solid light-dark(#eef0f3, #203150); }
 .bf-spacer { flex: 1; }
 .bf-link { border: 0; background: none; color: #1EA2D2; font-size: 14px; cursor: pointer; padding: 6px 4px; }
 .bf-secondary { border: 1px solid #1EA2D2; background: none; color: #1EA2D2; border-radius: 10px; padding: 9px 16px; font-weight: 600; cursor: pointer; }

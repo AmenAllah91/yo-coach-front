@@ -17,7 +17,7 @@
       {{ 'PROGRAM_FILES.IMPORT_PDF_EXCEL' | translate }}
     </button>
     <ng-template #createNutritionButton>
-      <button class="primary-btn" type="button" appWriteAction="NUTRITION" *ngIf="!readOnlyTemplates" (click)="openChooseModal()">
+      <button data-guide="mealplans.create" class="primary-btn" type="button" appWriteAction="NUTRITION" *ngIf="!readOnlyTemplates" (click)="openChooseModal()">
         <i-feather name="plus"></i-feather>
         {{ (publicTemplates ? 'CREATE_PUBLIC_TEMPLATE' : 'CREATE_NUTRITION_PLAN') | translate }}
       </button>
@@ -68,6 +68,7 @@
         title="EMPTY_NUTRITION_PLANS_TITLE"
         text="EMPTY_NUTRITION_PLANS_TEXT"
         actionLabel="CREATE_NUTRITION_PLAN"
+        guide="create-meal-plan"
         (action)="openChooseModal()"></app-empty-state>
       <ng-template #noPlanFound>
         <app-empty-state
@@ -105,19 +106,14 @@
               </div>
 
               <div class="program-copy">
-                <div class="program-name">{{ plan.name || ('UNNAMED_NUTRITION_PLAN' | translate) }}</div>
-                <div class="program-meta">{{ getProgramDescription(plan) }}</div>
-                <app-author-tag *ngIf="!publicTemplates" [item]="plan"></app-author-tag>
-                <div class="program-week-meta" *ngIf="!isFilePlan(plan)">
-                  <app-program-days-badge [plan]="plan" kind="nutrition"></app-program-days-badge>
-                  <span *ngIf="getPlanTotalWeeks(plan) > 0">
-                    <i-feather name="clock"></i-feather>
-                    {{ 'WEEKS_COUNT' | translate:{ count: getPlanTotalWeeks(plan) } }}
-                  </span>
-                  <span>
-                    <i-feather name="calendar"></i-feather>
-                    {{ 'DAYS_COUNT' | translate:{ count: getProgramDurationDays(plan) } }}
-                  </span>
+                <!-- Compact row (2026-12-29), as the programs: name and description cut with "…", full text on hover. -->
+                <div class="program-name" [title]="plan.name || ''">{{ plan.name || ('UNNAMED_NUTRITION_PLAN' | translate) }}</div>
+                <div class="program-meta" [title]="getProgramDescription(plan)">{{ getProgramDescription(plan) }}</div>
+                <!-- One line of small labels (2026-12-29). « 4 semaines » and « 28 jours » are gone: the description
+                     (« Plan de nutrition de 4 semaines ») and « 28/28 jours remplis » already say it. -->
+                <div class="program-tags">
+                  <app-author-tag *ngIf="!publicTemplates" [item]="plan"></app-author-tag>
+                  <app-program-days-badge *ngIf="!isFilePlan(plan)" [plan]="plan" kind="nutrition"></app-program-days-badge>
                 </div>
               </div>
             </div>
@@ -228,35 +224,7 @@
       </div>
     </div>
 
-  <div class="app-pagination" *ngIf="totalPages > 1">
-    <button
-      type="button"
-      class="page-btn"
-      [disabled]="currentPage === 0"
-      (click)="previousPage()"
-    >
-      &lt;
-    </button>
-
-    <button
-      type="button"
-      class="page-btn"
-      *ngFor="let page of pagesArray"
-      [class.active]="page === currentPage"
-      (click)="onPageChange(page)"
-    >
-      {{ page + 1 }}
-    </button>
-
-    <button
-      type="button"
-      class="page-btn"
-      [disabled]="currentPage >= totalPages - 1"
-      (click)="nextPage()"
-    >
-      &gt;
-    </button>
-  </div>
+  <app-pagination [page]="currentPage" [totalPages]="totalPages" [disabled]="loading" (pageChange)="onPageChange($event)"></app-pagination>
   </div>
 
   <!-- keep existing modals -->

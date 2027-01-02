@@ -14,6 +14,7 @@ import { CoachInvoice } from 'app/models/coach-invoice.model';
 import { guaranteedPriceOf } from 'app/models/coach-subscription-state.model';
 import { isUnlimitedUnits } from 'app/models/subscription-onboarding.model';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 export type BillingTone = 'ok' | 'info' | 'warn' | 'bad' | 'brand';
 
@@ -49,7 +50,7 @@ export function invoiceTone(status: string | null | undefined): BillingTone | 'n
 @Component({
   selector: 'app-plan-billing-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule, FeatherModule, CancelSubscriptionDialogComponent, ReferralCreditCardComponent,
+  imports: [PaginationComponent, CommonModule, TranslateModule, FeatherModule, CancelSubscriptionDialogComponent, ReferralCreditCardComponent,
     SubscriptionCheckoutComponent, ChangePlanComponent],
   templateUrl: './plan-billing-tab.component.html',
   styleUrl: './plan-billing-tab.component.scss',
@@ -127,6 +128,22 @@ export class PlanBillingTabComponent extends MySubscriptionComponent implements 
     const lang = this.translate?.currentLang || this.translate?.defaultLang || 'fr';
     return new Intl.DateTimeFormat(intlLocale(lang), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
       .format(new Date(Date.UTC(y, m - 1, d, 12)));
+  }
+
+  /**
+   * Features offered on top of the plan (2027-01-02): « Site du coach », until its last day (none: without end). Only the
+   * features the coach has now thanks to a gift of the admin.
+   */
+  get giftedFeatures(): { feature: string; until: string }[] {
+    const lang = this.translate?.currentLang || this.translate?.defaultLang || 'fr';
+    return (this.state?.features ?? []).filter((f) => f.gift && f.allowed).map((f) => {
+      const byLang = lang === 'en' ? f.labelEn : lang === 'ar' ? f.labelAr : null;
+      const t = f.giftEndsAt ? Date.parse(f.giftEndsAt) : NaN;
+      // The end is midnight after the last day, in the coach's zone: 12 hours before is still the last day.
+      const until = Number.isNaN(t) ? '' : new Intl.DateTimeFormat(intlLocale(lang), { day: 'numeric', month: 'long', year: 'numeric' })
+        .format(new Date(t - 12 * 3600 * 1000));
+      return { feature: byLang || f.labelFr || f.code, until };
+    });
   }
 
   openInvoice(invoice: CoachInvoice): void {

@@ -67,7 +67,7 @@ export class ThemeModeService {
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
     root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
     root.style.colorScheme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#15181c' : '#ffffff');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0c1526' : '#ffffff');
     window.setTimeout(() => root.classList.remove('yc-theme-switching'), 320);
     if (this.dark$.value !== dark) this.dark$.next(dark);
   }

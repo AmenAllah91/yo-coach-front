@@ -25,6 +25,7 @@ import { ToastService } from 'app/service/toast.service';
 
 import { NutritionPlanKind as AppPlanKind, nutritionPlanKind } from '@shared/models/nutrition-plan-kind';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 type NutritionPlanKind = AppPlanKind | 'PDF' | 'EXCEL';
 
@@ -46,10 +47,12 @@ import { AuthorTagComponent } from '@shared/components/team-library/author-tag.c
 import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
 import { offerToAssign } from '@shared/created-to-assign';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
+import { forgetCachedNutritionPlan, nutritionPlansCache } from './nutrition-plans-cache';
 @Component({
   selector: 'app-nutrition-plans',
   standalone: true,
-  imports: [FileDropDirective, WriteActionDirective, EmptyStateComponent, ProgramDaysBadgeComponent, ProgramFileViewerComponent, 
+  imports: [PaginationComponent, FileDropDirective, WriteActionDirective, EmptyStateComponent, ProgramDaysBadgeComponent, ProgramFileViewerComponent, 
     CommonModule,
     FormsModule,
     FeatherModule,
@@ -64,7 +67,8 @@ import { offerToAssign } from '@shared/created-to-assign';
   styleUrls: ['./nutrition-plans.component.scss'],
 })
 export class NutritionPlansComponent implements OnInit, OnDestroy {
-  private static readonly plansCache = new Map<string, NutritionPlan[]>();
+  /** Shared with the plan's editor, which forgets a plan deleted from « Modifier » (2026-12-30). */
+  private static readonly plansCache = nutritionPlansCache;
   private static readonly initialFetchSize = 100;
 
   nutritionFileEnabled = true;
@@ -100,7 +104,6 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
   pageSize = 10;
   totalElements = 0;
   totalPages = 0;
-  pagesArray: number[] = [];
 
   showChooseModal = false;
   showDeleteModal = false;
@@ -193,7 +196,7 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/coach-dashboard');
   }
 
   ngOnInit() {
@@ -325,7 +328,6 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
     if (this.currentPage > this.totalPages - 1) {
       this.currentPage = 0;
     }
-    this.pagesArray = Array.from({ length: this.totalPages }, (_, i) => i);
   }
 
   private extractPlans(response: any): NutritionPlan[] {
@@ -1042,19 +1044,7 @@ if (this.nutritionFileEnabled === false && type !== 'APP') {
   }
 
   private forgetCachedPlan(planId: string): void {
-    NutritionPlansComponent.plansCache.forEach((plans, key) => {
-      NutritionPlansComponent.plansCache.set(key, plans.filter((item) => item.id !== planId));
-    });
-    try {
-      for (let i = sessionStorage.length - 1; i >= 0; i--) {
-        const key = sessionStorage.key(i);
-        if (!key?.startsWith('yo-coach:nutrition-plans:')) continue;
-        const plans = JSON.parse(sessionStorage.getItem(key) || '[]') as NutritionPlan[];
-        sessionStorage.setItem(key, JSON.stringify(plans.filter((item) => item.id !== planId)));
-      }
-    } catch {
-      // The memory cache is already up to date.
-    }
+    forgetCachedNutritionPlan(planId);
   }
 
   toggleDropdown = (planId: string, event: Event): void => {

@@ -1,4 +1,4 @@
-// YoMate (2026-12-25): the chat of YoCoach, over every page. Night of the side menu + the logo's blue (« Nuit
+// Fenko (2026-12-25): the chat of YoCoach, over every page. Night of the side menu + the logo's blue (« Nuit
 // lumineuse »), the colors of the main buttons (--yc-btn-night* in src/styles.scss).
 
 :host {
@@ -10,67 +10,18 @@
   --ym-blue: #18aae8;
 }
 
-// ------------------------------------------------------------------ floating button
-
-.ym-launcher {
-  position: fixed;
-  right: 22px;
-  bottom: 22px;
-  z-index: 1040;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 18px 6px 6px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--yc-btn-night, #0b1220);
-  box-shadow: var(--yc-btn-night-shadow), 0 10px 30px rgba(11, 18, 32, 0.28);
-  color: #fff;
-  font-weight: 650;
-  font-size: 15px;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--yc-btn-night-hover, #0b1220);
-    box-shadow: var(--yc-btn-night-shadow-hover), 0 12px 34px rgba(24, 170, 232, 0.35);
-    transform: translateY(-1px);
-  }
-
-  &:focus-visible {
-    outline: 2px solid #5cc6ff;
-    outline-offset: 3px;
-  }
-
-  &--open {
-    transform: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .ym-launcher {
-    right: 14px;
-    bottom: 14px;
-    padding: 6px;
-  }
-  .ym-launcher-label {
-    display: none;
-  }
-}
-
 // ------------------------------------------------------------------ panel
 
+// 2026-12-27: opened from the round in the top bar, so it opens under the bar, top right.
 .ym-panel {
   position: fixed;
-  right: 22px;
-  bottom: 84px;
+  top: 64px;
+  right: 16px;
   z-index: 1041;
   display: flex;
   flex-direction: column;
   width: min(420px, calc(100vw - 32px));
-  height: min(680px, calc(100vh - 110px));
+  height: min(680px, calc(100dvh - 80px));
   border: 1px solid var(--ym-line);
   border-radius: 20px;
   background: var(--ym-bg);
@@ -81,7 +32,7 @@
 }
 
 @keyframes ym-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
 
@@ -272,6 +223,11 @@
   color: #b45309 !important;
 }
 
+/* A new coach (2026-12-28): a calm invitation to start, not a warning. */
+.ym-welcome-start {
+  font-weight: 600;
+}
+
 .ym-chips {
   display: flex;
   flex-direction: column;
@@ -341,6 +297,31 @@
 .ym-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* Fenko's answer (2026-12-28): short paragraphs, lists and steps that breathe, blue links to YoCoach pages. */
+.ym-rich {
+  white-space: normal;
+
+  p, ul, ol { margin: 0 0 8px; }
+  > :last-child { margin-bottom: 0; }
+  ul, ol { padding-inline-start: 22px; }
+  ul { list-style: disc outside; }
+  ol { list-style: decimal outside; }
+  li { display: list-item; margin: 3px 0; padding-inline-start: 2px; }
+  li::marker { color: var(--ym-blue); font-weight: 700; }
+  strong { font-weight: 700; color: var(--ym-text); }
+}
+
+.ym-page-link {
+  color: light-dark(#0a7fb5, #5cc8f5);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:hover, &:focus-visible { color: light-dark(#075f88, #8fd9f8); }
 }
 
 .ym-photos {
@@ -485,8 +466,74 @@
 
 .ym-picked {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-bottom: 8px;
+}
+
+/* Files (2026-12-27): a PDF, an Excel, a Word or a text file, shown by its name. */
+.ym-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.ym-file,
+.ym-picked-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.2;
+
+  svg {
+    flex: none;
+  }
+}
+
+.ym-file {
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.ym-picked-file {
+  position: relative;
+  background: var(--ym-soft);
+  border: 1px solid var(--ym-line);
+  color: var(--ym-text);
+
+  button {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 20px;
+    height: 20px;
+    border: 0;
+    border-radius: 50%;
+    background: #0b1220;
+    color: #fff;
+    font-size: 13px;
+    line-height: 20px;
+    cursor: pointer;
+  }
+}
+
+.ym-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 2026-12-27: the pages of a PDF (a file is paid by 10 pages) */
+.ym-file-pages {
+  flex-shrink: 0;
+  white-space: nowrap;
+  opacity: 0.7;
 }
 
 .ym-picked-item {
@@ -565,6 +612,128 @@
   }
 }
 
+/* 2027-01-02: speaking to Fenko. The bar takes the box's place while the coach speaks, then while it is written down. */
+.ym-voice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 4px 4px 6px;
+  border: 1px solid var(--ym-blue);
+  border-radius: 16px;
+  background: var(--ym-soft);
+  box-shadow: 0 0 0 4px rgba(24, 170, 232, 0.14);
+}
+
+.ym-voice-cancel {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ym-muted);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+
+  &:hover { background: rgba(127, 127, 127, 0.12); color: var(--ym-text); }
+  &:focus-visible { outline: 2px solid #5cc6ff; outline-offset: 1px; }
+}
+
+.ym-voice-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ym-text);
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ym-voice-max { color: var(--ym-muted); font-size: 12.5px; }
+
+.ym-voice-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: ym-voice-beat 1.2s ease-in-out infinite;
+}
+
+@keyframes ym-voice-beat {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+.ym-voice-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--yc-btn-night, #0b1220);
+  box-shadow: var(--yc-btn-night-shadow);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid #5cc6ff; outline-offset: 2px; }
+}
+
+.ym-voice-hearing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  color: var(--ym-muted);
+  font-size: 13.5px;
+}
+
+.ym-voice-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(24, 170, 232, 0.25);
+  border-top-color: var(--ym-blue);
+  border-radius: 50%;
+  animation: ym-voice-turn 0.8s linear infinite;
+}
+
+@keyframes ym-voice-turn {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ym-voice-dot, .ym-voice-spinner { animation: none; }
+}
+
+/* 2026-12-28: the length of the message, from 1,600 characters; orange at the limit or when a paste was cut. */
+.ym-length {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 5px 6px 0;
+  font-size: 11.5px;
+  color: var(--ym-muted);
+}
+
+.ym-length-cut {
+  flex: 1;
+  text-align: start;
+}
+
+.ym-length-count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.ym-length--full {
+  color: light-dark(#92400e, #fbbf77);
+}
+
 .ym-note {
   margin: 6px 4px 0;
   font-size: 11.5px;
@@ -599,8 +768,936 @@
   font-size: 11px;
   color: #8a94a6;
 }
+.ym-report-link {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  color: #8a94a6;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ym-report-link:hover,
+.ym-report-link:focus-visible {
+  color: #d40d2c;
+}
+.ym-reported {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #8a94a6;
+}
+.ym-report {
+  margin-top: 8px;
+  display: grid;
+  gap: 6px;
+}
+.ym-report-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+.ym-report textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid rgba(138, 148, 166, 0.45);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  background: transparent;
+  color: inherit;
+}
+.ym-report-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
 .ym-welcome-prices {
   font-size: 12px;
   color: #6b7280;
   margin-top: -4px;
+}
+
+/* Packs of credits (2026-12-27). */
+.ym-buy {
+  margin-inline-start: auto;
+  padding: 3px 10px;
+  border: 1px solid var(--ym-line);
+  border-radius: 999px;
+  background: var(--ym-bg, #fff);
+  color: var(--ym-blue);
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+  order: 3;
+
+  &:hover,
+  &:focus-visible,
+  &--on {
+    border-color: var(--ym-blue);
+  }
+}
+.ym-owed {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: light-dark(#fff7e6, #33260d);
+  color: light-dark(#7a4a00, #fcd34d);
+}
+
+.ym-added {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 16px;
+  background: light-dark(#e8f7ee, #12301f);
+  color: light-dark(#14532d, #86efac);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ym-packs {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+.ym-packs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    color: var(--ym-text);
+  }
+}
+.ym-packs-text,
+.ym-packs-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ym-muted);
+}
+.ym-packs-note { text-align: center; }
+.ym-pack {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--ym-line);
+  border-radius: 14px;
+  background: var(--ym-bg, #fff);
+  color: var(--ym-text);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: var(--ym-blue);
+    background: var(--ym-soft);
+  }
+
+  &:disabled { cursor: progress; }
+  &:disabled:not(.ym-pack--busy) { opacity: 0.55; }
+}
+.ym-pack-credits {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 15px;
+  svg { color: #5cc8f5; }
+}
+.ym-pack-saving {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: light-dark(#e8f7ee, #12301f);
+  color: light-dark(#15803d, #86efac);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.ym-pack-price {
+  margin-inline-start: auto;
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.ym-pack-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: light-dark(#fff4e5, #3a2a14);
+  color: light-dark(#92400e, #fbbf77);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------------ 2026-12-29 (lot rapide) */
+
+/* 2026-12-30 (« par défaut comme pour ChatGPT vide »): the empty chat, Fenko and one question in the middle, then
+   « Tarifs » and the free guides; the lines of « Tarifs » only on a click. */
+.ym-start {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.ym-hello {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 8px;
+  text-align: center;
+
+  h3 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--ym-text);
+  }
+}
+
+.ym-hello-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: auto;
+}
+
+.ym-hello-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--ym-line);
+  border-radius: 999px;
+  background: var(--ym-bg);
+  color: var(--ym-text);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  svg { flex: none; color: var(--ym-blue); }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--ym-blue);
+    background: light-dark(#eef8fe, #142331);
+    outline: none;
+  }
+}
+
+/* « Tarifs »: what Fenko makes, in 3 parts, each line with its price. */
+.ym-prices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ym-prices-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  h4 {
+    margin: 0;
+    padding: 0 2px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ym-muted);
+  }
+}
+
+.ym-prices-note {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ym-muted);
+}
+
+.ym-start-credits {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: light-dark(#eef8fe, #142331);
+
+  p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--ym-text);
+  }
+}
+
+/* 2026-12-30: the old rule of src/styles.scss `button:focus { outline: 5px auto }` left a big ring (orange on some
+   Macs) round a tab or an idea after a mouse click; in Fenko, a ring for the keyboard only. */
+.ym-panel button:focus:not(:focus-visible) { outline: none; }
+
+.ym-idea-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ym-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.ym-idea {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 8px 10px 8px 14px;
+  border: 0;
+  background: var(--ym-bg);
+  color: var(--ym-text);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  & + & { border-top: 1px solid var(--ym-line); }
+
+  &:hover,
+  &:focus-visible {
+    background: light-dark(#eef8fe, #142331);
+    outline: none;
+
+    .ym-idea-go { color: var(--ym-blue); }
+  }
+}
+
+.ym-idea-label { flex: 1; min-width: 0; }
+
+.ym-idea-price {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: light-dark(#eef8fe, #142331);
+  color: light-dark(#0a7fb5, #5cc8f5);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ym-idea-go {
+  flex: none;
+  color: light-dark(#a3adbb, #5b6676);
+  transition: color 0.15s ease;
+}
+
+:host-context([dir='rtl']) .ym-idea-go { transform: scaleX(-1); }
+
+/* Without credits: the lines of « Tarifs » stay visible (what Fenko does), quieter; a click opens the packs. */
+.ym-ideas--off .ym-idea {
+  color: var(--ym-muted);
+}
+
+.ym-guides-free {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: light-dark(#dcfce7, #123222);
+  color: light-dark(#15803d, #6ee7a0);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ym-price-list {
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  border: 1px solid var(--ym-line);
+  border-radius: 12px;
+  font-size: 12.5px;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+    color: var(--ym-muted);
+  }
+
+  strong {
+    color: var(--ym-text);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+/* Fenko's short answers, on the coach's side, under its last answer. */
+.ym-replies {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: -4px;
+}
+
+.ym-reply {
+  padding: 6px 12px;
+  border: 1px solid light-dark(#9ed8f3, #24506b);
+  border-radius: 999px;
+  background: var(--ym-bg);
+  color: light-dark(#0a7fb5, #5cc8f5);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--ym-blue);
+    background: light-dark(#eef8fe, #142331);
+    outline: none;
+  }
+}
+
+/* What Fenko is doing while it writes. */
+.ym-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ym-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ym-muted);
+
+  svg { flex: none; color: light-dark(#16a34a, #4ade80); }
+}
+
+.ym-step--now {
+  color: var(--ym-text);
+  font-weight: 600;
+}
+
+.ym-dots {
+  display: inline-flex;
+  gap: 3px;
+  width: 14px;
+  flex: none;
+
+  i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--ym-blue);
+    animation: ym-dot 1.2s infinite ease-in-out;
+
+    &:nth-child(2) { animation-delay: 0.15s; }
+    &:nth-child(3) { animation-delay: 0.3s; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ym-dots i { animation: none; opacity: 0.8; }
+}
+
+/* No credit: the box says why nothing can be written, and looks it. */
+.ym-compose-row:has(textarea:disabled) {
+  opacity: 0.65;
+
+  textarea { cursor: not-allowed; }
+}
+
+
+// ------------------------------------------------------------------ « Montre-moi » (2026-12-28)
+
+// The button of an answer that shows the coach, on the page, where to click.
+.ym-show-me {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0;
+  padding: 4px 11px 4px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ym-blue);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: baseline;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #0f97d1;
+  }
+}
+
+// A free guide that answers what is being typed.
+.ym-guide-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.ym-guide-hints-label {
+  color: var(--ym-muted);
+  font-size: 12.5px;
+}
+
+.ym-guide-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid light-dark(#bfe6f8, #1d4a63);
+  border-radius: 999px;
+  background: light-dark(#eef8fe, #142331);
+  color: light-dark(#0a7fb5, #5cc8f5);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--ym-blue);
+  }
+}
+
+// ------------------------------------------------------------------ lot 2 (2026-12-29)
+
+// History: a search, then today / this week / older, an icon per topic.
+.ym-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 0 12px;
+  height: 40px;
+  border: 1px solid var(--ym-line);
+  border-radius: 12px;
+  background: var(--ym-bg);
+  color: var(--ym-muted);
+
+  &:focus-within { border-color: var(--ym-blue); }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ym-text);
+    font: inherit;
+    font-size: 14px;
+  }
+}
+
+.ym-history-group {
+  h4 {
+    margin: 10px 12px 4px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ym-muted);
+  }
+
+  .ym-history-item {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: center;
+  }
+
+  .ym-topic { grid-row: span 2; }
+}
+
+.ym-topic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: light-dark(#eef8fd, #142331);
+  color: #0d8cc4;
+
+  &[data-topic='MEAL_PLAN'] { background: light-dark(#ecfdf3, #12291e); color: #15965a; }
+  &[data-topic='CHECK_IN'] { background: light-dark(#f4f0ff, #221c38); color: #7254d8; }
+  &[data-topic='WEBSITE'], &[data-topic='CONTACT_FORM'] { background: light-dark(#fff6e8, #33260f); color: #c27a0a; }
+  &[data-topic='BRANDING'], &[data-topic='POSTER'] { background: light-dark(#fff0f5, #351726); color: #d1467a; }
+  &[data-topic='CLIENT'], &[data-topic='MESSAGE'] { background: light-dark(#eef2ff, #1b2140); color: #4c63d9; }
+}
+
+// « Ce que Fenko sait de vous »
+.ym-profile {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px 16px;
+}
+
+.ym-profile-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+
+  h3 { margin: 0; font-size: 16px; font-weight: 700; }
+  .ym-link { padding: 0; font-size: 13px; white-space: nowrap; }
+}
+
+.ym-profile-text {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ym-muted);
+}
+
+.ym-profile-signup {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: light-dark(#eef8fd, #142331);
+  color: light-dark(#11709a, #69bbe8);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ym-profile-loading { padding: 24px 0; text-align: center; }
+
+/* 2026-12-29: the opening reads the status or the last conversation: Fenko waits, never an empty window. */
+.ym-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 220px;
+}
+
+.ym-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ym-profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  span { font-size: 12.5px; font-weight: 700; }
+
+  input,
+  textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--ym-line);
+    border-radius: 10px;
+    background: var(--ym-bg);
+    color: var(--ym-text);
+    font: inherit;
+    font-size: 14px;
+    resize: vertical;
+
+    &:focus { outline: none; border-color: var(--ym-blue); }
+    &::placeholder { color: var(--ym-muted); opacity: 0.75; }
+  }
+}
+
+.ym-profile-actions {
+  position: sticky;
+  bottom: -16px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 10px 0 4px;
+  background: var(--ym-bg);
+}
+
+.ym-profile-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #15965a;
+}
+
+// The page of a message: above the box, and under the coach's message.
+.ym-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--ym-muted);
+}
+
+.ym-place-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 4px 3px 10px;
+  border-radius: 999px;
+  background: light-dark(#eef8fd, #142331);
+  color: light-dark(#11709a, #69bbe8);
+  font-weight: 700;
+
+  button {
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover, &:focus-visible { background: light-dark(#d6eefb, #1d3a52); outline: none; }
+  }
+}
+
+.ym-turn-place {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 4px !important;
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.72;
+}
+
+// What Fenko made: a card per result, « Ouvrir » on it.
+.ym-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--ym-line);
+  border-radius: 14px;
+  background: var(--ym-bg);
+  box-shadow: 0 1px 2px rgba(11, 18, 32, 0.05);
+}
+
+.ym-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ym-card-kind {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ym-blue);
+}
+
+.ym-card-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ym-text);
+  overflow-wrap: anywhere;
+}
+
+.ym-card-facts {
+  font-size: 12.5px;
+  color: var(--ym-muted);
+}
+
+.ym-card-colors {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+
+  i {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(11, 18, 32, 0.12);
+  }
+}
+
+.ym-card-open { padding: 8px 16px; }
+
+// The website card: a small picture of the page in its colors.
+.ym-card-site {
+  --site-primary: #0b1220;
+  --site-accent: #18aae8;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 100%;
+  min-height: 118px;
+  padding: 26px 14px 12px;
+  border-radius: 10px;
+  background: var(--site-primary);
+  color: #fff;
+  overflow: hidden;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.38;
+  }
+
+  > span { position: relative; }
+}
+
+.ym-card-site-bar {
+  position: absolute !important;
+  top: 8px;
+  left: 10px;
+  display: flex;
+  gap: 4px;
+
+  i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); }
+}
+
+.ym-card-site-title {
+  max-width: 100%;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ym-card-site-slogan {
+  max-width: 100%;
+  font-size: 12px;
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ym-card-site-button {
+  width: 64px;
+  height: 14px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: var(--site-accent);
+}
+
+.ym-card-note {
+  margin: 6px 0 0 !important;
+  font-size: 11.5px;
+  color: var(--ym-muted);
+}
+
+// The price before a big job: « Créer » / « Changer ma demande ».
+.ym-proposal {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #18aae8;
+  border-radius: 14px;
+  background: light-dark(#f3fafe, #112230);
+
+  &--past {
+    border-color: var(--ym-line);
+    background: var(--ym-bg);
+    opacity: 0.8;
+  }
+}
+
+.ym-proposal-title {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ym-blue);
+}
+
+.ym-proposal-what {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 0 !important;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ym-text);
+
+  span { min-width: 0; overflow-wrap: anywhere; }
+}
+
+.ym-proposal-price {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: light-dark(#e0f3fc, #183449);
+  color: light-dark(#0b6c96, #7cc8ee);
+  font-size: 12.5px;
+}
+
+.ym-proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ym-proposal-note {
+  margin: 6px 0 0 !important;
+  font-size: 11.5px;
+  text-align: end;
+  color: var(--ym-muted);
+}
+
+/* « Mon site en 5 minutes », free, under « Tarifs ». */
+.ym-example-free {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ym-muted);
+
+  .ym-link { padding: 0; font-size: inherit; }
 }

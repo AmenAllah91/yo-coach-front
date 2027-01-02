@@ -1,4 +1,5 @@
 import { ExerciseFilterBarComponent } from '@shared/components/body-map/exercise-filter-bar.component';
+import { ShowMeHintComponent } from 'app/components/show-me/show-me-hint.component';
 import { BodyFilter, BodyMapExercise, EMPTY_BODY_FILTER, matchesBodyFilter } from '@shared/components/body-map/body-map-rules';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { YoFallbackDirective } from 'app/shared/yo-fallback.directive';
@@ -24,12 +25,14 @@ import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-
 import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '../../config/guard/unsaved-changes.guard';
 import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
 import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
+import { goBackInApp } from '../../service/back-navigation.service';
 
 @Component({
   selector: 'app-exercise-library',
   standalone: true,
-  imports: [ExerciseFilterBarComponent, WriteActionDirective, YoFallbackDirective, 
+  imports: [ExerciseFilterBarComponent, ShowMeHintComponent, WriteActionDirective, YoFallbackDirective, 
     CommonModule,
     FormsModule,
     HttpClientModule,
@@ -39,6 +42,7 @@ import { TeamLibraryService } from 'app/service/team-library.service';
     TranslateModule,
     AuthorTagComponent,
     MineFilterComponent,
+    DeleteDialogComponent,
   ],
   templateUrl: './exercise-library.component.html',
   styleUrls: [
@@ -701,7 +705,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   }
 
   goBack(): void {
-    this.location.back();
+    goBackInApp('/coach-dashboard');
   }
 
   private hideLayoutBackButton(): void {

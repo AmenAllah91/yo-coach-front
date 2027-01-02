@@ -46,14 +46,16 @@ import { TranslateModule } from '@ngx-translate/core';
 
     .toggle-switch {
       display: flex;
-      background: light-dark(#f1f5f9, #171a1e);
+      box-sizing: border-box;
+      height: 44px;
+      background: light-dark(#f1f5f9, #101829);
       border-radius: 8px;
       padding: 4px;
-      border: 1px solid light-dark(#e2e8f0, #363a40);
+      border: 1px solid light-dark(#e2e8f0, #233758);
     }
 
     .toggle-option {
-      padding: 8px 14px;
+      padding: 0 14px;
       border: none;
       background: transparent;
       border-radius: 6px;
@@ -69,7 +71,7 @@ import { TranslateModule } from '@ngx-translate/core';
       }
 
       &.active {
-        background: light-dark(#fff, #2a3038);
+        background: light-dark(#fff, #1d2d4a);
         color: light-dark(#0f172a, #f1f5f9);
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
       }

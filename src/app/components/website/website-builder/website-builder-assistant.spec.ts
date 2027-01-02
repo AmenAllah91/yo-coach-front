@@ -13,6 +13,8 @@ import { UsersService } from '../../../service/users.service';
 import { CoachSettingsService } from '../../../service/coach-settings.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { AiQuotaService } from 'app/service/ai-quota.service';
+import { By } from '@angular/platform-browser';
+import { FenkoAskButtonComponent } from '../../yomate/fenko-ask-button.component';
 
 /** Website by ChatGPT / Claude (2026-12-20): the draft of the coach's linked AI, put in the builder by itself, « Annuler » to undo. */
 describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
@@ -266,5 +268,101 @@ describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
     expect(component.stats).toEqual([{ value: '8 ans', label: 'd\'expérience' }]);
     expect(component.socialLinks.instagram).toBe('https://instagram.com/sara');
     expect(component.video.url).toBe('https://youtu.be/abc123');
+  });
+
+  // ------------------------------------------------------------------ Fenko: one part of the site (2026-12-29)
+
+  /** What the server sends for one part changed: the rest is the saved site, as it was. */
+  function partOf(part: WebsiteAssistantDraft['part'], over: Partial<WebsiteAssistantDraft>): WebsiteAssistantDraft {
+    return {
+      title: 'Ancien titre', slogan: '', bio: 'Ancienne bio',
+      services: [{ title: 'Ancien service', description: '', price: '' }], ctaLabel: 'Contact', descriptionBlocks: [],
+      preset: '', part, basedOn: null, createdAt: '2026-12-29T10:00:00Z', ...over,
+    } as WebsiteAssistantDraft;
+  }
+
+  it('one part changed by Fenko from the saved site changes only that part: the coach\'s own changes stay', async () => {
+    await create(savedSite, null);
+    component.profile.title = 'Mon titre à moi';
+    websites.getAssistantDraft.and.returnValue(of(partOf('faq', { faq: [{ question: 'Combien ?', answer: 'Trois par semaine.' }] })));
+    window.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    expect(component.faq).toEqual([{ question: 'Combien ?', answer: 'Trois par semaine.' }]);
+    expect(component.profile.title).toBe('Mon titre à moi');
+    expect(component.services[0].image).toBe('https://cdn/service.jpg');
+    expect(component.activeSection).toBe('faq');
+    expect(fixture.nativeElement.querySelector('.wb-assistant')).toBeTruthy(); // « Annuler » still there
+    component.undoAssistantDraft();
+    expect(component.faq).toEqual([]);
+    expect(component.profile.title).toBe('Mon titre à moi');
+  });
+
+  it('one part made from the draft already in the page changes only that part', async () => {
+    await create(savedSite, draft);
+    expect(component.profile.title).toBe('Coach perte de poids');
+    component.profile.bio = 'Ma bio à moi';
+    websites.getAssistantDraft.and.returnValue(of({ ...JSON.parse(JSON.stringify(draft)), part: 'services',
+      basedOn: draft.createdAt, createdAt: '2026-12-29T10:00:00Z',
+      services: [{ title: 'Coaching en salle', description: '', price: '200 TND' }] }));
+    window.dispatchEvent(new Event('focus'));
+    expect(component.services.map((s) => s.title)).toEqual(['Coaching en salle']);
+    expect(component.services[0].image).toBe('https://cdn/service.jpg');
+    expect(component.profile.bio).toBe('Ma bio à moi');
+  });
+
+  it('one part made from a draft the page never showed puts the whole draft', async () => {
+    await create(savedSite, { ...draft, part: 'services', basedOn: '2026-12-20T09:00:00Z' });
+    expect(component.profile.title).toBe('Coach perte de poids');
+    expect(component.services[0].title).toBe('Suivi en ligne');
+  });
+
+  it('the top, the links and the look change only what they hold', async () => {
+    await create(savedSite, partOf('top', { title: 'Coach force', slogan: 'Plus fort, sans vous blesser.' }));
+    expect(component.profile.title).toBe('Coach force');
+    expect(component.profile.slogan).toBe('Plus fort, sans vous blesser.');
+    expect(component.profile.bio).toBe('Ancienne bio');
+
+    websites.getAssistantDraft.and.returnValue(of(partOf('links', { createdAt: '2026-12-29T11:00:00Z',
+      socialLinks: { instagram: 'https://instagram.com/sara', facebook: '' }, videoUrl: 'https://youtu.be/abc123' })));
+    window.dispatchEvent(new Event('focus'));
+    expect(component.socialLinks.instagram).toBe('https://instagram.com/sara');
+    expect(component.video.url).toBe('https://youtu.be/abc123');
+    expect(component.profile.title).toBe('Coach force');
+
+    const hero = component.design.heroImage;
+    websites.getAssistantDraft.and.returnValue(of(partOf('look', { createdAt: '2026-12-29T12:00:00Z',
+      design: { mode: 'dark', layout: 'cover' } })));
+    window.dispatchEvent(new Event('focus'));
+    expect(component.design.mode).toBe('dark');
+    expect(component.design.layout).toBe('cover');
+    expect(component.design.heroImage).toBe(hero);
+    expect(component.activeSection).toBe('theme');
+  });
+
+  it('a part sent without a title is still put in the page', async () => {
+    await create(savedSite, partOf('stats', { title: '', stats: [{ value: '8 ans', label: 'd\'expérience' }] }));
+    expect(component.stats).toEqual([{ value: '8 ans', label: 'd\'expérience' }]);
+    expect(component.profile.title).toBe('Ancien titre');
+  });
+
+  it('each part of a saved site offers « Changer avec Fenko » for that part only', async () => {
+    await create(savedSite, null);
+    component.activeSection = 'faq';
+    fixture.detectChanges();
+    const button = fixture.debugElement.query(By.directive(FenkoAskButtonComponent));
+    expect(button.componentInstance.request).toBe('YOMATE.SUGGEST_SITE_PART_FAQ');
+    expect(button.componentInstance.label).toBe('YOMATE.ASK_SITE_PART');
+    component.activeSection = 'theme';
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.directive(FenkoAskButtonComponent)).componentInstance.request)
+      .toBe('YOMATE.SUGGEST_SITE_PART_LOOK');
+  });
+
+  it('a coach without a site gets no « Changer avec Fenko » on the parts', async () => {
+    await create(null, null);
+    component.wizardOpen = false;
+    component.activeSection = 'faq';
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.directive(FenkoAskButtonComponent))).toBeNull();
   });
 });

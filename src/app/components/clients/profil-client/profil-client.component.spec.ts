@@ -1,4 +1,4 @@
-import { Subject, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -9,6 +9,7 @@ import { FeatherModule } from 'angular-feather';
 import { allIcons } from 'angular-feather/icons';
 import { ToastrModule } from 'ngx-toastr';
 import { ChatService } from 'app/service/chat.service';
+import { ChatUnreadService } from 'app/service/chat-unread.service';
 
 import { ProfilClientComponent } from './profil-client.component';
 
@@ -24,6 +25,8 @@ describe('ProfilClientComponent', () => {
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
         // The chat opens a websocket with the signed-in user: not needed to open the page.
         { provide: ChatService, useValue: jasmine.createSpyObj('ChatService', ['openPanelWithClient']) },
+        // The unread messages of the badge on « Envoyer un message » (2026-12-29): none here.
+        { provide: ChatUnreadService, useValue: { unreadCounts$: of(new Map<string, number>()) } },
       ],
     })
     .compileComponents();
@@ -64,7 +67,7 @@ describe('ProfilClientComponent', () => {
     const row = (id: string, formName: string, dueAt: string) =>
       ({ id, formId: 'f-' + id, formName, ownerId: 'coach', assigneeId: 'c1', status: 'ASSIGNED', assignedAt: day(-25), dueAt }) as any;
     const translate = TestBed.inject(TranslateService);
-    translate.setTranslation('fr', { PROFILE_CHECKINS: { WITHDRAW_WHAT: '« {{title}} », envoyé le {{date}}' } }, true);
+    translate.setTranslation('fr', { CHECKIN_REMOVE: { WITHDRAW_TITLE: 'Retirer « {{title}} » ?' } }, true);
     translate.use('fr');
     const c: any = component;
     Object.assign(c, {
@@ -88,7 +91,7 @@ describe('ProfilClientComponent', () => {
     fixture.detectChanges();
     expect(c.withdrawTarget?.id).toBe('due');
     expect(c.checkinDetailOpen).toBeFalse();
-    expect(el.querySelector('.pc-confirm-what')?.textContent).toContain('Bilan à venir');
+    expect(el.querySelector('.pc-confirm-modal .pc-confirm-title')?.textContent).toContain('Bilan à venir');
     c.closeWithdraw();
 
     // A missed check-in opened on the right can be reminded too.
@@ -180,7 +183,7 @@ describe('ProfilClientComponent (changing client, errors, assign after create)',
   }
 
   function silenceLoads(c: any): void {
-    for (const name of ['loadHeaderOverviews', 'loadBodyMeasurements', 'loadDashboardPrograms', 'loadTabData', 'prefetchCheckins']) {
+    for (const name of ['loadHeaderOverviews', 'loadBodyMeasurements', 'loadDashboardPrograms', 'loadTabData', 'prefetchCheckins', 'loadSheet']) {
       spyOn(c, name);
     }
   }
@@ -353,14 +356,122 @@ describe('ProfilClientComponent (changing client, errors, assign after create)',
     });
     spyOn(console, 'error');
     c.openDeleteScheduled({ id: 's1', kind: 'PLANNED', formTitle: 'Bilan hebdo', dueAt: '2026-12-28T08:00:00' });
-    expect(c.scheduledDeleteTitle).toBe('Supprimer le questionnaire « Bilan hebdo » ?');
+    // One name (2026-12-29): a single send to come is « Arrêter l'envoi ».
+    expect(c.scheduledDeleteTitle).toBe('CHECKIN_REMOVE.STOP_ONCE_TITLE');
 
     c.confirmScheduledDelete();
     expect(c.confirmScheduledDeleteOpen).toBeTrue();
     expect(c.deletingScheduled).toBeFalse();
-    expect(c.scheduledDeleteError).toContain('La suppression a échoué');
+    expect(c.scheduledDeleteError).toBe('CHECKIN_REMOVE.STOP_FAILED');
 
     c.closeScheduledDelete();
     expect(c.scheduledDeleteError).toBeNull();
+  });
+});
+
+/**
+ * Fiche client lot B (2026-12-29): « Blessures et limites » (written in the notes card since 2026-12-29), the profile
+ * corrected by the coach, the client's language for the preview.
+ */
+describe('ProfilClientComponent (fiche d\'identité, lot B)', () => {
+  function page(extra: Record<string, unknown> = {}): any {
+    const sheets: Record<string, Subject<any>> = {};
+    const c: any = Object.create(ProfilClientComponent.prototype);
+    Object.assign(c, {
+      clientId: 'c1',
+      client: { id: 'c1', clientStatus: 'ACTIVE', firstName: 'Sara', targetWeight: 70 },
+      clientSheets: {
+        sheet: jasmine.createSpy('sheet').and.callFake((id: string) => (sheets['sheet:' + id] = new Subject<any>())),
+        setLimits: jasmine.createSpy('setLimits').and.callFake((id: string) => (sheets['limits:' + id] = new Subject<any>())),
+      },
+      teamSpace: { canRead: () => true, canEdit: () => true, isTeamSpace: () => false },
+      profileCache: { forget: jasmine.createSpy('forget') },
+      toastService: jasmine.createSpyObj('ToastService', ['error']),
+      translate: { instant: (key: string) => key, currentLang: 'fr' },
+      destroy$: new Subject<void>(),
+      ...extra,
+    });
+    return { c, sheets };
+  }
+
+  const sheetOf = (text: string | null, fromSignup = false, language: string | null = 'fr') => ({
+    coachingSince: '2026-03-14', timeZone: 'Africa/Tunis', language,
+    limits: text ? { text, updatedAt: null, authorName: null, fromSignup } : null,
+  });
+
+  it('shows the injuries read for this client, never an answer for the previous one', () => {
+    const { c, sheets } = page();
+    c.loadSheet();
+    c.clientId = 'c2';
+    c.loadSheet();
+    sheets['sheet:c1'].next(sheetOf('Genou gauche'));
+    expect(c.sheet).toBeNull();
+    sheets['sheet:c2'].next(sheetOf('Dos', true));
+    expect(c.limitsText).toBe('Dos');
+  });
+
+  it('injuries written in the notes card are kept for the AI program; cleared ones too', () => {
+    const { c } = page();
+    c.sheet = sheetOf('Genou', true);
+    c.onLimitsChanged({ text: 'Genou gauche opéré', updatedAt: '2026-12-29T10:00:00Z', authorName: null, fromSignup: false });
+    expect(c.limitsText).toBe('Genou gauche opéré');
+    c.onLimitsChanged(null);
+    expect(c.sheet.limits).toBeNull();
+    expect(c.sheet.coachingSince).toBe('2026-03-14');
+  });
+
+  it('nothing to write for an archived client or an assistant in « Lecture »', () => {
+    const archived = page({ client: { id: 'c1', clientStatus: 'ARCHIVED' } }).c;
+    expect(archived.canEditLimits).toBeFalse();
+    const reader = page({ teamSpace: { canRead: () => true, canEdit: () => false, isTeamSpace: () => true } }).c;
+    expect(reader.canEditLimits).toBeFalse();
+    expect(reader.canEditProfile).toBeFalse();
+  });
+
+  it('the profile fields: the head coach only, for an active client that is not the example one', () => {
+    expect(page().c.canEditProfile).toBeTrue();
+    expect(page({ client: { id: 'c1', clientStatus: 'ACTIVE', demo: true } }).c.canEditProfile).toBeFalse();
+    expect(page({ client: { id: 'c1', clientStatus: 'ACTIVE', formerClient: true } }).c.canEditProfile).toBeFalse();
+  });
+
+  it('a corrected profile shows at once and is read again next time', () => {
+    const { c } = page();
+    c.onProfileSaved({ targetWeight: 65, mainObjectives: ['LOSE_WEIGHT'], mainObjective: 'LOSE_WEIGHT', phoneNumber: null, birthDate: '1990-04-12' });
+    expect(c.client.targetWeight).toBe(65);
+    expect(c.client.firstName).toBe('Sara');
+    expect(c.profileCache.forget).toHaveBeenCalledWith('client', 'c1');
+  });
+
+  it('the preview leaves out the parts turned off for this client, none for a former client', () => {
+    const { c } = page();
+    c.sheet = { ...sheetOf(null, false, 'ar'), hiddenSections: ['NUTRITION'] };
+    expect(c.clientPreviewHidden).toEqual(['NUTRITION']);
+    c.client = { ...c.client, formerClient: true };
+    expect(c.clientPreviewHidden).toEqual([]);
+  });
+
+  it('« aujourd\'hui » is the client\'s day, in their time zone (M4)', () => {
+    const { c } = page();
+    c.sheet = null;
+    const coach = new Date();
+    expect(c.clientToday().getTime()).toBe(new Date(coach.getFullYear(), coach.getMonth(), coach.getDate()).getTime());
+    c.sheet = { timeZone: 'Pacific/Kiritimati' };
+    const ahead = c.clientToday().getTime();
+    c.sheet = { timeZone: 'Pacific/Pago_Pago' };
+    const behind = c.clientToday().getTime();
+    expect(Math.round((ahead - behind) / 86_400_000)).toBeGreaterThanOrEqual(1);
+    c.sheet = { timeZone: 'Not/AZone' };
+    expect(c.clientToday().getHours()).toBe(0);
+    // The server's own reading of the client's day comes first (as in the app).
+    c.headerWorkout = { today: '2027-01-02' };
+    expect(c.clientToday().getTime()).toBe(new Date(2027, 0, 2).getTime());
+  });
+
+  it('the AI program is asked with the client\'s injuries', () => {
+    const open = jasmine.createSpy('open');
+    const { c } = page({ workoutAi: { open }, closeClientWorkoutCreateModal: () => {}, clientWorkoutStartDate: '' });
+    c.sheet = sheetOf('Genou gauche : pas de sauts');
+    c.openClientWorkoutAi();
+    expect(open.calls.mostRecent().args[0].injuryOther).toBe('Genou gauche : pas de sauts');
   });
 });

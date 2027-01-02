@@ -7,22 +7,44 @@ export type DashboardAlertType =
   | 'ENDING_SOON'
   | 'INACTIVE'
   | 'NO_NUTRITION'
+  /** 2026-12-28: less than half of the planned workouts done over the last 14 days (3 planned at least). */
+  | 'LOW_ADHERENCE'
   | 'JOIN_REQUESTS'
   | 'NEW_LEADS'
   | 'CHECK_INS_OVERDUE'
   | 'CHECK_INS_MISSED';
 
-/** The categories of the "To do" section, in display order (two columns). */
+/**
+ * The categories of the "To do" section, in display order (two columns). 2026-12-28: the tiles with someone in them
+ * come first (see CoachDashboardComponent.visibleAlertTypes), in this order.
+ */
 export const TODO_ALERT_TYPES: DashboardAlertType[] = [
   'EXPIRED_PROGRAMS',
   'NO_PROGRAM',
   'CHECK_INS_TO_REVIEW',
   'ENDING_SOON',
   'INACTIVE',
+  'LOW_ADHERENCE',
   'NO_NUTRITION',
   'JOIN_REQUESTS',
   'NEW_LEADS',
 ];
+
+/**
+ * « ✓ Fait » (2026-12-28): the categories whose lines the coach can mark done; the client leaves the category for 3 days.
+ * Check-ins are done by reviewing them, requests and prospects on their own page.
+ */
+export const SNOOZABLE_ALERT_TYPES: DashboardAlertType[] = [
+  'EXPIRED_PROGRAMS',
+  'NO_PROGRAM',
+  'ENDING_SOON',
+  'INACTIVE',
+  'LOW_ADHERENCE',
+  'NO_NUTRITION',
+];
+
+/** « Écrire à ces clients » (2026-12-28): the drawers whose rows are clients to write to. */
+export const GROUP_MESSAGE_ALERT_TYPES: DashboardAlertType[] = [...SNOOZABLE_ALERT_TYPES, 'CHECK_INS_OVERDUE'];
 
 /**
  * Translation key of a category's short text or hint. « Clients inactifs » names the coach's number of days (Settings ›
@@ -114,6 +136,27 @@ export interface DashboardAlertItem {
   formName?: string;
   submittedAt?: string;
   dueAt?: string;
+  /** « Assiduité faible » (2026-12-28): workouts done and planned over the last 14 days, and the percentage. */
+  done?: number;
+  planned?: number;
+  rate?: number;
+}
+
+/** « ✓ Fait » (2026-12-28): the client is out of the category until then. */
+export interface DashboardSnooze {
+  clientId: string;
+  type: DashboardAlertType;
+  until: string;
+}
+
+/**
+ * The small curves under the figures (2026-12-28), oldest first: adherence week by week (rate null: nothing planned),
+ * the weeks of active clients recorded so far, the money received per month and currency (6 months, this one included).
+ */
+export interface DashboardTrends {
+  adherence: { from: string; to: string; done: number; planned: number; rate: number | null }[];
+  activeClients: { weekStart: string; count: number }[];
+  received: { month: string; currency: string; amountMinor: number; amount: string }[];
 }
 
 export interface DashboardPage<T> {

@@ -30,10 +30,7 @@
           <td><span class="status" [attr.data-status]="e.payment.status">{{e.payment.status?(('ADMIN_PAYMENT_'+e.payment.status)|translate):('COACH_NOT_RECORDED'|translate)}}</span></td>
         </tr>
       </tbody></table></div>
-      <div class="pagination"><span>{{'COACH_RESULTS'|translate:{count:data.totalElements} }}</span><div>
-        <button type="button" class="secondary-btn" [disabled]="filters.page===0" (click)="page(-1)">{{'COACH_PREVIOUS'|translate}}</button><span>{{filters.page+1}}</span>
-        <button type="button" class="secondary-btn" [disabled]="lastPage" (click)="page(1)">{{'COACH_NEXT'|translate}}</button>
-      </div></div>
+      <div class="pagination"><span>{{'COACH_RESULTS'|translate:{count:data.totalElements} }}</span><app-pagination [page]="filters.page" [totalPages]="pageCount" [disabled]="loading" (pageChange)="goToPage($event)"></app-pagination></div>
     </ng-container>
   </div>
 </main>

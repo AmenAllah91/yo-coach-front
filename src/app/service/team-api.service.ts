@@ -74,6 +74,14 @@ export interface TeamActivityItem {
   clientName: string | null;
 }
 
+/** GET /api/team/activity/people: an assistant who appears in the history, still in the team or not. */
+export interface TeamActivityPerson {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  removed: boolean;
+}
+
 export interface TeamActivityPage {
   items: TeamActivityItem[];
   page: number;
@@ -89,6 +97,35 @@ export interface TeamActivityFilter {
   size?: number;
 }
 
+/**
+ * GET /api/team/follow-up (Équipe 2026-12-29): how one assistant follows his clients, for the head coach. Only members
+ * ACTIVE or SUSPENDED are listed. A null count means his right on that module is « Aucun ».
+ */
+export interface TeamFollowUpMember {
+  memberId: string;
+  userId: string | null;
+  /** His active clients (all the head coach's when his scope is « Tous les clients »). */
+  clients: number;
+  /** His last use of YoCoach; null if never. */
+  lastSeenAt: string | null;
+  lastChannel: 'WEB' | 'APP' | null;
+  /** Conversations of his clients whose last message is from the client; null when « Messages » is « Aucun ». */
+  messagesWaiting: number | null;
+  oldestWaitingAt: string | null;
+  /** Questionnaires answered and not reviewed yet; null when « Suivi » is « Aucun ». */
+  checkInsToReview: number | null;
+  /** % of planned workouts done in the last `days` days; null when nothing planned or « Entraînement » is « Aucun ». */
+  adherenceRate: number | null;
+  adherenceDone: number;
+  adherencePlanned: number;
+}
+
+export interface TeamFollowUp {
+  /** The window of the adherence, in days (28). */
+  days: number;
+  members: TeamFollowUpMember[];
+}
+
 /** Team of coaches (TEAM-09): calls of the team page, the invitation page and the space selector. */
 @Injectable({ providedIn: 'root' })
 export class TeamApiService {
@@ -101,9 +138,25 @@ export class TeamApiService {
     return this.http.get<TeamMe>(`${this.api}/me`, { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } });
   }
 
+  /**
+   * Équipe 2026-12-29: the signed-in assistant leaves the team of this head coach. His account stays; the page says
+   * what failed (no generic popup).
+   */
+  leave(ownerId: string): Observable<void> {
+    return this.http.delete<void>(`${this.api}/me/${encodeURIComponent(ownerId)}`, { headers: { 'X-Skip-Toast': '1' } });
+  }
+
   /** [quiet]: no error toast (the team is only an extra on the client pages). */
   team(quiet = false): Observable<TeamView> {
     return this.http.get<TeamView>(this.api, quiet ? { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } } : {});
+  }
+
+  /**
+   * Équipe 2026-12-29: the follow-up of each assistant (clients, last visit, messages waiting, questionnaires to review,
+   * adherence). Quiet: the team page works without it when it fails.
+   */
+  followUp(): Observable<TeamFollowUp> {
+    return this.http.get<TeamFollowUp>(`${this.api}/follow-up`, { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } });
   }
 
   /** The names behind « Créé par … » (2026-12-24): an extra on the library pages, quiet. */
@@ -115,20 +168,21 @@ export class TeamApiService {
     return this.http.post<TeamMember>(`${this.api}/invitations`, invite, { headers: { 'X-Skip-Toast': '1' } });
   }
 
+  // Équipe 2026-12-29: the team page shows each failure itself, once (there was a popup on top of it).
   resend(id: string): Observable<TeamMember> {
-    return this.http.post<TeamMember>(`${this.api}/invitations/${encodeURIComponent(id)}/resend`, {});
+    return this.http.post<TeamMember>(`${this.api}/invitations/${encodeURIComponent(id)}/resend`, {}, { headers: { 'X-Skip-Toast': '1' } });
   }
 
   cancel(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.api}/invitations/${encodeURIComponent(id)}`);
+    return this.http.delete<void>(`${this.api}/invitations/${encodeURIComponent(id)}`, { headers: { 'X-Skip-Toast': '1' } });
   }
 
   update(id: string, change: Partial<Pick<TeamInvite, 'scope' | 'assignedClientIds' | 'permissions' | 'libraryEdit'>>): Observable<TeamMember> {
-    return this.http.patch<TeamMember>(`${this.api}/members/${encodeURIComponent(id)}`, change);
+    return this.http.patch<TeamMember>(`${this.api}/members/${encodeURIComponent(id)}`, change, { headers: { 'X-Skip-Toast': '1' } });
   }
 
   suspend(id: string): Observable<TeamMember> {
-    return this.http.post<TeamMember>(`${this.api}/members/${encodeURIComponent(id)}/suspend`, {});
+    return this.http.post<TeamMember>(`${this.api}/members/${encodeURIComponent(id)}/suspend`, {}, { headers: { 'X-Skip-Toast': '1' } });
   }
 
   reactivate(id: string): Observable<TeamMember> {
@@ -136,11 +190,12 @@ export class TeamApiService {
   }
 
   remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.api}/members/${encodeURIComponent(id)}`);
+    return this.http.delete<void>(`${this.api}/members/${encodeURIComponent(id)}`, { headers: { 'X-Skip-Toast': '1' } });
   }
 
   setAssignees(clientId: string, memberIds: string[]): Observable<{ memberIds: string[] }> {
-    return this.http.put<{ memberIds: string[] }>(`${this.api}/clients/${encodeURIComponent(clientId)}/assignees`, { memberIds });
+    return this.http.put<{ memberIds: string[] }>(`${this.api}/clients/${encodeURIComponent(clientId)}/assignees`, { memberIds },
+      { headers: { 'X-Skip-Toast': '1' } });
   }
 
   /** TEAM-16: the history of the team, newest first. */
@@ -167,5 +222,21 @@ export class TeamApiService {
 
   resendPublic(email: string): Observable<void> {
     return this.http.post<void>(`${this.publicApi}/resend`, { email }, { headers: { 'X-Skip-Toast': '1' } });
+  }
+
+  /**
+   * Équipe 2026-12-29: the person invited asks the head coach for a new link (expired invitation). No sign-in; the
+   * server answers 202, 404 (unknown link) or 429 (too many requests). The page shows each answer itself.
+   */
+  askAgain(token: string): Observable<void> {
+    return this.http.post<void>(`${this.publicApi}/${encodeURIComponent(token)}/ask-again`, null, { headers: { 'X-Skip-Toast': '1' } });
+  }
+
+  /**
+   * Équipe 2026-12-29: every assistant seen in the team's history, removed ones included (filter « who »). Quiet: the
+   * page keeps the current members when it fails.
+   */
+  activityPeople(): Observable<TeamActivityPerson[]> {
+    return this.http.get<TeamActivityPerson[]>(`${this.api}/activity/people`, { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } });
   }
 }

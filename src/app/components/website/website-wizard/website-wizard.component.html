@@ -68,7 +68,7 @@
       <section *ngIf="step === 'about'">
         <h2>{{ 'WIZ_ABOUT_HEAD' | translate }}</h2>
 
-        <!-- 2026-12-26: ChatGPT / Claude no longer offered here: YoMate (credits) makes the site. -->
+        <!-- 2026-12-26: ChatGPT / Claude no longer offered here: Fenko (credits) makes the site. -->
 
         <label class="wz-field">
           <span>{{ 'WIZ_NAME' | translate }}</span>
@@ -180,7 +180,7 @@
         <p class="wz__hint">{{ 'WIZ_REVIEWS_LATER' | translate }}</p>
         <p class="wz__hint" *ngIf="hasSite">{{ 'WIZ_REPLACES' | translate }}</p>
         <div class="wz-publish__actions">
-          <button type="button" class="wz-btn wz-btn--primary wz-btn--big" (click)="finish(true)"><i-feather name="globe"></i-feather>{{ 'WIZ_PUBLISH' | translate }}</button>
+          <button data-guide="site.publish" type="button" class="wz-btn wz-btn--primary wz-btn--big" (click)="finish(true)"><i-feather name="globe"></i-feather>{{ 'WIZ_PUBLISH' | translate }}</button>
           <button type="button" class="wz-btn" (click)="finish(false)"><i-feather name="edit-3"></i-feather>{{ 'WIZ_EDIT_FIRST' | translate }}</button>
         </div>
       </section>
@@ -193,7 +193,7 @@
       <button *ngIf="step === 'photos' && !photosOnly" type="button" class="wz-link" (click)="close()">{{ 'WIZ_MYSELF' | translate }}</button>
       <span class="wz__spacer"></span>
       <small class="wz__missing" *ngIf="step === 'about' && aboutMissing">{{ aboutMissing | translate }}</small>
-      <button type="button" class="wz-btn wz-btn--primary" (click)="next()" [disabled]="uploading > 0 || (step === 'about' && !!aboutMissing)">
+      <button [attr.data-guide]="step === 'photos' ? 'site.next-photos' : step === 'about' ? 'site.next-about' : step === 'choose' ? 'site.next-choose' : null" type="button" class="wz-btn wz-btn--primary" (click)="next()" [disabled]="uploading > 0 || (step === 'about' && !!aboutMissing)">
         <ng-container *ngIf="uploading">{{ 'WIZ_UPLOADING' | translate }}</ng-container>
         <ng-container *ngIf="!uploading">{{ (photosOnly ? 'WIZ_PHOTOS_DONE' : step === 'photos' && !photo && !logo && !diplomas.length && !pairs.length ? 'WIZ_SKIP_PHOTOS' : 'WIZ_NEXT') | translate }}</ng-container>
         <i-feather name="arrow-right"></i-feather>

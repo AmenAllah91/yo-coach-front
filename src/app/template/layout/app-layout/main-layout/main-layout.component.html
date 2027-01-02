@@ -40,12 +40,28 @@
 
 <!-- « Aide » (2026-12-15): the coach writes to YoCoach support without leaving the site. -->
 <app-support-dialog></app-support-dialog>
+<!-- « Support YoCoach » (2027-01-02): a coach talks live with the YoCoach team (the e-mail window stays for the others). -->
+<app-support-chat></app-support-chat>
 <app-feedback-dialog></app-feedback-dialog>
 
-<!-- YoMate (2026-12-25): the chat of YoCoach, always at hand (the account owner only, while YoCoach has it on). -->
-@if (!teamSpace.isTeamSpace() && featureSwitches.isOn('ai.yomate')) {
+<!-- Fenko (2026-12-25): the chat of YoCoach, always at hand (the account owner only, while YoCoach has it on).
+     Audit 2026-12-27: coaches only, never a client or the staff (this layout also holds their pages). -->
+@if (isCoach && !teamSpace.isTeamSpace() && featureSwitches.isOn('ai.yomate')) {
   <app-yomate-chat></app-yomate-chat>
+  <!-- « Cadeau de YoCoach » (2026-12-27): Fenko credits offered by an admin, celebrated once. -->
+  <app-fenko-gift-celebration></app-fenko-gift-celebration>
+}
+
+<!-- « Montre-moi » (2026-12-28): the free guides of the site (« ? » in the top bar, Fenko, Premiers pas) and the tour
+     that frames each button. Coaches only; a team space sees the guides of the pages it can open. -->
+@if (isCoach) {
+  <app-show-me-panel></app-show-me-panel>
+  <app-show-me-tour></app-show-me-tour>
+  <app-show-me-spots></app-show-me-spots>
 }
 
 <!-- « Bienvenue, Founding Coach » (2026-12-18): once, after the sign-up or when an admin gave the badge. -->
 <app-founding-welcome></app-founding-welcome>
+
+<!-- Official launch (2026-12-29): « YoCoach est officiellement lancé ! », once (and the admin's preview). -->
+<app-launch-celebration></app-launch-celebration>

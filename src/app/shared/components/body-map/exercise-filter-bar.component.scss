@@ -1,40 +1,48 @@
 :host { display: block; }
 
-.xf-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/*
+ * 2 × 2, à largeur égale (2026-12-28) : les colonnes où vit la rangée (bibliothèque, ajout d'exercice de l'éditeur,
+ * fenêtre du téléphone) font 350 à 415 px, et les 4 boutons en demandent ~460 (en anglais) : « Mes exercices »
+ * tombait seul sur une 2e ligne. Sans « Mes exercices », 3 colonnes sur une ligne.
+ */
+.xf-row { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.xf-row--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .xf-btn {
   display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border-radius: 8px; cursor: pointer;
-  border: 1px solid light-dark(#cfd7e3, #363d46); background: light-dark(#ffffff, #1d2125); color: light-dark(#334155, #c9ced6);
+  border: 1px solid light-dark(#cfd7e3, #363d46); background: light-dark(#ffffff, #121e32); color: light-dark(#334155, #c9ced6);
+  justify-content: center; min-width: 0;
   font: inherit; font-size: 0.875rem; font-weight: 600; white-space: nowrap;
   &:hover, &.is-open { border-color: #44b4df; }
   &.active { border-color: #44b4df; background: light-dark(#e8f6fd, #173040); color: light-dark(#0b6a96, #8fd3f3); }
   &:focus-visible { outline: 2px solid #44b4df; outline-offset: 1px; }
 }
-.xf-ico { width: 18px; height: 18px; }
-.xf-chev { width: 15px; height: 15px; margin-inline-start: -2px; opacity: .7; transition: transform .15s; }
+.xf-ico { flex: none; width: 18px; height: 18px; }
+.xf-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.xf-chev { flex: none; width: 15px; height: 15px; margin-inline-start: -2px; opacity: .7; transition: transform .15s; }
 .xf-btn.is-open .xf-chev { transform: rotate(180deg); }
 .xf-count {
-  min-width: 20px; padding: 1px 6px; border-radius: 999px; font-size: 11px; text-align: center;
+  flex: none; min-width: 20px; padding: 1px 6px; border-radius: 999px; font-size: 11px; text-align: center;
   background: #1EA2D2; color: #fff;
 }
-.xf-count--plain { background: light-dark(#f1f5f9, #2a2f35); color: inherit; }
+.xf-count--plain { background: light-dark(#f1f5f9, #1c2c48); color: inherit; }
 
 .xf-menu {
   position: absolute; z-index: 40; top: calc(100% + 6px); inset-inline-start: 0; width: min(320px, 100%);
   display: flex; flex-direction: column; border-radius: 12px; overflow: hidden;
-  border: 1px solid light-dark(#dbe2ea, #363d46); background: light-dark(#ffffff, #1f2329);
+  border: 1px solid light-dark(#dbe2ea, #363d46); background: light-dark(#ffffff, #152137);
   box-shadow: 0 14px 36px rgba(15, 23, 42, .18);
 }
 .xf-menu__list { max-height: min(360px, 55vh); overflow-y: auto; padding: 6px; }
 .xf-opt {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 8px;
   background: none; color: light-dark(#1f2937, #e5e7eb); font: inherit; font-size: 0.875rem; text-align: start; cursor: pointer;
-  &:hover { background: light-dark(#f1f5f9, #2a2f37); }
+  &:hover { background: light-dark(#f1f5f9, #1d2d49); }
   &:focus-visible { outline: 2px solid #44b4df; outline-offset: -2px; }
 }
 .xf-box {
   position: relative; flex: 0 0 18px; height: 18px; border-radius: 5px; border: 1.5px solid light-dark(#94a3b8, #6b7280);
-  background: light-dark(#fff, #1f2329);
+  background: light-dark(#fff, #152137);
 }
 .xf-opt.is-on .xf-box {
   border-color: #1EA2D2; background: #1EA2D2;
@@ -46,11 +54,11 @@
 .xf-opt.is-on .xf-opt__label { font-weight: 600; }
 .xf-opt__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xf-opt__n { font-size: 12px; color: light-dark(#64748b, #9ea4ad); font-variant-numeric: tabular-nums; }
-.xf-sep { height: 1px; margin: 4px 8px; background: light-dark(#e5e9f0, #333941); }
+.xf-sep { height: 1px; margin: 4px 8px; background: light-dark(#e5e9f0, #233657); }
 
 .xf-menu__foot {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px;
-  border-top: 1px solid light-dark(#e5e9f0, #333941);
+  border-top: 1px solid light-dark(#e5e9f0, #233657);
 }
 .xf-link { border: 0; background: none; padding: 6px 4px; color: light-dark(#64748b, #9ea4ad); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
 .xf-done {

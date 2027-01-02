@@ -9,15 +9,15 @@
   --phone-scale: 1;
   --brand-ink: light-dark(#0f172a, #e8ecf6);
   --brand-muted: light-dark(#64748b, #9aa3ad);
-  --brand-line: light-dark(#e5e7eb, #34393f);
-  --brand-card: light-dark(#ffffff, #1d2125);
+  --brand-line: light-dark(#e5e7eb, #24344c);
+  --brand-card: light-dark(#ffffff, #121e32);
   --brand-blue: #0c86c8;
 }
 
 .brand-page {
   min-height: var(--brand-page-height);
   padding: 24px 28px 32px;
-  background: light-dark(#f6f8fb, #171a1f);
+  background: light-dark(#f6f8fb, #10192a);
   color: var(--brand-ink);
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -111,7 +111,7 @@
   padding: 18px;
   border: 2px dashed light-dark(#cbd5e1, #444b54);
   border-radius: 12px;
-  background: light-dark(#f8fafc, #191d22);
+  background: light-dark(#f8fafc, #121b2e);
   text-align: center;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -169,7 +169,7 @@
 .logo-drop__spinner {
   width: 28px;
   height: 28px;
-  border: 3px solid light-dark(#dbe3ec, #3a4048);
+  border: 3px solid light-dark(#dbe3ec, #273c61);
   border-top-color: var(--brand-blue);
 }
 
@@ -358,9 +358,36 @@
   justify-content: space-between;
   gap: 12px;
   align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid light-dark(#eef2f7, #32363c);
+  /* Touched, the color shows on the phone: the whole row is a target, marked while it is the one shown. */
+  margin: 0 -10px;
+  padding: 8px 10px;
+  border-bottom: 1px solid light-dark(#eef2f7, #213352);
+  border-radius: 10px;
   font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: light-dark(#f4f7fb, #16243a);
+  }
+
+  &.is-shown {
+    background: light-dark(rgba(12, 134, 200, 0.08), rgba(56, 170, 232, 0.14));
+    border-bottom-color: transparent;
+  }
+}
+
+.color-row__name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  small {
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: var(--brand-muted);
+  }
 }
 
 .color-picker {
@@ -443,7 +470,7 @@
   border: 0;
   border-radius: 31px;
   overflow: hidden;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
 }
 
 .preview-loading,
@@ -468,13 +495,13 @@
 }
 
 .preview-loading {
-  background: light-dark(#f4f6f9, #1d2125);
+  background: light-dark(#f4f6f9, #121e32);
 }
 
 .preview-loading__spinner {
   width: 34px;
   height: 34px;
-  border: 3px solid light-dark(#dbe3ec, #3a4048);
+  border: 3px solid light-dark(#dbe3ec, #273c61);
   border-top-color: #39aeef;
 }
 
@@ -513,9 +540,9 @@
   gap: 4px;
   margin: 0 0 14px;
   padding: 4px;
-  border: 1px solid light-dark(#e5e7eb, #33393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 999px;
-  background: light-dark(#ffffff, #181c20);
+  background: light-dark(#ffffff, #111a2c);
 
   button {
     display: inline-flex;
@@ -531,7 +558,7 @@
     cursor: pointer;
 
     &.is-active {
-      background: light-dark(#eef2f7, #2a3036);
+      background: light-dark(#eef2f7, #1c2b42);
       color: light-dark(#0f1b2d, #e8ecef);
     }
 
@@ -708,7 +735,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 3px solid light-dark(#ffffff, #1d2125);
+  border: 3px solid light-dark(#ffffff, #121e32);
   box-shadow: 0 0 0 1px var(--brand-line);
 }
 

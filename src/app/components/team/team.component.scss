@@ -37,6 +37,8 @@ $on-danger: light-dark(#c2412d, #f3a08e);
 }
 
 .error { margin: 0; color: $on-danger; font-size: 13.5px; }
+// Équipe 2026-12-29: the warning under the client list of the invite form.
+.notice--in-form { margin-top: 10px; }
 
 // ------------------------------------------------------------------ counters
 
@@ -54,7 +56,7 @@ $on-danger: light-dark(#c2412d, #f3a08e);
 
 .stat-icon {
   flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
-  background: light-dark(#f1f5f9, #15181d); color: $ink-soft;
+  background: light-dark(#f1f5f9, #0c1526); color: $ink-soft;
   i-feather { width: 18px; height: 18px; }
   &--active { background: $success-soft; color: $on-success; }
   &--invited { background: $brand-soft; color: $on-brand; }
@@ -97,7 +99,7 @@ $columns: minmax(220px, 1.6fr) 110px minmax(150px, 1fr) minmax(220px, 2fr) 112px
 
 .team-table {
   background: $surface;
-  border: 1px solid light-dark(#e1e6ec, #35393e);
+  border: 1px solid light-dark(#e1e6ec, #223556);
   border-radius: 9px;
   box-shadow: 0 3px 12px rgba(15, 23, 42, .07);
 }
@@ -105,19 +107,19 @@ $columns: minmax(220px, 1.6fr) 110px minmax(150px, 1fr) minmax(220px, 2fr) 112px
 .table-header {
   display: grid; grid-template-columns: $columns; gap: 16px; align-items: center;
   min-height: 48px; padding: 0 18px;
-  border-bottom: 1px solid light-dark(#dfe4ea, #363a3e); border-radius: 9px 9px 0 0;
-  background: light-dark(#f8f9fb, #171a1f);
+  border-bottom: 1px solid light-dark(#dfe4ea, #233657); border-radius: 9px 9px 0 0;
+  background: light-dark(#f8f9fb, #10192a);
   color: light-dark(#5e6f83, #a9b0b8); font-size: 12px; font-weight: 500; letter-spacing: .02em;
 }
 
 .table-body { list-style: none; margin: 0; padding: 0; }
 
 .member-row {
-  display: grid; grid-template-columns: $columns; gap: 16px; align-items: center;
+  display: grid; grid-template-columns: $columns; gap: 10px 16px; align-items: center;
   min-height: 76px; padding: 12px 18px;
-  border-bottom: 1px solid light-dark(#edf0f3, #32373d);
+  border-bottom: 1px solid light-dark(#edf0f3, #213353);
   &:last-child { border-bottom: 0; border-radius: 0 0 9px 9px; }
-  &:hover { background: light-dark(#fbfdfe, #1c2024); }
+  &:hover { background: light-dark(#fbfdfe, #131e31); }
 }
 
 .col-coach { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -137,11 +139,13 @@ $columns: minmax(220px, 1.6fr) 110px minmax(150px, 1fr) minmax(220px, 2fr) 112px
 .status-badge {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
-  background: light-dark(#f1f5f9, #15181d); color: $ink-soft;
+  background: light-dark(#f1f5f9, #0c1526); color: $ink-soft;
   &::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   &[data-status='ACTIVE'] { background: $success-soft; color: $on-success; }
   &[data-status='INVITED'] { background: $brand-soft; color: $on-brand; }
   &[data-status='SUSPENDED'] { background: $warn-soft; color: $on-warn; }
+  // An invitation past its date (2026-12-28): grey, like something that waits for nothing.
+  &[data-status='EXPIRED'] { background: light-dark(#f1f5f9, #0c1526); color: $muted; }
 }
 
 .col-scope {
@@ -169,10 +173,10 @@ $columns: minmax(220px, 1.6fr) 110px minmax(150px, 1fr) minmax(220px, 2fr) 112px
 .action-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-width: 96px; height: 38px; padding: 0 12px;
-  border: 1px solid light-dark(#d7dee7, #363b42); border-radius: 6px;
+  border: 1px solid light-dark(#d7dee7, #24375a); border-radius: 6px;
   background: $surface; color: light-dark(#33465b, #ccd3dc); font-size: 12.5px; cursor: pointer;
   i-feather { width: 15px; height: 15px; transition: transform .15s ease; }
-  &:hover { background: light-dark(#f8fafc, #171a1f); border-color: light-dark(#c8d2dd, #363f47); }
+  &:hover { background: light-dark(#f8fafc, #10192a); border-color: light-dark(#c8d2dd, #363f47); }
 }
 
 .dropdown.open .action-btn i-feather { transform: rotate(180deg); }
@@ -190,15 +194,55 @@ $columns: minmax(220px, 1.6fr) 110px minmax(150px, 1fr) minmax(220px, 2fr) 112px
   padding: 9px 10px; border: 0; border-radius: 7px; background: transparent;
   color: $ink-soft; font-size: 13px; text-align: start; cursor: pointer;
   i-feather { width: 16px; height: 16px; color: $muted; }
-  &:hover { background: light-dark(#f1f5f9, #15181d); color: $ink; }
+  &:hover { background: light-dark(#f1f5f9, #0c1526); color: $ink; }
   &.delete { color: $on-danger; i-feather { color: $on-danger; } &:hover { background: $danger-soft; } }
   &.success { color: $on-success; i-feather { color: $on-success; } }
+}
+
+// ------------------------------------------------------------------ follow-up of each assistant (Équipe 2026-12-29)
+
+// A line under the member, aligned with his name: label, chips (they wrap among themselves), link.
+.col-follow {
+  grid-column: 1 / -1;
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 12px; min-width: 0;
+  padding-inline-start: 52px;
+}
+
+.follow-label {
+  padding-top: 5px; font-size: 12px; font-weight: 600; color: $muted; white-space: nowrap;
+}
+
+.follow-chips {
+  flex: 1 1 0; min-width: min(100%, 260px);
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+
+.follow-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  min-height: 26px; padding: 3px 9px; border-radius: 6px;
+  border: 1px solid $line; background: light-dark(#f8fafc, #0f1a2c);
+  color: $ink-soft; font-size: 12px; line-height: 1.35;
+  i-feather { width: 13px; height: 13px; flex: none; color: $muted; }
+  // Worth a look: the soft warning of the page's notices, no red alarm.
+  &--warn {
+    border-color: light-dark(#f5dfae, #4a3a17); background: $warn-soft; color: light-dark(#7a4b0c, #f3c77a);
+    i-feather { color: currentColor; }
+  }
+}
+
+.see-work {
+  display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto;
+  min-height: 26px; padding: 2px; border: 0; border-radius: 4px; background: transparent; cursor: pointer;
+  color: $on-brand; font-size: 12.5px; font-weight: 600; text-align: start;
+  i-feather { width: 14px; height: 14px; flex: none; }
+  &:hover { text-decoration: underline; }
 }
 
 .skeleton {
   span {
     height: 12px; border-radius: 6px;
-    background: linear-gradient(90deg, light-dark(#eef2f6, #23282e) 0%, light-dark(#f7f9fb, #2b3137) 50%, light-dark(#eef2f6, #23282e) 100%);
+    background: linear-gradient(90deg, light-dark(#eef2f6, #18263d) 0%, light-dark(#f7f9fb, #1d2e4a) 50%, light-dark(#eef2f6, #18263d) 100%);
     background-size: 200% 100%; animation: shimmer 1.2s infinite linear;
   }
   span:first-child { width: 70%; }
@@ -249,7 +293,7 @@ button:focus-visible, input:focus-visible, .pick:focus-within, .segmented label:
 .icon-btn {
   flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; display: grid; place-items: center;
   background: transparent; color: $muted; cursor: pointer;
-  &:hover { background: light-dark(#f1f5f9, #15181d); color: $ink; }
+  &:hover { background: light-dark(#f1f5f9, #0c1526); color: $ink; }
   i-feather { width: 18px; height: 18px; }
 }
 
@@ -270,7 +314,7 @@ button:focus-visible, input:focus-visible, .pick:focus-within, .segmented label:
   display: grid; gap: 6px; margin-bottom: 12px;
   span { font-size: 12.5px; font-weight: 550; color: $ink-soft; }
   input {
-    height: 42px; padding: 0 12px; border: 1px solid light-dark(#d7dee7, #363b42); border-radius: 8px;
+    height: 42px; padding: 0 12px; border: 1px solid light-dark(#d7dee7, #24375a); border-radius: 8px;
     background: $surface; color: $ink; font-size: 14px;
     &:focus { border-color: $brand; outline: none; box-shadow: 0 0 0 3px light-dark(rgba(68, 180, 223, .18), rgba(68, 180, 223, .25)); }
   }
@@ -282,7 +326,7 @@ button:focus-visible, input:focus-visible, .pick:focus-within, .segmented label:
 
 .segmented {
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px;
-  padding: 4px; border-radius: 10px; background: light-dark(#f1f5f9, #15181d);
+  padding: 4px; border-radius: 10px; background: light-dark(#f1f5f9, #0c1526);
   label {
     position: relative; display: grid; place-items: center; min-height: 36px; padding: 0 10px;
     border-radius: 7px; font-size: 13px; font-weight: 500; color: $muted; text-align: center; cursor: pointer;
@@ -299,7 +343,7 @@ button:focus-visible, input:focus-visible, .pick:focus-within, .segmented label:
   position: relative; margin-top: 12px;
   i-feather { position: absolute; top: 50%; inset-inline-start: 12px; width: 16px; height: 16px; transform: translateY(-50%); color: $muted; }
   input {
-    width: 100%; height: 40px; padding-inline: 38px 12px; border: 1px solid light-dark(#d7dee7, #363b42); border-radius: 8px;
+    width: 100%; height: 40px; padding-inline: 38px 12px; border: 1px solid light-dark(#d7dee7, #24375a); border-radius: 8px;
     background: $surface; color: $ink; font-size: 13.5px;
     &:focus { border-color: $brand; outline: none; }
   }
@@ -315,7 +359,7 @@ button:focus-visible, input:focus-visible, .pick:focus-within, .segmented label:
   position: relative; display: flex; align-items: center; gap: 10px;
   padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 13.5px; color: $ink-soft;
   input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-  &:hover { background: light-dark(#f8fafc, #171a1f); }
+  &:hover { background: light-dark(#f8fafc, #10192a); }
   &.on { background: $brand-soft; color: $ink; }
 }
 
@@ -358,7 +402,7 @@ button:focus-visible, input:focus-visible, .pick:focus-within, .segmented label:
 
 .btn {
   height: 40px; padding: 0 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
-  &--ghost { border: 1px solid $line-strong; background: $surface; color: $ink-soft; &:hover { background: light-dark(#f8fafc, #171a1f); } }
+  &--ghost { border: 1px solid $line-strong; background: $surface; color: $ink-soft; &:hover { background: light-dark(#f8fafc, #10192a); } }
   &--primary { border: 1px solid #020c20; background: #020c20; color: #fff; &:hover:not(:disabled) { background: #13213a; } }
   &:disabled { opacity: .55; cursor: not-allowed; }
 }
@@ -399,6 +443,7 @@ button:focus-visible, input:focus-visible, .pick:focus-within, .segmented label:
   .col-status { grid-area: status; }
   .col-scope { grid-area: scope; display: flex; }
   .col-access { grid-area: access; }
+  .col-follow { padding-inline-start: 0; padding-top: 10px; border-top: 1px solid $line-soft; }
   .action-btn { min-width: 0; height: 36px; padding: 0 10px; }
 }
 

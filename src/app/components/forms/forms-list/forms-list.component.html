@@ -7,7 +7,7 @@
     </div>
 
     <div class="header-actions forms-header-actions">
-      <button
+      <button data-guide="forms.create"
         class="primary-btn"
         type="button"
         appWriteAction="TRACKING" (click)="onAdd()"
@@ -79,9 +79,9 @@
 
       <div class="mobile-form-list" [attr.aria-label]="'FORMS_LIST' | translate">
         <div class="mobile-form-state" *ngIf="loading()">{{ 'LOADING' | translate }}</div>
-        <div class="mobile-form-state" *ngIf="!loading() && shownForms().length === 0">{{ searching() ? ('FORMS_SEARCH_NO_RESULT' | translate: { term: formSearch().trim() }) : ((mineOnly() ? 'TEAM_LIBRARY.NONE_MINE' : 'NO_FORMS_FOUND') | translate) }}</div>
+        <div class="mobile-form-state" *ngIf="!loading() && shownForms().length === 0" [attr.data-guide-empty]="searching() || mineOnly() || viewMode() !== 'active' ? null : 'forms.actions forms.row'">{{ searching() ? ('FORMS_SEARCH_NO_RESULT' | translate: { term: formSearch().trim() }) : ((mineOnly() ? 'TEAM_LIBRARY.NONE_MINE' : 'NO_FORMS_FOUND') | translate) }}</div>
 
-        <article class="mobile-form-row" *ngFor="let f of shownForms(); trackBy: trackById"
+        <article class="mobile-form-row" data-guide="forms.row" *ngFor="let f of shownForms(); trackBy: trackById"
                  [class.is-openable]="canOpenForm()" [attr.tabindex]="canOpenForm() ? 0 : null"
                  (click)="openForm(f, $event)" (keydown.enter)="openForm(f, $event)">
           <div class="mobile-form-copy">
@@ -98,7 +98,7 @@
           </div>
 
           <div class="dropdown" [class.open]="openedActionsId() === f.id">
-            <button class="mobile-menu-btn" type="button" (click)="toggleActions(f.id, $event)" [attr.aria-label]="'ACTIONS' | translate">
+            <button data-guide="forms.actions" class="mobile-menu-btn" type="button" (click)="toggleActions(f.id, $event)" [attr.aria-label]="'ACTIONS' | translate">
               <i-feather name="more-vertical"></i-feather>
             </button>
 
@@ -111,9 +111,9 @@
                  </ng-container>
                  <ng-template #mobileReadyActions>
                   <button class="dropdown-item" type="button" (click)="onEditGuarded(f); closeActions()"><i-feather [name]="teamLibrary.locked(f) ? 'eye' : 'edit-2'"></i-feather>{{ (teamLibrary.locked(f) ? 'TEAM_LIBRARY.OPEN' : 'EDIT') | translate }}</button>
-                  <button class="dropdown-item" type="button" (click)="openAssign(f); closeActions()"><i-feather name="users"></i-feather>{{ 'ASSIGN' | translate }}</button>
+                  <button data-guide="forms.assign" class="dropdown-item" type="button" (click)="openAssign(f); closeActions()"><i-feather name="users"></i-feather>{{ 'ASSIGN' | translate }}</button>
                   <button class="dropdown-item" type="button" (click)="onDuplicate(f, $event); closeActions()" [disabled]="duplicating()"><i-feather name="copy"></i-feather>{{ 'DUPLICATE' | translate }}</button>
-                  <button class="dropdown-item" type="button" *ngIf="!teamLibrary.locked(f)" (click)="archiveForm(f, $event); closeActions()"><i-feather name="archive"></i-feather>{{ 'ARCHIVE' | translate }}</button>
+                  <button data-guide="forms.archive" class="dropdown-item" type="button" *ngIf="!teamLibrary.locked(f)" (click)="archiveForm(f, $event); closeActions()"><i-feather name="archive"></i-feather>{{ 'ARCHIVE' | translate }}</button>
                   <button class="dropdown-item delete" type="button" *ngIf="teamLibrary.removable(f)" (click)="openDelete(f); closeActions()"><i-feather name="trash-2"></i-feather>{{ 'DELETE' | translate }}</button>
                  </ng-template>
                 </ng-container>
@@ -150,12 +150,14 @@
                 title="EMPTY_CHECKINS_TITLE"
                 text="EMPTY_CHECKINS_TEXT"
                 actionLabel="CREATE_FORM"
+                guide="create-questionnaire"
+                data-guide-empty="forms.actions forms.row"
                 (action)="onAdd()"></app-empty-state>
               <ng-template #noFormFound>{{ searching() ? ('FORMS_SEARCH_NO_RESULT' | translate: { term: formSearch().trim() }) : ((mineOnly() ? 'TEAM_LIBRARY.NONE_MINE' : 'NO_FORMS_FOUND') | translate) }}</ng-template>
             </td>
           </tr>
 
-          <tr *ngFor="let f of shownForms(); trackBy: trackById"
+          <tr data-guide="forms.row" *ngFor="let f of shownForms(); trackBy: trackById"
               [class.is-openable]="canOpenForm()" [attr.tabindex]="canOpenForm() ? 0 : null"
               (click)="openForm(f, $event)" (keydown.enter)="openForm(f, $event)">
             <td>
@@ -180,6 +182,7 @@
             <td class="col-actions">
               <div class="dropdown" [class.open]="openedActionsId() === f.id">
                 <button
+                  data-guide="forms.actions"
                   class="action-btn"
                   type="button"
                   (click)="toggleActions(f.id, $event)"
@@ -214,7 +217,7 @@
                           <i-feather [name]="teamLibrary.locked(f) ? 'eye' : 'edit-2'"></i-feather>
                           {{ (teamLibrary.locked(f) ? 'TEAM_LIBRARY.OPEN' : 'EDIT') | translate }}
                         </button>
-                        <button class="dropdown-item" type="button" (click)="openAssign(f); closeActions()">
+                        <button data-guide="forms.assign" class="dropdown-item" type="button" (click)="openAssign(f); closeActions()">
                           <i-feather name="users"></i-feather>
                           {{ 'ASSIGN' | translate }}
                         </button>
@@ -222,7 +225,7 @@
                           <i-feather name="copy"></i-feather>
                           {{ 'DUPLICATE' | translate }}
                         </button>
-                        <button class="dropdown-item" type="button" *ngIf="!teamLibrary.locked(f)" (click)="archiveForm(f, $event); closeActions()">
+                        <button data-guide="forms.archive" class="dropdown-item" type="button" *ngIf="!teamLibrary.locked(f)" (click)="archiveForm(f, $event); closeActions()">
                           <i-feather name="archive"></i-feather>
                           {{ 'ARCHIVE' | translate }}
                         </button>
@@ -261,96 +264,33 @@
         </table>
       </div>
 
-      <div class="pager" *ngIf="totalPages() > 0 && !searching()">
-        <button
-          class="page-btn page-btn--prev"
-          type="button"
-          (click)="goToPrev()"
-          [disabled]="pageIndex() === 0 || loading()"
-        >
-          <span class="dir-arrow" aria-hidden="true">←</span> {{ 'PREVIOUS' | translate }}
-        </button>
-
-        <div class="pager__info">
-          {{ 'PAGE' | translate }} <span class="mono">{{ pageIndex() + 1 }}</span> /
-          <span class="mono">{{ totalPages() }}</span>
-        </div>
-
-        <button
-          class="page-btn"
-          type="button"
-          *ngFor="let page of pagesArray()"
-          [class.active]="page === pageIndex()"
-          (click)="goToPage(page)"
-          [disabled]="loading()"
-        >
-          {{ page + 1 }}
-        </button>
-
-        <button
-          class="page-btn page-btn--next"
-          type="button"
-          (click)="goToNext()"
-          [disabled]="pageIndex() >= totalPages() - 1 || loading()"
-        >
-          {{ 'NEXT' | translate }} <span class="dir-arrow" aria-hidden="true">→</span>
-        </button>
-      </div>
+      <app-pagination *ngIf="!searching()" [page]="pageIndex()" [totalPages]="totalPages()" [disabled]="loading()" (pageChange)="goToPage($event)"></app-pagination>
     </div>
 
-    <!-- ══ DELETE MODAL ══ -->
-    <div class="modal-backdrop" *ngIf="confirmOpen()" (click)="closeDelete()"></div>
+    <!-- ══ DELETE: the site's one delete window (app-delete-dialog, 2026-12-28) ══ -->
+    <!-- Already sent: the clients' answers are kept, so the check-in is archived instead of deleted
+         (n° 19 2026-12-25: what archiving stops, as « Archiver » says it). -->
+    <app-delete-dialog
+      *ngIf="confirmOpen() && deleteBlocked()"
+      icon="archive"
+      [title]="'CHECKIN_ALREADY_SENT_TITLE' | translate"
+      [text]="('FORM_ALREADY_SENT_ARCHIVE_INSTEAD' | translate) + '\n\n' + (archiveImpactKey(archiveStops()) | translate: { count: archiveStops() })
+              + (archiveMentionsResume(archiveStops()) ? ' ' + ('CHECKIN_ARCHIVE.RESUME' | translate) : '')"
+      [confirmLabel]="'ARCHIVE' | translate"
+      [busy]="deleting()"
+      [confirmDisabled]="archiveStops() === null"
+      (confirmed)="archiveInsteadOfDelete()"
+      (cancelled)="closeDelete()"
+    ></app-delete-dialog>
 
-    <div class="modal" *ngIf="confirmOpen()" role="dialog" aria-modal="true">
-      <div class="modal__content">
-        <div class="modal__title">{{ (deleteBlocked() ? 'CHECKIN_ALREADY_SENT_TITLE' : 'CONFIRM_DELETION') | translate }}</div>
-
-        <div class="modal__text" *ngIf="!deleteBlocked()">
-          {{ 'DELETE_FORM_CONFIRMATION' | translate:{ title: (selectedToDelete()?.title || ('UNTITLED' | translate)) } }}
-          <div class="modal__hint">{{ 'ACTION_IRREVERSIBLE' | translate }}</div>
-        </div>
-
-        <!-- Already sent: the clients' answers are kept, so the check-in is archived instead of deleted. -->
-        <div class="modal__text" *ngIf="deleteBlocked()">
-          {{ 'FORM_ALREADY_SENT_ARCHIVE_INSTEAD' | translate }}
-          <!-- n° 19 2026-12-25: what archiving stops, as « Archiver » says it. -->
-          <div class="modal__hint">
-            {{ archiveImpactKey(archiveStops()) | translate:{ count: archiveStops() } }}
-            <ng-container *ngIf="archiveMentionsResume(archiveStops())">{{ 'CHECKIN_ARCHIVE.RESUME' | translate }}</ng-container>
-          </div>
-        </div>
-
-        <div class="modal__actions" *ngIf="deleteBlocked()">
-          <button class="btn btn--ghost" type="button" (click)="closeDelete()" [disabled]="deleting()">
-            {{ 'CANCEL' | translate }}
-          </button>
-          <button class="btn btn--danger" type="button" (click)="archiveInsteadOfDelete()" [disabled]="deleting() || archiveStops() === null">
-            {{ 'ARCHIVE' | translate }}
-          </button>
-        </div>
-
-        <div class="modal__actions" *ngIf="!deleteBlocked()">
-          <button
-            class="btn btn--ghost"
-            type="button"
-            (click)="closeDelete()"
-            [disabled]="deleting()"
-          >
-            {{ 'CANCEL' | translate }}
-          </button>
-
-          <button
-            class="btn btn--danger"
-            type="button"
-            (click)="confirmDelete()"
-            [disabled]="deleting()"
-          >
-            <span *ngIf="!deleting()">{{ 'DELETE' | translate }}</span>
-            <span *ngIf="deleting()">{{ 'DELETING' | translate }}</span>
-          </button>
-        </div>
-      </div>
-    </div>
+    <app-delete-dialog
+      *ngIf="confirmOpen() && !deleteBlocked()"
+      [title]="'CONFIRM_DELETION' | translate"
+      [text]="('DELETE_FORM_CONFIRMATION' | translate: { title: (selectedToDelete()?.title || ('UNTITLED' | translate)) }) + ' ' + ('ACTION_IRREVERSIBLE' | translate)"
+      [busy]="deleting()"
+      (confirmed)="confirmDelete()"
+      (cancelled)="closeDelete()"
+    ></app-delete-dialog>
   </div>
 
   <!-- ══ ARCHIVE MODAL (n° 19 2026-12-25: asks first, says how many clients' scheduled sends stop) ══ -->
@@ -369,7 +309,7 @@
         <button class="btn btn--ghost" type="button" (click)="closeArchive()" [disabled]="archiving()">
           {{ 'CANCEL' | translate }}
         </button>
-        <button class="btn btn--danger" type="button" (click)="confirmArchive()" [disabled]="archiving() || archiveStops() === null">
+        <button data-guide="forms.archive-confirm" class="btn btn--danger" type="button" (click)="confirmArchive()" [disabled]="archiving() || archiveStops() === null">
           {{ 'ARCHIVE' | translate }}
         </button>
       </div>
@@ -427,7 +367,7 @@
             <span class="am-select-all-label">{{ 'SELECT_ALL_CLIENTS' | translate }} ({{ allUsers().length }})</span>
           </label>
 
-          <div class="am-list">
+          <div class="am-list" [attr.data-guide]="filteredUsers().length ? 'forms.assign-clients' : null">
             <label
               *ngFor="let u of filteredUsers(); trackBy: trackById"
               class="am-item"
@@ -452,7 +392,7 @@
               </div>
             </label>
 
-            <div class="am-state-row" *ngIf="filteredUsers().length === 0 && !usersError()">
+            <div class="am-state-row" *ngIf="filteredUsers().length === 0 && !usersError()" [attr.data-guide-empty]="searchTerm().trim() ? null : 'forms.assign-clients'">
               {{ 'NO_USERS_FOUND' | translate }}
             </div>
           </div>
@@ -477,7 +417,7 @@
           </ng-container>
         </div>
 
-        <div *ngIf="usersError()" class="am-error-row">{{ usersError() }}</div>
+        <div *ngIf="usersError()" class="am-error-row" data-guide-error>{{ usersError() }}</div>
 
         <!-- « Quand ? » (2026-12-22): the same question and sentence everywhere a check-in is sent. -->
         <div class="am-schedule">
@@ -507,6 +447,7 @@
             </button>
 
             <button
+              data-guide="forms.assign-send"
               class="am-btn-assign"
               type="button"
               (click)="submitAssign()"

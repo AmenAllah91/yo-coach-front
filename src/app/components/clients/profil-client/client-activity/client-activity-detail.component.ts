@@ -1,11 +1,13 @@
 import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
 import { WorkoutReactionComponent } from './workout-reaction.component';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { catchError, of } from 'rxjs';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { MealplanDayService } from 'app/service/mealplan-day.service';
+import { ProgramScheduleService } from 'app/service/program-schedule.service';
+import { DayFeeling, dayFeelingOn, feelingText } from '@shared/models/calendar-day';
 import {
   NutritionActivity,
   WorkoutActivity,
@@ -16,7 +18,7 @@ import {
   workoutActivityMode,
   workoutActivityStatusLabel,
 } from './client-activity';
-import { portionLabel, portionValue } from '../../shared/client-plan-utils';
+import { foodMacros, portionLabel, portionValue } from '../../shared/client-plan-utils';
 import { intlLocale, pickText } from '@shared/i18n/app-lang';
 
 /**
@@ -42,10 +44,31 @@ export class ClientActivityDetailComponent implements OnChanges {
   @Input() showProfileLink = false;
   /** The client's « Programmes » tab: « Modifier » opens the day in the editor. */
   @Input() canEdit = false;
+  /** The calendar (a workout done or past): « Voir dans l'éditeur » instead of « Modifier la séance ». */
+  @Input() editLabel: string | null = null;
+  /** « Envoyer un message »: hidden for an assistant without the messages (the calendar). */
+  @Input() canMessage = true;
+  /**
+   * 2026-12-30: « Répondre » under each thing the client wrote (their note, a reason, an exercise, a meal): the host
+   * opens the chat on the client with that text quoted ({@link reply}). Off where the host has no chat to open.
+   */
+  @Input() canReply = false;
   @Output() edit = new EventEmitter<void>();
   @Output() closed = new EventEmitter<void>();
   @Output() message = new EventEmitter<void>();
+  /** The message ready in the chat: « Votre note du jeudi 10 décembre sur Squat : « … » », the coach writes under it. */
+  @Output() reply = new EventEmitter<string>();
   @Output() openProfile = new EventEmitter<void>();
+
+  /**
+   * 2026-12-30: how the client felt that day in their nutrition (hunger, energy, digestion), under the workout's note:
+   * a « Dur » with a low energy says why. Null when they noted none (nothing shown) or the coach cannot read nutrition
+   * (an assistant without it: the server sends no meal plan).
+   */
+  dayFeeling: DayFeeling | null = null;
+  private feelingRead = 0;
+  private readonly schedule = inject(ProgramScheduleService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   constructor(
     private translate: TranslateService,
@@ -55,6 +78,36 @@ export class ClientActivityDetailComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['nutrition'] && this.nutrition) this.loadNutritionPhotoUrls(this.nutrition);
+    if (changes['workout'] || changes['clientId']) this.loadDayFeeling();
+  }
+
+  /** The client's nutrition day of the workout's date, read from their calendar (a day to come has nothing to read). */
+  private loadDayFeeling(): void {
+    const read = ++this.feelingRead;
+    this.dayFeeling = null;
+    const activity = this.workout;
+    if (!activity || !this.clientId || activity.status === 'UPCOMING' || activity.status === 'NOT_STARTED') return;
+    const date = activity.scheduledDate;
+    const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    this.schedule.calendar(this.clientId, iso, iso).subscribe({
+      next: (period) => {
+        if (read !== this.feelingRead) return; // another day opened meanwhile
+        this.dayFeeling = dayFeelingOn(period?.mealPlans || [], iso);
+        this.cdr.markForCheck();
+      },
+      error: () => undefined, // a line less, nothing else changes
+    });
+  }
+
+  /** « Faim : Élevée · Énergie : Basse · Digestion : Bonne », only what the client noted. */
+  dayFeelingLine(feeling: DayFeeling): string {
+    const part = (label: string, kind: 'HUNGER' | 'ENERGY' | 'DIGESTION', value: string) =>
+      value ? `${this.translate.instant(label)} : ${feelingText(this.translate, kind, value)}` : '';
+    return [
+      part('CALENDAR_HUNGER', 'HUNGER', feeling.hunger),
+      part('CALENDAR_ENERGY', 'ENERGY', feeling.energy),
+      part('CALENDAR_DIGESTION', 'DIGESTION', feeling.digestion),
+    ].filter(Boolean).join(' · ');
   }
 
   /** Ce que le client a ressenti sur l'exercice (Facile / Bien / Dur), s'il l'a dit. */
@@ -70,6 +123,13 @@ export class ClientActivityDetailComponent implements OnChanges {
 
   get dateLocale(): string {
     return intlLocale(this.translate.currentLang, 'en-US');
+  }
+
+  /** « Répondre »: the client's text quoted with its day (and what it is about), as the calendar's day panel does. */
+  replyTo(date: Date, text: string, label = ''): void {
+    const day = date.toLocaleDateString(this.dateLocale, { weekday: 'long', day: 'numeric', month: 'long' });
+    const quote = this.translate.instant(label ? 'CALENDAR_REPLY_QUOTE_ON' : 'CALENDAR_REPLY_QUOTE', { date: day, label, text: String(text).trim() });
+    this.reply.emit(`${quote}\n\n`);
   }
 
   /** Stored meal photos are private: their links are asked for when the day opens. */
@@ -156,8 +216,9 @@ export class ClientActivityDetailComponent implements OnChanges {
     const value = String(log?.status || log?.completionMode || '').toUpperCase();
     if (value === 'SKIPPED' || log?.skipped) return this.translate.instant('NUTRITION_MEAL_SKIPPED');
     if (value === 'MODIFIED' || log?.modified) {
-      // « Modifié · ½ »: the part of the meal the client said he ate.
-      const part = portionLabel(this.nutritionMealPortion(log));
+      // « Modifié · ½ »: the part of the meal the client said he ate; « Modifié » alone when he ticked off the foods
+      // (each food not eaten is shown).
+      const part = this.notEatenIds(log).length ? '' : portionLabel(this.nutritionMealPortion(log));
       return this.translate.instant('MODIFIED') + (part ? ` · ${part}` : '');
     }
     if (value === 'OFF_PLAN' || log?.offPlan) return this.translate.instant('NUTRITION_ACTIVITY_STATUS_OFF_PLAN');
@@ -173,9 +234,26 @@ export class ClientActivityDetailComponent implements OnChanges {
     return this.nutritionMealState(log) === 'Modified' ? portionValue(log?.portion) : 1;
   }
 
-  /** What the client ate of a meal: its planned value times the part eaten. */
+  /** What the client ate of a meal: its planned value times the part eaten, or minus the foods he did not eat. */
   nutritionMealValue(log: any, meal: any, key: 'calories' | 'protein' | 'carbs' | 'fat'): number {
-    return Math.round(Number(log?.[key] || meal?.[key] || 0) * this.nutritionMealPortion(log));
+    const planned = Number(log?.[key] || meal?.[key] || 0);
+    const left = (meal?.foods || []).filter((food: any) => this.foodNotEaten(log, food));
+    if (left.length) {
+      const out = left.reduce((sum: number, food: any) => sum + Number(foodMacros(food)[key] || 0), 0);
+      return Math.max(0, Math.round(planned - out));
+    }
+    return Math.round(planned * this.nutritionMealPortion(log));
+  }
+
+  /** Foods of a « modified » meal the client did not eat (ticked off one by one, 2027-01-02). */
+  private notEatenIds(log: any): string[] {
+    if (this.nutritionMealState(log) !== 'Modified' || !Array.isArray(log?.notEatenFoodIds)) return [];
+    return log.notEatenFoodIds.map((id: any) => String(id));
+  }
+
+  foodNotEaten(log: any, food: any): boolean {
+    const id = String(food?.id ?? '');
+    return !!id && this.notEatenIds(log).includes(id);
   }
 
   /**

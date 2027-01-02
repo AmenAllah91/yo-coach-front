@@ -41,6 +41,11 @@
 <ng-template #available><router-outlet></router-outlet></ng-template>
 </ng-template>
 
+<!-- The end of the coach's session: one clear window (2026-12-27), over everything else. -->
+<app-session-expired></app-session-expired>
+<!-- No Internet or YoCoach out of reach: one banner, gone when the connection is back (2026-12-27). -->
+<app-connection-banner></app-connection-banner>
+
 <!-- Calls: incoming call window (bottom-right, with ringtone) and call window, on every page. -->
 <app-call-host *ngIf="signedIn"></app-call-host>
 

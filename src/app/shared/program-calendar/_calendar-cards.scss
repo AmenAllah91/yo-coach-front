@@ -5,11 +5,11 @@
 
 /* What the cards show: « Exercices / Repas » (default) or « Résumé », like the Liste / Calendrier switch. */
 .wcal__density { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid light-dark(#dbe3ec, #353e47);
-  border-radius: 9px; background: light-dark(#f1f5f9, #171a1e); }
+  border-radius: 9px; background: light-dark(#f1f5f9, #101829); }
 .wcal__densitybtn { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 0; border-radius: 6px;
   background: transparent; color: light-dark(#475569, #bfc5ce); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .wcal__densitybtn:hover { color: #44b4df; }
-.wcal__densitybtn.is-on { background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
+.wcal__densitybtn.is-on { background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6); box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
 .wcal__densitybtn.is-on .wcal__densityico { color: #44b4df; }
 .wcal__densitybtn:focus-visible { outline: 2px solid #44b4df; outline-offset: 1px; }
 .wcal__densityico { width: 14px; height: 14px; }
@@ -21,7 +21,7 @@
 
 /* The client calendar's cards. */
 .wr-card { position: relative; flex: 1 1 auto; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px 7px;
-  border: 1px solid light-dark(#e5e7eb, #34393f); border-radius: 6px; background: light-dark(#fff, #1d2125); color: light-dark(#334155, #d1d7e0);
+  border: 1px solid light-dark(#e5e7eb, #24344c); border-radius: 6px; background: light-dark(#fff, #121e32); color: light-dark(#334155, #d1d7e0);
   font: inherit; font-size: 11px; line-height: 1.3; text-align: start; cursor: pointer;
   transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, opacity .15s ease; animation: wcal-in .28s ease both; }
 .wr-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, .12); border-color: light-dark(#b9e1f2, #294d5b); }
@@ -46,7 +46,7 @@
 .st-rest,
 .st-filled { --st: #94a3b8; }
 .st-icon { flex: 0 0 auto; width: 14px; height: 14px; color: var(--st); }
-.wr-card.st-rest { border-style: dashed; background: light-dark(#fafbfc, #181b1f); }
+.wr-card.st-rest { border-style: dashed; background: light-dark(#fafbfc, #10192b); }
 .wr-card.st-rest .wr-card__title { color: light-dark(#64748b, #a5abb4); }
 .wr-card.st-empty,
 .wr-card.st-gap { align-items: center; justify-content: center; border-style: dashed; border-color: light-dark(#b9e1f2, #294d5b); background: transparent; }

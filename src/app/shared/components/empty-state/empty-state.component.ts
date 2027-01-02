@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule } from '@ngx-translate/core';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
+import { ShowMeHintComponent } from 'app/components/show-me/show-me-hint.component';
 
 /**
  * Empty list for a new coach (2026-11-18): instead of « Aucun … trouvé », one sentence that says what the page is
@@ -11,7 +12,7 @@ import { WriteActionDirective } from 'app/shared/subscription/write-action.direc
 @Component({
   selector: 'app-empty-state',
   standalone: true,
-  imports: [CommonModule, FeatherModule, TranslateModule, WriteActionDirective],
+  imports: [CommonModule, FeatherModule, TranslateModule, WriteActionDirective, ShowMeHintComponent],
   template: `
     <div class="empty-state-box">
       <span class="empty-state-icon" aria-hidden="true"><i-feather [name]="icon"></i-feather></span>
@@ -21,6 +22,7 @@ import { WriteActionDirective } from 'app/shared/subscription/write-action.direc
         <i-feather name="plus"></i-feather>
         {{ actionLabel | translate }}
       </button>
+      <app-show-me-hint *ngIf="guide" [guide]="guide"></app-show-me-hint>
     </div>
   `,
   styles: [`
@@ -43,7 +45,7 @@ import { WriteActionDirective } from 'app/shared/subscription/write-action.direc
       height: 3rem;
       margin-bottom: 0.25rem;
       border-radius: 50%;
-      background: light-dark(#f1f4f8, #262b31);
+      background: light-dark(#f1f4f8, #1a2842);
       color: light-dark(#4b5563, #c3c9d2);
     }
     .empty-state-icon i-feather { width: 1.375rem; height: 1.375rem; }
@@ -92,5 +94,7 @@ export class EmptyStateComponent {
   @Input({ required: true }) title = '';
   @Input() text = '';
   @Input() actionLabel = '';
+  /** « Montre-moi comment » (2026-12-29): the guide of what the page is for (show-me.guides.ts), shown under the button. */
+  @Input() guide = '';
   @Output() action = new EventEmitter<void>();
 }

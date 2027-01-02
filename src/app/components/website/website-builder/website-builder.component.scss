@@ -2,8 +2,8 @@ $brand: #44b4df;
 $brand-strong: #1592c4;
 $ink: light-dark(#12213d, #e5ebf4);
 $muted: light-dark(#5f7392, #a6acb4);
-$line: light-dark(#e1e8f0, #33393f);
-$soft: light-dark(#f5f8fb, #161a1e);
+$line: light-dark(#e1e8f0, #24344c);
+$soft: light-dark(#f5f8fb, #101829);
 
 :host { display: block; }
 
@@ -14,7 +14,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 
   min-height: calc(100vh - 56px);
   padding: 0 20px 40px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: $ink;
 }
 
@@ -105,7 +105,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   padding: 0 15px;
   border: 1px solid $line;
   border-radius: 10px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $ink;
   font-size: 14px;
   font-weight: 650;
@@ -140,7 +140,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   border-style: dashed;
   border-color: light-dark(#c9d6e3, #353e47);
   color: $brand-strong;
-  background: light-dark(#fbfdfe, #1c2024);
+  background: light-dark(#fbfdfe, #131e31);
 }
 
 .wb-alert {
@@ -168,13 +168,13 @@ $soft: light-dark(#f5f8fb, #161a1e);
   > span[aria-hidden] { flex: none; }
   strong { margin-right: 4px; }
   button.wb-button { min-height: 34px; padding: 0 12px; font-size: 13px; flex: none; border: 1px solid $line;
-    background: light-dark(#fff, #1d2125); color: $ink; }
+    background: light-dark(#fff, #121e32); color: $ink; }
   button.wb-button--primary { background: $brand; border-color: $brand; color: #fff; }
 }
 .wb-alert--info { background: light-dark(#eef8fd, #1e313a); border: 1px solid light-dark(#cdeaf7, #334c56); color: light-dark(#11709a, #69bbe8); }
 .wb-alert--success { background: light-dark(#ecfbf3, #1b3428); border: 1px solid light-dark(#bfead3, #2a513e); color: light-dark(#127a4c, #6cc694); }
 .wb-alert--warn { background: light-dark(#fff7e8, #382b12); border: 1px solid light-dark(#f4dfb3, #57451d); color: light-dark(#8a5a00, #daa65f); }
-.wb-spinner--light { border-color: rgba(255, 255, 255, .45); border-top-color: light-dark(#fff, #2f3339); }
+.wb-spinner--light { border-color: rgba(255, 255, 255, .45); border-top-color: light-dark(#fff, #1f2e45); }
 
 .wb-spinner {
   width: 16px;
@@ -208,13 +208,13 @@ $soft: light-dark(#f5f8fb, #161a1e);
   padding: 14px;
   border: 1px solid $line;
   border-radius: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .wb-progress { padding: 4px 6px 14px; margin-bottom: 6px; border-bottom: 1px solid $line; }
 .wb-progress__head { display: flex; justify-content: space-between; color: $muted; font-size: 12.5px; font-weight: 600; margin-bottom: 8px; }
 .wb-progress__head strong { color: $ink; }
-.wb-progress__bar { height: 6px; border-radius: 999px; background: light-dark(#edf2f7, #14171a); overflow: hidden; }
+.wb-progress__bar { height: 6px; border-radius: 999px; background: light-dark(#edf2f7, #0e1524); overflow: hidden; }
 .wb-progress__bar span { display: block; height: 100%; border-radius: inherit; background: $brand; transition: width .25s ease; }
 
 .wb-nav__group + .wb-nav__group { margin-top: 8px; }
@@ -259,7 +259,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: light-dark(#eef2f6, #14171b);
+  background: light-dark(#eef2f6, #0e1625);
   color: $muted;
   font-size: 11.5px;
   font-weight: 700;
@@ -276,7 +276,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   padding: 24px 26px 28px;
   border: 1px solid $line;
   border-radius: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .wb-panel__head {
@@ -284,6 +284,16 @@ $soft: light-dark(#f5f8fb, #161a1e);
 
   h2 { margin: 0; font-size: 19px; font-weight: 750; }
   p { max-width: 680px; margin: 5px 0 0; color: $muted; font-size: 14px; line-height: 1.5; }
+}
+
+/* Fenko (2026-12-29): « Changer avec Fenko » beside the title of a part of the site. */
+.wb-panel__head--fenko {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 16px;
+
+  > div { flex: 1 1 260px; min-width: 0; }
 }
 
 .wb-subhead {
@@ -308,7 +318,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   padding: 0 13px;
   border: 1px solid $line;
   border-radius: 10px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $ink;
   font: inherit;
   font-size: 14px;
@@ -379,9 +389,9 @@ $soft: light-dark(#f5f8fb, #161a1e);
   padding: 14px 16px;
   border: 1px solid $line;
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 
-  &.is-ok { border-color: light-dark(#bfead3, #2a513e); background: light-dark(#fbfefc, #1d2025); }
+  &.is-ok { border-color: light-dark(#bfead3, #2a513e); background: light-dark(#fbfefc, #141e32); }
 }
 
 .wb-dns__head {
@@ -472,7 +482,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
   transition: transform .15s ease;
 
@@ -519,12 +529,12 @@ $soft: light-dark(#f5f8fb, #161a1e);
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  background: light-dark(#eef2f6, #14171b) center / cover no-repeat;
+  background: light-dark(#eef2f6, #0e1625) center / cover no-repeat;
   color: light-dark(#a6b4c4, #848b93);
   display: grid;
   place-items: center;
   flex: none;
-  border: 3px solid light-dark(#fff, #2f3339);
+  border: 3px solid light-dark(#fff, #1f2e45);
   box-shadow: 0 0 0 1px $line;
 
   i-feather { width: 40px; height: 40px; }
@@ -568,7 +578,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   padding: 14px 16px 2px;
   border: 1px solid $line;
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .wb-item__head {
@@ -651,7 +661,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   overflow: hidden;
 
   &.has-image { border-style: solid; border-color: $line; }
-  &:hover .wb-image-drop__label { background: light-dark(#fff, #1d2125); }
+  &:hover .wb-image-drop__label { background: light-dark(#fff, #121e32); }
 }
 
 .wb-image-drop__label {
@@ -751,7 +761,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   input:disabled { cursor: not-allowed; }
   span { display: flex; flex-direction: column; gap: 2px; }
   small { color: $muted; font-size: 12px; font-weight: 500; }
-  &:has(input:checked) { border-color: light-dark(#a9dcf0, #1d4e5f); background: light-dark(#f3fafd, #161b1d); }
+  &:has(input:checked) { border-color: light-dark(#a9dcf0, #1d4e5f); background: light-dark(#f3fafd, #101829); }
 }
 
 .wb-checks + .wb-hint { margin-bottom: 16px; }
@@ -762,7 +772,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   padding: 13px 16px;
   border: 1px solid $line;
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -788,9 +798,9 @@ $soft: light-dark(#f5f8fb, #161a1e);
   padding-block: 10px 10px; padding-inline: 14px 12px;
   border: 1px solid $line;
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 
-  &.is-hidden { background: light-dark(#fbfcfd, #1c2024); .wb-order__copy strong { color: light-dark(#8193a8, #9298a0); text-decoration: line-through; } }
+  &.is-hidden { background: light-dark(#fbfcfd, #131e31); .wb-order__copy strong { color: light-dark(#8193a8, #9298a0); text-decoration: line-through; } }
   &.is-empty .wb-order__copy strong { color: light-dark(#8193a8, #9298a0); }
 }
 
@@ -911,12 +921,12 @@ $soft: light-dark(#f5f8fb, #161a1e);
 
 /* A miniature of the hero and three cards, drawn from the preset's own layout and colors. */
 .wb-preset__preview {
-  --p-primary: light-dark(#0f172a, #e8ecf6); --p-secondary: light-dark(#eef2f7, #14171b); --p-accent: #2563eb; --p-bg: light-dark(#fff, #1d2125); --p-text: light-dark(#0f172a, #e8ecf6); --p-on-primary: #fff;
+  --p-primary: light-dark(#0f172a, #e8ecf6); --p-secondary: light-dark(#eef2f7, #0e1625); --p-accent: #2563eb; --p-bg: light-dark(#fff, #121e32); --p-text: light-dark(#0f172a, #e8ecf6); --p-on-primary: #fff;
   --m-radius: 6px;
   --m-btn: 4px;
   --m-hero-bg: var(--p-secondary);
   --m-hero-fg: var(--p-text);
-  --m-card: light-dark(#fff, #1d2125);
+  --m-card: light-dark(#fff, #121e32);
 
   position: relative;
   height: 160px;
@@ -1021,7 +1031,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   padding: 12px 12px 11px;
   border: 1px solid $line;
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1070,7 +1080,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   display: flex;
   padding: 3px;
   border-radius: 10px;
-  background: light-dark(#eaf0f5, #272b2f);
+  background: light-dark(#eaf0f5, #1a2841);
 
   button {
     flex: 1;
@@ -1090,7 +1100,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
     white-space: nowrap;
 
     i-feather { width: 15px; height: 15px; }
-    &.is-active { background: light-dark(#fff, #1d2125); color: $ink; box-shadow: 0 1px 3px rgba(18, 33, 61, .12); }
+    &.is-active { background: light-dark(#fff, #121e32); color: $ink; box-shadow: 0 1px 3px rgba(18, 33, 61, .12); }
     &:focus-visible { outline: 2px solid $brand; outline-offset: 1px; }
   }
 }
@@ -1136,7 +1146,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 .wb-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .wb-faq-suggest .wb-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; cursor: pointer;
-  border: 1px dashed light-dark(#b9c6d5, #44505c); background: light-dark(#fff, #1d2125); color: $ink; font-size: 13px; text-align: start;
+  border: 1px dashed light-dark(#b9c6d5, #44505c); background: light-dark(#fff, #121e32); color: $ink; font-size: 13px; text-align: start;
   i-feather { width: 14px; height: 14px; color: $brand-strong; flex: none; }
   &:hover { border-color: $brand; border-style: solid; }
 }
@@ -1152,7 +1162,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 .wb-photo-colors .wb-hint { margin-top: 10px; }
 .wb-photo-colors__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
 .wb-palette {
-  display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid $line; border-radius: 12px; background: light-dark(#fff, #1d2125); cursor: pointer; text-align: start;
+  display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid $line; border-radius: 12px; background: light-dark(#fff, #121e32); cursor: pointer; text-align: start;
   strong { font-size: 13px; color: light-dark(#34465f, #ccd2db); }
   &:hover { border-color: light-dark(#c9d6e3, #353e47); }
   &.is-selected { border-color: $brand; box-shadow: 0 0 0 3px rgba(68, 180, 223, .16); strong { color: $brand-strong; } }
@@ -1173,7 +1183,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 /* ---------- Assistant « Mon site en 5 minutes » (2026-12-20) ---------- */
 .wb-button--wizard { border-color: $brand; color: light-dark(#11709a, #69bbe8); font-weight: 650; }
 .wb-photo--logo { margin-top: 14px; }
-.wb-photo__image--logo { border-radius: 12px; background-size: contain; background-color: light-dark(#fff, #11161b); }
+.wb-photo__image--logo { border-radius: 12px; background-size: contain; background-color: light-dark(#fff, #0d1423); }
 
 /* Main buttons: « Nuit lumineuse » (2026-12-25), the night of the side menu with the logo's blue light, the same on
    every page. The colors are in one place: --yc-btn-night* in src/styles.scss. */
@@ -1203,7 +1213,7 @@ button.wb-button--primary:disabled {
   cursor: not-allowed !important;
 }
 
-/* ---------- Top bar (2026-12-26): YoMate, « Voir », « ⋯ », « Enregistrer » ---------- */
+/* ---------- Top bar (2026-12-26): Fenko, « Voir », « ⋯ », « Enregistrer » ---------- */
 .wb-button--yomate {
   border-color: $brand;
   color: light-dark(#11709a, #69bbe8);
@@ -1211,6 +1221,8 @@ button.wb-button--primary:disabled {
   font-weight: 700;
   &:hover:not(:disabled) { background: light-dark(#dff2fc, #24404c); border-color: $brand-strong; }
 }
+/* Fenko's fennec (2026-12-26) instead of a spark: the same face as in the chat. */
+.wb-yomate-face { width: 24px; height: 24px; margin: -4px 0; object-fit: contain; flex: none; }
 .wb-button--icon { width: 40px; padding: 0; }
 .wb-more { position: relative; }
 .wb-more__menu {
@@ -1222,7 +1234,7 @@ button.wb-button--primary:disabled {
   padding: 6px;
   border: 1px solid $line;
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 12px 30px rgba(2, 12, 32, .14);
 
   button {

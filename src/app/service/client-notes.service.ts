@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, of, shareReplay, tap } from 'rxjs';
+import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 
 export interface ClientNote {
@@ -9,19 +9,25 @@ export interface ClientNote {
   text: string;
   createdAt: string;
   updatedAt?: string;
+  /** Who wrote it (team of coaches, 2026-12-28): empty = the head coach; otherwise the assistant's account id. */
+  authorId?: string | null;
+  /** Kept at the top of the client's profile (fiche client lot B, 2026-12-29); 3 at most per client. */
+  pinned?: boolean;
+  pinnedAt?: string | null;
 }
 
+/** Pinned notes of one client: 3 at most (the server answers 400 MAX_PINNED beyond). */
+export const MAX_PINNED_NOTES = 3;
+
 /**
- * Private notes and labels of the coach on his clients (2026-11-18). Never shown to the client. The labels of all
- * clients are read once (the list filters on them) and kept up to date here after each change.
+ * Private notes of the coach on his clients (2026-11-18). Never shown to the client. The labels (étiquettes) were
+ * taken out of YoCoach on 2026-12-29 (fiche client check: nobody could add one any more).
  */
 @Injectable({ providedIn: 'root' })
 export class ClientNotesService {
   private readonly baseUrl = `${environment.baseApiUrl}/api/coach`;
   /** Each card shows its own state: no full-page loader. */
   private readonly quiet = new HttpHeaders({ 'X-Skip-Loader': 'true' });
-  private tagsByClient$?: Observable<Record<string, string[]>>;
-  private tagsByClient: Record<string, string[]> = {};
 
   constructor(private http: HttpClient) {}
 
@@ -37,37 +43,12 @@ export class ClientNotesService {
     return this.http.put<ClientNote>(`${this.baseUrl}/client-notes/${encodeURIComponent(noteId)}`, { text }, { headers: this.quiet });
   }
 
+  /** Fiche client lot B (2026-12-29): pins the note at the top of the profile, or unpins it. */
+  pinNote(noteId: string, pinned: boolean): Observable<ClientNote> {
+    return this.http.put<ClientNote>(`${this.baseUrl}/client-notes/${encodeURIComponent(noteId)}/pin`, { pinned }, { headers: this.quiet });
+  }
+
   deleteNote(noteId: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/client-notes/${encodeURIComponent(noteId)}`, { headers: this.quiet });
-  }
-
-  /** {clientId: labels} of every client of the coach, read once per session (pass true to read it again). */
-  allTags(reload = false): Observable<Record<string, string[]>> {
-    if (reload || !this.tagsByClient$) {
-      this.tagsByClient$ = this.http
-        .get<Record<string, string[]>>(`${this.baseUrl}/client-tags`, { headers: this.quiet })
-        .pipe(tap((tags) => (this.tagsByClient = { ...(tags || {}) })), shareReplay(1));
-    }
-    return this.tagsByClient$;
-  }
-
-  /** Every label the coach already uses, sorted (suggestions when adding one). */
-  knownTags(): string[] {
-    const all = new Map<string, string>();
-    Object.values(this.tagsByClient).forEach((tags) => tags.forEach((tag) => all.set(tag.toLowerCase(), tag)));
-    return [...all.values()].sort((a, b) => a.localeCompare(b));
-  }
-
-  tagsOf(clientId: string): string[] {
-    return this.tagsByClient[clientId] || [];
-  }
-
-  setTags(clientId: string, tags: string[]): Observable<string[]> {
-    return this.http
-      .put<string[]>(`${this.baseUrl}/clients/${encodeURIComponent(clientId)}/tags`, { tags }, { headers: this.quiet })
-      .pipe(tap((saved) => {
-        this.tagsByClient = { ...this.tagsByClient, [clientId]: saved };
-        this.tagsByClient$ = of(this.tagsByClient);
-      }));
   }
 }

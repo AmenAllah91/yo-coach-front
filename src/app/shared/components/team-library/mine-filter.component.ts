@@ -18,7 +18,7 @@ import { TeamLibraryService } from 'app/service/team-library.service';
   styles: [`
     :host { display: contents; }
     .mine-filter { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 10px;
-      border: 1px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); color: light-dark(#475569, #bfc5ce);
+      border: 1px solid light-dark(#e2e8f0, #24344c); background: light-dark(#fff, #121e32); color: light-dark(#475569, #bfc5ce);
       font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; flex-shrink: 0; }
     .mine-filter ::ng-deep svg { width: 16px; height: 16px; }
     .mine-filter.active { border-color: light-dark(#bae6fd, #254d60); background: light-dark(#eaf8ff, #1a323c); color: light-dark(#0369a1, #29b1f6); }

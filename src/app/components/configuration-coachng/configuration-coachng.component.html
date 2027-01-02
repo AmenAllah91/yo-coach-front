@@ -115,7 +115,7 @@
     <div class="account-danger">
       <div>
         <h3>{{ 'DELETE_ACCOUNT' | translate }}</h3>
-        <p>{{ 'DELETE_ACCOUNT_MODAL_DESCRIPTION' | translate }} {{ 'DELETE_ACCOUNT_MODAL_WARNING' | translate }}</p>
+        <p>{{ 'DELETE_ACCOUNT_MODAL_DESCRIPTION' | translate }} {{ 'DELETE_ACCOUNT_BILLING_NOTE' | translate }} {{ 'DELETE_ACCOUNT_MODAL_WARNING' | translate }}</p>
       </div>
       <button class="btn account-danger__button" type="button" [disabled]="isDeletingAccount" (click)="requestDeleteAccount()">
         {{ (isDeletingAccount ? 'DELETING' : 'DELETE_ACCOUNT') | translate }}
@@ -131,7 +131,7 @@
       <div class="public-profile-editor">
         <div class="profile-hero-editor">
           <div class="public-avatar"><img *ngIf="publicPhotoDisplayUrl" [src]="publicPhotoDisplayUrl" (error)="onPublicPhotoLoadError()" alt=""/><span *ngIf="!publicPhotoDisplayUrl">{{ (profile.firstName || 'C').charAt(0) }}{{ (profile.lastName || '').charAt(0) }}</span></div>
-          <div class="profile-photo-fields"><h3>{{ 'PUBLIC_PHOTO' | translate }}</h3><div class="photo-actions"><label class="btn btn--accent upload-button">{{ uploadingPublicPhoto ? ('UPLOADING' | translate) : ((config.publicProfile.photoUrl ? 'REPLACE_PHOTO' : 'ADD_PHOTO') | translate) }}<input type="file" accept="image/png,image/jpeg,image/webp" hidden [disabled]="uploadingPublicPhoto" (change)="onPublicPhotoSelected($event)"/></label><button *ngIf="config.publicProfile.photoUrl" class="btn btn--outline" type="button" [disabled]="uploadingPublicPhoto" (click)="removePublicPhoto()">{{ 'REMOVE' | translate }}</button><small>JPG / PNG / WEBP · max 5 MB · min 400 × 400 px</small></div><label class="visibility-check"><input type="checkbox" [(ngModel)]="config.publicProfile.photoVisible"/> {{ 'VISIBLE_TO_CLIENTS' | translate }}</label></div>
+          <div class="profile-photo-fields"><h3>{{ 'PUBLIC_PHOTO' | translate }}</h3><div class="photo-actions"><label data-guide="profile.photo" class="btn btn--accent upload-button">{{ uploadingPublicPhoto ? ('UPLOADING' | translate) : ((config.publicProfile.photoUrl ? 'REPLACE_PHOTO' : 'ADD_PHOTO') | translate) }}<input type="file" accept="image/png,image/jpeg,image/webp" hidden [disabled]="uploadingPublicPhoto" (change)="onPublicPhotoSelected($event)"/></label><button *ngIf="config.publicProfile.photoUrl" class="btn btn--outline" type="button" [disabled]="uploadingPublicPhoto" (click)="removePublicPhoto()">{{ 'REMOVE' | translate }}</button><small>JPG / PNG / WEBP · max 5 MB · min 400 × 400 px</small></div><label class="visibility-check"><input type="checkbox" [(ngModel)]="config.publicProfile.photoVisible"/> {{ 'VISIBLE_TO_CLIENTS' | translate }}</label></div>
         </div>
 
         <div class="profile-edit-card">
@@ -140,7 +140,7 @@
           <input [(ngModel)]="config.publicProfile.professionalTitle" maxlength="100" />
           <div class="field-error" *ngIf="publicProfileValidationErrors.professionalTitle">{{ publicProfileValidationErrors.professionalTitle }}</div>
           <label>{{ 'SHORT_BIO' | translate }}</label>
-          <textarea rows="4" maxlength="500" [(ngModel)]="config.publicProfile.bio"></textarea>
+          <textarea data-guide="profile.bio" rows="4" maxlength="500" [(ngModel)]="config.publicProfile.bio"></textarea>
           <small>{{ (config.publicProfile.bio || '').length }} / 500</small>
           <div class="field-error" *ngIf="publicProfileValidationErrors.bio">{{ publicProfileValidationErrors.bio }}</div>
         </div>
@@ -261,7 +261,7 @@
           <h3>{{ 'WELCOME_MESSAGE' | translate }}</h3>
           <p class="muted-text">{{ 'WELCOME_MESSAGE_HINT' | translate }}</p>
         </div>
-        <button class="toggle" type="button" role="switch" [attr.aria-checked]="config.welcomeMessage.enabled"
+        <button data-guide="auto.welcome" class="toggle" type="button" role="switch" [attr.aria-checked]="config.welcomeMessage.enabled"
                 [attr.aria-label]="'WELCOME_MESSAGE' | translate"
                 [class.toggle--on]="config.welcomeMessage.enabled" (click)="toggleWelcome()">
           <span class="toggle__thumb" [class.toggle__thumb--on]="config.welcomeMessage.enabled"></span>
@@ -272,7 +272,7 @@
       <div class="auto-msg__body" *ngIf="config.welcomeMessage.enabled">
         <div class="auto-msg__edit">
         <label class="welcome-card__label" for="welcomeText">{{ 'WELCOME_MESSAGE_TEXT' | translate }}</label>
-        <textarea id="welcomeText" #welcomeField rows="4" class="welcome-card__text" [(ngModel)]="config.welcomeMessage.text"
+        <textarea data-guide="auto.welcome-text" id="welcomeText" #welcomeField rows="4" class="welcome-card__text" [(ngModel)]="config.welcomeMessage.text"
                   [attr.maxlength]="welcomeMaxLength" [placeholder]="'WELCOME_MESSAGE_PLACEHOLDER' | translate"></textarea>
         <div class="welcome-card__tools">
           <button type="button" class="btn btn--outline btn--sm" (click)="insertFirstName(welcomeField)">+ {{ 'WELCOME_INSERT_FIRST_NAME' | translate }}</button>
@@ -301,7 +301,7 @@
       <div class="auto-msg__edit">
       <div class="working-hours__switch">
         <span>{{ 'WORKING_HOURS_SHOW_TO_CLIENTS' | translate }}</span>
-        <button class="toggle" type="button" role="switch" [attr.aria-checked]="workingHours.enabled"
+        <button data-guide="hours.show" class="toggle" type="button" role="switch" [attr.aria-checked]="workingHours.enabled"
                 [attr.aria-label]="'WORKING_HOURS_SHOW_TO_CLIENTS' | translate"
                 [class.toggle--on]="workingHours.enabled" (click)="workingHours.enabled = !workingHours.enabled">
           <span class="toggle__thumb" [class.toggle__thumb--on]="workingHours.enabled"></span>
@@ -322,7 +322,7 @@
         </button>
       </div>
 
-      <div class="working-hours__days" [class.working-hours__days--off]="!workingHoursInUse">
+      <div data-guide="hours.days" class="working-hours__days" [class.working-hours__days--off]="!workingHoursInUse">
         <div class="working-hours__row" *ngFor="let d of workingHours.days">
           <label class="working-hours__day">
             <input type="checkbox" [(ngModel)]="d.open" />
@@ -369,7 +369,7 @@
     </div>
 
     <!-- 2026-12-09: the automatic reminders YoCoach sends to the clients (server: ClientReminderSwitches). -->
-    <div class="settings-card welcome-card reminders-card">
+    <div data-guide="auto.reminders" class="settings-card welcome-card reminders-card">
       <div class="welcome-card__head">
         <div>
           <h3>{{ 'CLIENT_REMINDERS_TITLE' | translate }}</h3>
@@ -1087,7 +1087,7 @@
   </div>
   <div class="settings-save-bar__actions">
     <button class="btn btn--outline" type="button" [disabled]="saving" (click)="cancelAll()">{{ 'CANCEL' | translate }}</button>
-    <button class="btn btn--save-dark" [class.yc-night-coach]="!isClient" type="button" [disabled]="saving || uploadingPublicPhoto || saveBlockers.length > 0" (click)="saveAll()">
+    <button data-guide="profile.save" class="btn btn--save-dark" [class.yc-night-coach]="!isClient" type="button" [disabled]="saving || uploadingPublicPhoto || saveBlockers.length > 0" (click)="saveAll()">
       {{ (saving ? 'SAVING' : 'SAVE') | translate }}
     </button>
   </div>
@@ -1121,68 +1121,28 @@
   </section>
 </div>
 
-<div class="delete-account-modal-backdrop" *ngIf="showRemovePhotoModal" (click)="closeRemovePhotoModal()">
-  <section class="delete-account-modal remove-photo-modal" role="dialog" aria-modal="true" aria-labelledby="removePhotoModalTitle" aria-describedby="removePhotoModalDescription" (click)="$event.stopPropagation()">
-    <button class="delete-account-modal__close" type="button" [attr.aria-label]="'CLOSE' | translate" (click)="closeRemovePhotoModal()">×</button>
-    <div class="delete-account-modal__icon" aria-hidden="true">!</div>
-    <h2 id="removePhotoModalTitle">{{ 'REMOVE_PUBLIC_PHOTO_TITLE' | translate }}</h2>
-    <p id="removePhotoModalDescription">{{ 'REMOVE_PUBLIC_PHOTO_MESSAGE' | translate }}</p>
-    <div class="delete-account-modal__warning"><span aria-hidden="true">!</span>{{ 'REMOVE_PUBLIC_PHOTO_WARNING' | translate }}</div>
-    <div class="delete-account-modal__actions">
-      <button class="btn btn--outline" type="button" (click)="closeRemovePhotoModal()">{{ 'CANCEL' | translate }}</button>
-      <button class="delete-account-modal__confirm" type="button" (click)="confirmRemovePublicPhoto()">{{ 'REMOVE' | translate }}</button>
-    </div>
-  </section>
-</div>
+<!-- The site's one delete window (app-delete-dialog, 2026-12-28): the public photo, then the account. -->
+<app-delete-dialog
+  *ngIf="showRemovePhotoModal"
+  icon="image"
+  [title]="'REMOVE_PUBLIC_PHOTO_TITLE' | translate"
+  [text]="'REMOVE_PUBLIC_PHOTO_MESSAGE' | translate"
+  [warning]="'REMOVE_PUBLIC_PHOTO_WARNING' | translate"
+  [confirmLabel]="'REMOVE' | translate"
+  (confirmed)="confirmRemovePublicPhoto()"
+  (cancelled)="closeRemovePhotoModal()"
+></app-delete-dialog>
 
-<div
-  class="delete-account-modal-backdrop"
+<app-delete-dialog
   *ngIf="showDeleteAccountModal"
-  (click)="closeDeleteAccountModal()"
->
-  <section
-    class="delete-account-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="deleteAccountModalTitle"
-    aria-describedby="deleteAccountModalDescription"
-    (click)="$event.stopPropagation()"
-  >
-    <button
-      class="delete-account-modal__close"
-      type="button"
-      [disabled]="isDeletingAccount"
-      [attr.aria-label]="'CLOSE' | translate"
-      (click)="closeDeleteAccountModal()"
-    >×</button>
-
-    <div class="delete-account-modal__icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 6h18"/>
-        <path d="M8 6V4h8v2"/>
-        <path d="M19 6l-1 14H6L5 6"/>
-        <path d="M10 11v5M14 11v5"/>
-      </svg>
-    </div>
-
-    <h2 id="deleteAccountModalTitle">{{ 'DELETE_ACCOUNT_MODAL_TITLE' | translate }}</h2>
-    <p id="deleteAccountModalDescription">{{ 'DELETE_ACCOUNT_MODAL_DESCRIPTION' | translate }}</p>
-
-    <div class="delete-account-modal__warning">
-      <span aria-hidden="true">!</span>
-      {{ 'DELETE_ACCOUNT_MODAL_WARNING' | translate }}
-    </div>
-
-    <div class="delete-account-modal__actions">
-      <button class="btn btn--outline" type="button" [disabled]="isDeletingAccount" (click)="closeDeleteAccountModal()">
-        {{ 'CANCEL' | translate }}
-      </button>
-      <button class="delete-account-modal__confirm" type="button" [disabled]="isDeletingAccount" (click)="confirmDeleteAccount()">
-        {{ (isDeletingAccount ? 'DELETING' : 'DELETE_ACCOUNT') | translate }}
-      </button>
-    </div>
-  </section>
-</div>
+  [title]="'DELETE_ACCOUNT_MODAL_TITLE' | translate"
+  [text]="('DELETE_ACCOUNT_MODAL_DESCRIPTION' | translate) + ' ' + ('DELETE_ACCOUNT_BILLING_NOTE' | translate)"
+  [warning]="'DELETE_ACCOUNT_MODAL_WARNING' | translate"
+  [confirmLabel]="'DELETE_ACCOUNT' | translate"
+  [busy]="isDeletingAccount"
+  (confirmed)="confirmDeleteAccount()"
+  (cancelled)="closeDeleteAccountModal()"
+></app-delete-dialog>
 
 
 <div

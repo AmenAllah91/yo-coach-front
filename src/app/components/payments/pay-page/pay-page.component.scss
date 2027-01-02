@@ -1,8 +1,9 @@
-$brand: #44b4df;
+// 2026-12-28: the coach's own color when they have one (Branding), else YoCoach's blue.
+$brand: var(--pp-accent, #44b4df);
 $ink: light-dark(#12213d, #e5ebf4);
 $muted: light-dark(#5f7392, #a6acb4);
-$line: light-dark(#e1e8f0, #33393f);
-$surface: light-dark(#ffffff, #1d2125);
+$line: light-dark(#e1e8f0, #24344c);
+$surface: light-dark(#ffffff, #121e32);
 
 :host { display: block; }
 
@@ -10,7 +11,7 @@ $surface: light-dark(#ffffff, #1d2125);
   min-height: 100vh;
   display: flex; align-items: center; justify-content: center;
   padding: 24px 16px;
-  background: light-dark(#f3f6fa, #14171b);
+  background: light-dark(#f3f6fa, #0e1625);
   color: $ink;
 }
 .pp-card {
@@ -48,7 +49,7 @@ a.pp-button { text-decoration: none; }
 .pp-button--paypal { background: #ffc439; color: #111; }
 .pp-button--paypal:hover:not(:disabled) { background: #f2ba36; }
 
-.pp-note { margin-top: 16px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; background: light-dark(#f3f6fa, #23282d); }
+.pp-note { margin-top: 16px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; background: light-dark(#f3f6fa, #18253d); }
 .pp-note--warn { background: light-dark(#fff8e6, #3a3016); color: light-dark(#7a5000, #f1c46b); }
 .pp-note--error { background: light-dark(#fff1f1, #3c2829); color: light-dark(#b42335, #ff8989); }
 .pp-text-button { background: none; border: 0; padding: 0; margin-inline-start: 6px; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
@@ -60,9 +61,52 @@ a.pp-button { text-decoration: none; }
 
 .pp-terms { margin: 8px 0 0; font-size: 12px; color: $muted; text-align: center; a { color: inherit; text-decoration: underline; } }
 
+// 2026-12-28: promotion, automatic renewal, what comes next.
+.pp-old-price { font-size: 20px; font-weight: 600; color: $muted; margin-inline-end: 8px; }
+.pp-promo-badge {
+  display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 3px 10px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; background: light-dark(#e9f8ef, #173325); color: light-dark(#13774a, #7fdcaa);
+  i-feather { width: 13px; height: 13px; }
+}
+.pp-auto {
+  display: flex; gap: 8px; align-items: flex-start; text-align: start;
+  i-feather { width: 16px; height: 16px; flex: none; margin-top: 1px; color: $brand; }
+}
+.pp-promo { margin-top: 14px; }
+.pp-promo-remove { background: none; border: 0; padding: 0 0 0 4px; font: inherit; font-size: 15px; line-height: 1; color: inherit; cursor: pointer; }
+.pp-promo-open { margin: 0; font-weight: 600; color: $brand; }
+.pp-promo-row { display: flex; gap: 8px; }
+.pp-promo-row input {
+  flex: 1; min-width: 0; padding: 10px 12px; font: inherit; font-size: 15px; text-transform: uppercase;
+  border: 1px solid $line; border-radius: 10px; background: $surface; color: $ink; outline: none;
+  &:focus { border-color: $brand; }
+}
+.pp-promo-apply {
+  padding: 0 16px; border-radius: 10px; border: 1px solid $line; background: $surface; color: $ink;
+  font: inherit; font-weight: 700; cursor: pointer;
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+.pp-promo-error { display: block; margin-top: 6px; color: light-dark(#b42335, #ff8989); font-size: 12.5px; }
+.pp-renew {
+  display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; padding: 12px; border: 1px solid $line;
+  border-radius: 12px; cursor: pointer; text-align: start;
+  input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: $brand; }
+  span { display: flex; flex-direction: column; gap: 4px; }
+  strong { font-size: 14px; }
+  small { font-size: 12.5px; color: $muted; line-height: 1.45; }
+}
+.pp-steps { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: start; }
+.pp-step { display: flex; gap: 12px; align-items: flex-start; }
+.pp-step-num {
+  width: 26px; height: 26px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; border: 1px solid $line; color: $muted;
+}
+.pp-step--now .pp-step-num { background: $brand; border-color: transparent; color: #fff; }
+.pp-step-body { display: flex; flex-direction: column; gap: 2px; strong { font-size: 14px; } small { font-size: 12.5px; color: $muted; line-height: 1.4; } }
+
 .pp-spinner {
   width: 30px; height: 30px; border-radius: 50%; display: inline-block;
-  border: 3px solid light-dark(#dbe6ef, #33393f); border-top-color: $brand;
+  border: 3px solid light-dark(#dbe6ef, #24344c); border-top-color: $brand;
   animation: pp-spin .8s linear infinite;
 }
 @keyframes pp-spin { to { transform: rotate(360deg); } }

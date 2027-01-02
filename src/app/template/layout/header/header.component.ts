@@ -25,7 +25,7 @@ import {NotificationService} from "../../../service/notification.service";
 import {CoachSettingsService} from "../../../service/coach-settings.service";
 import {ChatService} from "../../../service/chat.service";
 import {getTimeAgo} from "../../../models/notification";
-import {Subject, timer} from "rxjs";
+import {Observable, Subject, timer} from "rxjs";
 import {takeUntil} from "rxjs/operators";
 import {ThemeMode, ThemeModeService} from "../../../core/service/theme-mode.service";
 import {CoachSubscriptionStateService} from "../../../service/coach-subscription-state.service";
@@ -35,8 +35,13 @@ import { TeamSpaceService } from '../../../service/team-space.service';
 import { arabicNotificationMessage, arabicNotificationTitle } from '@shared/i18n/notification-ar';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { SupportService } from 'app/service/support.service';
+import { SupportChatService, isSupportLink } from 'app/service/support-chat.service';
 import { AppFeedbackService } from 'app/service/app-feedback.service';
 import { clientLinkTarget, programNotificationTarget } from './program-notification-target';
+import { notificationTargetSpace, shownInSpace, unreadBySpace, withoutTeamOwner } from 'app/service/team-notifications';
+import { YoMateService } from 'app/service/yomate.service';
+import { ShowMeService } from 'app/components/show-me/show-me.service';
+import { YoMateMarkComponent } from 'app/components/yomate/yomate-mark.component';
 
 @Component({
   selector: 'app-header',
@@ -53,7 +58,8 @@ import { clientLinkTarget, programNotificationTarget } from './program-notificat
     NgClass,
     RouterLink,
     TranslateModule,
-    CommonModule
+    CommonModule,
+    YoMateMarkComponent
   ],
   providers: []
 })
@@ -142,9 +148,30 @@ this.translate.use(lang);}
 
   /** « ? » (2026-12-20): the same two windows as the account menu at the bottom of the side menu. */
   private readonly support = inject(SupportService);
+  /** « Support YoCoach » (2027-01-02): the team's answers not read yet (a count on the « ? »). */
+  readonly supportChat = inject(SupportChatService);
   private readonly appFeedback = inject(AppFeedbackService);
+  /** 2026-12-27: Fenko opens from its round in the top bar (it used to float bottom right, over the pages). */
+  readonly fenko = inject(YoMateService);
+
+  /** Audit 2026-12-28: the Fenko round follows the chat's rule (main layout): no team space, the switch on. */
+  get fenkoSwitchedOn(): boolean {
+    return !this.teamSpace.isTeamSpace() && this.featureSwitches.isOn('ai.yomate');
+  }
+
+  toggleFenko(): void {
+    this.fenko.open.set(!this.fenko.open());
+  }
+
+  /** « Montre-moi » (2026-12-28): the free guides of the site, top right. */
+  private readonly showMe = inject(ShowMeService);
+
+  openGuides(): void {
+    void this.showMe.openPanel();
+  }
 
   openSupport(): void {
+    this.chatPanelRef?.instance.close();
     this.support.open();
   }
 
@@ -324,6 +351,8 @@ this.translate.use(lang);}
     if (this.chatPanelOpen) {
       return;
     }
+    // The support window sits at the same place (bottom right): one at a time.
+    this.support.close();
     this.openChatPanel();
   }
 
@@ -336,7 +365,7 @@ this.translate.use(lang);}
         .map(n => new Notification(n));
       this.notifications = converted.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
       this.notificationsMessages = converted.filter(
-        notif => notif.notificationType === 'PUSH_NOTIF_MESSAGE'
+        notif => notif.notificationType === 'PUSH_NOTIF_MESSAGE' && this.inThisSpace(notif)
       );
       const notifsMessagesNbr=this.notificationsMessages.filter((notif)=>  notif!=null && notif.seen==false).length;
       this.unreadConversations = notifsMessagesNbr;
@@ -357,7 +386,7 @@ this.translate.use(lang);}
 
   private syncMessageNotifications(): void {
     this.notificationsMessages = this.notifications
-      .filter(item => item.notificationType === 'PUSH_NOTIF_MESSAGE');
+      .filter(item => item.notificationType === 'PUSH_NOTIF_MESSAGE' && this.inThisSpace(item));
     this.unreadConversations = this.notificationsMessages
       .filter(item => !item.seen).length;
   }
@@ -410,7 +439,34 @@ this.translate.use(lang);}
   }
 
   get unreadNotifications(): Notification[] {
-    return this.notifications.filter(item => !item.seen);
+    return this.spaceNotifications.filter(item => !item.seen);
+  }
+
+  /**
+   * Équipe 2026-12-29 (audit 10): the notifications of the space open in this tab (team-notifications.ts). Before, the
+   * bell mixed those of every team.
+   */
+  get spaceNotifications(): Notification[] {
+    return this.notifications.filter(item => this.inThisSpace(item));
+  }
+
+  private inThisSpace(item: Notification): boolean {
+    return shownInSpace(item.redirectUrl, this.teamSpace.ownerId(), this.teamSpace.me());
+  }
+
+  /** The unread notifications of another space, for its line in the space selector (0 for the open one). */
+  spaceUnread(ownerId: string | null): number {
+    const key = ownerId ?? '';
+    if (key === (this.teamSpace.ownerId() ?? '')) return 0;
+    return unreadBySpace(this.notifications, this.teamSpace.me()).get(key) ?? 0;
+  }
+
+  /** The unread notifications waiting in the other spaces (the dot on the space selector). */
+  get otherSpacesUnread(): number {
+    const me = this.teamSpace.me();
+    if (!me) return 0;
+    const spaces: (string | null)[] = [...(me.ownSpace ? [null] : []), ...me.teams.map(team => team.ownerId)];
+    return spaces.reduce((total: number, space) => total + this.spaceUnread(space), 0);
   }
 
 
@@ -481,7 +537,7 @@ this.translate.use(lang);}
       { key: 'NOTIF_GROUP_YESTERDAY', items: [] as Notification[] },
       { key: 'NOTIF_GROUP_EARLIER', items: [] as Notification[] }
     ];
-    [...this.notifications]
+    [...this.spaceNotifications]
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .forEach(item => {
         const time = item.createdAt.getTime();
@@ -533,51 +589,85 @@ this.translate.use(lang);}
   }
 
   openNotification(item: Notification): void {
+    let seen: Observable<unknown> | null = null;
     if (!item.seen && item.id) {
-      this.notificationService.markNotificationsAsSeen([item.id]).subscribe();
+      seen = this.notificationService.markNotificationsAsSeen([item.id]);
       item.seen = true;
       this.syncMessageNotifications();
     }
 
+    // « Support YoCoach » (2027-01-02): the team's answer opens the support window where the coach is (the thread is
+    // the account's own, in any space).
+    if (isSupportLink(item.redirectUrl)) {
+      seen?.subscribe();
+      this.openSupport();
+      return;
+    }
+
+    // Équipe 2026-12-29 (audit 10): a notification of another space opens that space first (the app loads again in it),
+    // then its page. Before, it opened in the space in use (wrong clients, or a refusal).
+    const current = this.teamSpace.ownerId();
+    const space = notificationTargetSpace(item.redirectUrl, current, this.teamSpace.me());
+    const switching = space !== current;
+    if (!switching) seen?.subscribe();
+
     if (item.notificationType === 'PUSH_NOTIF_MESSAGE' && item.entityId) {
+      if (switching) {
+        this.openSpaceAfter(seen, space, `/chat?conversationId=${encodeURIComponent(String(item.entityId))}`);
+        return;
+      }
       // Audit 2026-12-25 (14): the panel opens on the conversation by its id (it looks beyond the 100 latest ones),
       // even when it is already open (it did nothing then).
       this.openConversationById(String(item.entityId));
       return;
     }
 
-    if (item.notificationType === 'PROGRAM_ASSIGNED' || item.notificationType === 'PROGRAM_UPDATED') {
-      // 2026-12-25: a meal plan opens Nutrition (it opened Workouts).
-      const target = programNotificationTarget(item);
-      this.router.navigate([target.path], { queryParams: target.queryParams });
+    const target = this.notificationUrl(item);
+    if (!target) {
+      if (switching) this.openSpaceAfter(seen, space, '/');
       return;
     }
-
-    if ((item.notificationType.startsWith('TASK_') || item.notificationType.startsWith('HABIT_')) && !item.redirectUrl) {
-      this.router.navigate(['/tasks'], { queryParams: { itemId: item.entityId } });
+    if (switching) {
+      this.openSpaceAfter(seen, space, target);
       return;
     }
-    if (item.redirectUrl) this.openRedirect(item.redirectUrl);
+    this.router.navigateByUrl(target);
   }
 
-  /** Team of coaches (TEAM-10): a link naming a head coach's team (`teamOwner=`) opens that space first. */
-  private openRedirect(redirectUrl: string): void {
+  /** The page a notification opens, without `teamOwner` (the space is chosen before); null when it has none. */
+  private notificationUrl(item: Notification): string | null {
+    const url = (path: string, queryParams?: Record<string, string>) =>
+      this.router.serializeUrl(this.router.createUrlTree([path], { queryParams }));
+    if (item.notificationType === 'PROGRAM_ASSIGNED' || item.notificationType === 'PROGRAM_UPDATED') {
+      // 2026-12-25: a meal plan opens Nutrition (it opened Workouts).
+      const target = programNotificationTarget({ ...item, redirectUrl: withoutTeamOwner(item.redirectUrl) });
+      return url(target.path, target.queryParams);
+    }
+    if ((item.notificationType.startsWith('TASK_') || item.notificationType.startsWith('HABIT_')) && !item.redirectUrl) {
+      return url('/tasks', item.entityId ? { itemId: item.entityId } : undefined);
+    }
+    if (!item.redirectUrl) return null;
+    const redirect = withoutTeamOwner(item.redirectUrl);
     // 2026-12-25: a client link of the server (`/client-dashboard?tab=…`) opens the page it means, not Home.
-    const clientTarget = clientLinkTarget(redirectUrl);
-    if (clientTarget) {
-      this.router.navigate([clientTarget.path], { queryParams: clientTarget.queryParams });
+    const clientTarget = clientLinkTarget(redirect);
+    if (clientTarget) return url(clientTarget.path, clientTarget.queryParams);
+    return redirect || '/';
+  }
+
+  /** The space changes once the notification is marked read (the page reloads), or after 1.5 s at most. */
+  private openSpaceAfter(seen: Observable<unknown> | null, space: string | null, url: string): void {
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      this.teamSpace.open(space, url);
+    };
+    if (!seen) {
+      go();
       return;
     }
-    const [path, query = ''] = redirectUrl.split('?');
-    const params = new URLSearchParams(query);
-    const owner = params.get('teamOwner');
-    params.delete('teamOwner');
-    const target = params.toString() ? `${path}?${params}` : path;
-    if (owner && owner !== this.teamSpace.ownerId()) {
-      this.teamSpace.open(owner, target || '/');
-      return;
-    }
-    this.router.navigateByUrl(target || '/');
+    seen.subscribe({ complete: go, error: go });
+    setTimeout(go, 1500);
   }
 
   /**

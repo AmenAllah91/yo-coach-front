@@ -1,7 +1,7 @@
 import { CheckinWhenEditComponent } from '../checkin-when/checkin-when-edit.component';
 import { CheckinsPausedComponent } from '../checkin-when/checkins-paused.component';
 import { whenLine } from '../checkin-when/checkin-when';
-import {Component, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
+import {Component, ElementRef, HostListener, OnInit, ViewChild, inject} from '@angular/core';
 import {RouterModule} from '@angular/router';
 import {CdkOverlayOrigin, ConnectedPosition, OverlayModule} from '@angular/cdk/overlay';
 import {CommonModule} from "@angular/common";
@@ -9,6 +9,7 @@ import {FormsModule} from "@angular/forms";
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {catchError, finalize, forkJoin, from, map, mergeMap, Observable, of, switchMap, toArray} from 'rxjs';
 import Swal from 'sweetalert2';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { UsersService } from '../../../service/users.service';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import {
@@ -25,6 +26,8 @@ import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
 import { plannedSendDate, sendDate } from '../schedule-rhythm';
 
 import { displayFullName } from '@shared/models/display-name';
+import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 /** « scheduled » (2026-12-09): the sends not made yet, every client (CE GET /client-schedules/upcoming). */
 export type CheckinTab = 'to_review' | 'overdue' | 'pending' | 'reviewed' | 'scheduled';
 /** missed = late by more than MISSED_AFTER_DAYS days: folded under the late list (CE CheckinInboxService). */
@@ -96,7 +99,7 @@ const REMIND_MESSAGES: Record<RemindOutcome, string> = {
 @Component({
   selector: 'app-manage-checkins',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, OverlayModule, TranslateModule, SectionLoaderComponent, CheckinDetailComponent, CheckinWhenEditComponent, CheckinsPausedComponent],
+  imports: [PaginationComponent, CommonModule, FormsModule, RouterModule, OverlayModule, TranslateModule, SectionLoaderComponent, CheckinDetailComponent, CheckinWhenEditComponent, CheckinsPausedComponent],
   templateUrl: './manage-checkins.component.html',
   styleUrl: './manage-checkins.component.scss'
 })
@@ -178,6 +181,9 @@ export class ManageCheckinsComponent implements OnInit {
     private inbox: CheckinInboxService,
   ) {}
 
+  /** The site's question window (« Retirer », « Arrêter »): same look as every delete of the site. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
+
   ngOnInit(): void {
     this.pendingAssignmentId = this.route.snapshot.queryParamMap.get('assignmentId');
     this.loadAssignments(true);
@@ -204,7 +210,7 @@ export class ManageCheckinsComponent implements OnInit {
       : sendDate(row.dueAt, this.translate.currentLang);
   }
 
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/coach-dashboard'); }
 
   // ───────────────────────── Loading ─────────────────────────
 
@@ -588,10 +594,6 @@ export class ManageCheckinsComponent implements OnInit {
     return this.filteredRows.slice(start, start + ROWS_PER_PAGE);
   }
 
-  get pages(): number[] {
-    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
-  }
-
   trackRow(_: number, row: CheckinRow): string { return row.id; }
 
   /** The menu badge follows the page at once (answers to read, whatever the filters). */
@@ -711,8 +713,6 @@ export class ManageCheckinsComponent implements OnInit {
     this.loadVisiblePreviews();
   }
 
-  prevPage(): void { this.goToPage(Math.max(1, this.safePage - 1)); }
-  nextPage(): void { this.goToPage(Math.min(this.totalPages, this.safePage + 1)); }
   goToPage(p: number): void {
     this.currentPage = p;
     this.loadVisiblePreviews();
@@ -857,17 +857,16 @@ export class ManageCheckinsComponent implements OnInit {
   private async confirmBulk(kind: 'review' | 'cancel', ids: string[]): Promise<void> {
     if (!ids.length || this.bulkBusy) return;
     const review = kind === 'review';
-    const result = await Swal.fire({
-      title: this.translate.instant(review ? 'CHK_BULK_REVIEW_TITLE' : 'CHK_BULK_REMOVE_TITLE', { n: ids.length }),
-      text: this.translate.instant(review ? 'CHK_BULK_REVIEW_TEXT' : 'CHK_BULK_REMOVE_TEXT'),
-      icon: review ? 'question' : 'warning',
-      showCancelButton: true,
-      confirmButtonText: this.translate.instant(review ? 'CHK_BULK_REVIEW' : 'CHK_BULK_REMOVE'),
-      cancelButtonText: this.translate.instant('CANCEL'),
-      confirmButtonColor: review ? '#44b4df' : '#b91c1c',
-      reverseButtons: true,
+    // The site's own window (2026-12-28): « Retirer » with the red delete button, « Marquer comme relus » with the dark one.
+    const confirmed = await this.confirmDialog.ask({
+      title: review ? 'CHK_BULK_REVIEW_TITLE' : 'CHK_BULK_REMOVE_TITLE',
+      text: review ? 'CHK_BULK_REVIEW_TEXT' : 'CHK_BULK_REMOVE_TEXT',
+      params: { n: ids.length },
+      confirm: review ? 'CHK_BULK_REVIEW' : 'CHK_BULK_REMOVE',
+      icon: review ? 'check-circle' : 'trash-2',
+      tone: review ? 'primary' : 'danger',
     });
-    if (!result.isConfirmed) return;
+    if (!confirmed) return;
 
     this.bulkBusy = true;
     this.bulkMessage = null;
@@ -1151,17 +1150,18 @@ export class ManageCheckinsComponent implements OnInit {
   /** Withdraws a check-in the client will not answer any more: it leaves the late list (the client stops seeing it). */
   async cancelCheckIn(row: CheckinRow, event?: Event): Promise<void> {
     event?.stopPropagation();
-    const result = await Swal.fire({
-      title: this.translate.instant('CHK_CANCEL_TITLE'),
-      text: this.translate.instant('CHK_CANCEL_TEXT', { client: row.name, form: row.formName }),
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: this.translate.instant('CHK_CANCEL_CONFIRM'),
-      cancelButtonText: this.translate.instant('CHK_KEEP'),
-      confirmButtonColor: '#b91c1c',
-      reverseButtons: true,
+    // The site's delete window look (2026-12-28), red « Rouge électrique » button.
+    // « Retirer « Bilan hebdo » ? Envoyé le 8 décembre. Sami ne le verra plus dans son application. » (2026-12-29)
+    const sent = this.longDay(this.assignments.get(row.id)?.assignedAt);
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CHECKIN_REMOVE.WITHDRAW_TITLE',
+      text: sent ? 'CHECKIN_REMOVE.WITHDRAW_TEXT' : 'CHECKIN_REMOVE.WITHDRAW_TEXT_NO_DATE',
+      params: { title: row.formName, date: sent, client: this.firstNameOf(row) || row.name },
+      confirm: 'CHECKIN_REMOVE.WITHDRAW_CONFIRM',
+      cancel: 'CHK_KEEP',
+      icon: 'trash-2',
     });
-    if (!result.isConfirmed) return;
+    if (!confirmed) return;
 
     this.saving = true;
     this.assignmentsApi.cancel(row.id).pipe(finalize(() => (this.saving = false))).subscribe({
@@ -1186,22 +1186,32 @@ export class ManageCheckinsComponent implements OnInit {
    * « Arrêter » a planned send (asks first): a series stops, a send planned once does not leave. The check-ins already
    * sent stay (CE DELETE /client-schedules/client-schedule-items/{id}).
    */
+  /** A send to come that leaves once (« Arrêter l'envoi »), not a series (« Arrêter les envois »). */
+  sendsOnce(row: CheckinRow): boolean {
+    return !!row.planned && (row.planned.source === 'ONE_TIME' || !row.planned.schedule?.frequency);
+  }
+
+  /** « 8 décembre » in the windows' sentences (« déc. » would end in « déc.. » before their period). */
+  private longDay(value?: string | null): string {
+    const date = value ? new Date(value) : null;
+    if (!date || Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-GB'), { day: 'numeric', month: 'long' });
+  }
+
   async stopScheduled(row: CheckinRow, event?: Event): Promise<void> {
     event?.stopPropagation();
     if (!row.planned) return;
-    const once = row.planned.source === 'ONE_TIME' || !row.planned.schedule?.frequency;
-    const result = await Swal.fire({
-      title: this.translate.instant('CHK_STOP_SCHEDULED_TITLE'),
-      text: this.translate.instant(once ? 'CHK_STOP_SCHEDULED_ONCE_TEXT' : 'CHK_STOP_SCHEDULED_TEXT',
-        { client: row.name, form: row.formName, date: this.plannedDate(row) }),
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: this.translate.instant('CHK_STOP_SCHEDULED_CONFIRM'),
-      cancelButtonText: this.translate.instant('CHK_KEEP'),
-      confirmButtonColor: '#b91c1c',
-      reverseButtons: true,
+    const once = this.sendsOnce(row);
+    // The site's delete window look (2026-12-28), red « Rouge électrique » button; one name (2026-12-29).
+    const confirmed = await this.confirmDialog.ask({
+      title: once ? 'CHECKIN_REMOVE.STOP_ONCE_TITLE' : 'CHECKIN_REMOVE.STOP_TITLE',
+      text: once ? 'CHECKIN_REMOVE.STOP_ONCE_TEXT' : 'CHECKIN_REMOVE.STOP_TEXT',
+      params: { client: this.firstNameOf(row) || row.name, title: row.formName, date: this.plannedDate(row) },
+      confirm: once ? 'CHECKIN_REMOVE.STOP_ONCE' : 'CHECKIN_REMOVE.STOP',
+      cancel: 'CHK_KEEP',
+      icon: 'x-circle',
     });
-    if (!result.isConfirmed) return;
+    if (!confirmed) return;
 
     this.saving = true;
     this.formsApi.deleteClientScheduleItem(row.id).pipe(finalize(() => (this.saving = false))).subscribe({

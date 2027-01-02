@@ -11,7 +11,7 @@
       <p *ngIf="assignment.correctionNote" class="cd-waiting__text cd-waiting__note">
         {{ 'CHK_CORRECTION_PENDING_NOTE' | translate: { note: assignment.correctionNote } }}
       </p>
-      <button type="button" class="cd-btn cd-waiting__action" [disabled]="cancelingCorrection" (click)="cancelCorrection()">
+      <button type="button" class="cd-btn cd-waiting__action" [disabled]="readOnly || cancelingCorrection" [title]="readOnly ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="cancelCorrection()">
         {{ 'CHK_CANCEL_CORRECTION' | translate }}
       </button>
     </div>
@@ -24,6 +24,12 @@
       <p class="cd-waiting__title">{{ 'CHK_NOT_ANSWERED_TITLE' | translate }}</p>
       <p class="cd-waiting__text">{{ 'CHK_NOT_ANSWERED_TEXT' | translate }}</p>
     </div>
+  </div>
+
+  <!-- 2026-12-29 (Fenko lot 2): « Résumer les réponses », Fenko knows which answers. -->
+  <div class="cd-fenko" *ngIf="showsAnswers">
+    <app-fenko-ask-button label="YOMATE.ASK_SUMMARY" request="YOMATE.SUGGEST_SUMMARY" [inline]="true"
+      [place]="{ kind: 'CHECK_IN', id: assignment.id, label: clientName }"></app-fenko-ask-button>
   </div>
 
   <div class="cd-questions">
@@ -97,12 +103,13 @@
   <div *ngIf="isSubmitted" class="cd-feedback">
     <div class="cd-feedback__head">
       <label class="cd-section-title" for="cd-feedback-field">{{ 'CHK_FEEDBACK_TITLE' | translate }}</label>
-      <button *ngIf="isReviewed && !editingFeedback" type="button" class="cd-link" (click)="editingFeedback = true">
+      <button *ngIf="isReviewed && !editingFeedback && !readOnly" type="button" class="cd-link" (click)="editingFeedback = true">
         {{ (assignment.coachFeedback ? 'CHK_EDIT_FEEDBACK' : 'CHK_ADD_FEEDBACK') | translate }}
       </button>
     </div>
-    <ng-container *ngIf="editingFeedback; else feedbackRead">
-      <textarea #feedbackField id="cd-feedback-field" class="cd-feedback__field" rows="3" maxlength="2000"
+    <!-- « Lecture » (audit équipe 2026-12-28): the comment as the client reads it, never a field to fill. -->
+    <ng-container *ngIf="editingFeedback && !readOnly; else feedbackRead">
+      <textarea data-guide="answer.comment" #feedbackField id="cd-feedback-field" class="cd-feedback__field" rows="3" maxlength="2000"
                 [(ngModel)]="feedback" (keydown)="onFeedbackKeydown($event)"
                 [placeholder]="'CHK_FEEDBACK_PLACEHOLDER' | translate"></textarea>
       <div class="cd-quick">
@@ -127,10 +134,10 @@
   <!-- Review -->
   <div class="cd-actions" *ngIf="toReview || (isReviewed && editingFeedback) || hasNext">
     <ng-container *ngIf="toReview">
-      <button type="button" class="cd-btn" [class.cd-btn--primary]="!hasNext" [disabled]="saving" (click)="saveReview(false)">
+      <button data-guide="answer.reviewed" type="button" class="cd-btn" [class.cd-btn--primary]="!hasNext" [disabled]="readOnly || saving" [title]="readOnly ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="saveReview(false)">
         {{ 'CHK_MARK_REVIEWED' | translate }}
       </button>
-      <button *ngIf="hasNext" type="button" class="cd-btn cd-btn--primary" [disabled]="saving" (click)="saveReview(true)">
+      <button data-guide="answer.reviewed" *ngIf="hasNext" type="button" class="cd-btn cd-btn--primary" [disabled]="readOnly || saving" [title]="readOnly ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="saveReview(true)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>
         {{ 'CHK_REVIEW_AND_NEXT' | translate }}
       </button>

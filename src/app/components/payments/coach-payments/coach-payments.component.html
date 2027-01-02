@@ -81,12 +81,33 @@
           <div class="pay-feedback pay-feedback--warn pay-test-warning" *ngIf="account.stripeTestMode" role="note">{{ 'PAY_TEST_KEY_WARNING_STRIPE' | translate }}</div>
           <!-- 2026-12-25: Stripe refuses the key (deleted, rolled, permission taken away) -->
           <div class="pay-feedback pay-feedback--error pay-test-warning" *ngIf="account.stripeKeyRefused" role="alert">{{ 'PAY_KEY_REFUSED_STRIPE' | translate }}</div>
+          <!-- 2026-12-28: automatic renewal and refunds need 2 more rights on the key -->
+          <div class="pay-rights" *ngIf="rightsMissing" role="note">
+            <strong>{{ 'PAY_RIGHTS_MISSING_TITLE' | translate }}</strong>
+            <p>{{ 'PAY_RIGHTS_MISSING_TEXT' | translate }}</p>
+            <ul>
+              <li *ngIf="account.stripeCanCharge === false"><b>PaymentIntents</b> → {{ 'PAY_RIGHT_WRITE' | translate }} <span>· {{ 'PAY_RIGHT_CHARGE' | translate }}</span></li>
+              <li *ngIf="account.stripeCanRefund === false"><b>Refunds</b> → {{ 'PAY_RIGHT_WRITE' | translate }} <span>· {{ 'PAY_RIGHT_REFUND' | translate }}</span></li>
+            </ul>
+            <p class="pay-hint">{{ 'PAY_RIGHTS_HOW' | translate }}</p>
+            <div class="pay-rights__actions">
+              <a class="pay-button" [href]="stripeKeysUrl" target="_blank" rel="noopener noreferrer">
+                <i-feather name="external-link"></i-feather>{{ 'PAY_RIGHTS_OPEN_STRIPE' | translate }}<span class="pay-sr"> ({{ 'PAY_NEW_TAB' | translate }})</span>
+              </a>
+              <button class="pay-button pay-button--primary" type="button" [disabled]="rightsBusy" (click)="checkRights()">
+                <i-feather name="refresh-cw"></i-feather>{{ (rightsBusy ? 'PAY_CHECKING' : 'PAY_RIGHTS_CHECK_AGAIN') | translate }}
+              </button>
+            </div>
+          </div>
+          <p class="pay-hint pay-rights-ok" *ngIf="!rightsMissing && account.stripeCanCharge && account.stripeCanRefund && !account.stripeKeyRefused">
+            <i-feather name="check"></i-feather><span>{{ 'PAY_RIGHTS_OK' | translate }}</span>
+          </p>
         </ng-container>
         <ng-template #stripeForm>
           <ol class="pay-steps pay-steps--stripe">
             <li>
               <p>{{ 'PAY_STRIPE_GUIDE_1' | translate }}</p>
-              <a class="pay-button pay-button--primary pay-open" [href]="stripeKeysUrl" target="_blank" rel="noopener noreferrer">
+              <a data-guide="pay.stripe-open" class="pay-button pay-button--primary pay-open" [href]="stripeKeysUrl" target="_blank" rel="noopener noreferrer">
                 <i-feather name="external-link"></i-feather>{{ 'PAY_STRIPE_OPEN' | translate }}<span class="pay-sr"> ({{ 'PAY_NEW_TAB' | translate }})</span>
               </a>
             </li>
@@ -97,7 +118,7 @@
                 <div class="pay-field">
                   <label for="pay-stripe-key">{{ 'PAY_STRIPE_KEY' | translate }}</label>
                   <div class="pay-paste">
-                    <input id="pay-stripe-key" name="stripeKey" type="password" autocomplete="off" spellcheck="false" maxlength="300"
+                    <input data-guide="pay.stripe-key" id="pay-stripe-key" name="stripeKey" type="password" autocomplete="off" spellcheck="false" maxlength="300"
                            placeholder="rk_live_…" [(ngModel)]="stripeKey" (ngModelChange)="stripeError = ''" (paste)="onStripePaste($event)" />
                     <button *ngIf="canPaste" class="pay-button" type="button" [disabled]="stripeBusy" (click)="pasteStripe()">
                       <i-feather name="clipboard"></i-feather>{{ 'PAY_PASTE' | translate }}
@@ -109,7 +130,7 @@
                 </div>
                 <div class="pay-feedback pay-feedback--error" *ngIf="stripeError" role="alert">{{ stripeError }}</div>
                 <div class="pay-card__actions">
-                  <button class="pay-button pay-button--primary" type="submit" [disabled]="stripeBusy || !stripeKey.trim()">
+                  <button data-guide="pay.stripe-link" class="pay-button pay-button--primary" type="submit" [disabled]="stripeBusy || !stripeKey.trim()">
                     {{ (stripeBusy ? 'PAY_CHECKING' : 'PAY_LINK') | translate }}
                   </button>
                 </div>
@@ -204,9 +225,14 @@
         <h2 class="pay-section-title">{{ 'PAY_OFFERS_TITLE' | translate }}</h2>
         <p class="pay-section-sub" *ngIf="offers.length > 0">{{ 'PAY_OFFERS_SUB' | translate }}</p>
       </div>
-      <button class="pay-button pay-button--primary" type="button" (click)="newOffer()">
+      <button data-guide="pay.new-offer" class="pay-button pay-button--primary" type="button" (click)="newOffer()">
         <i-feather name="plus"></i-feather>{{ 'PAY_NEW_OFFER' | translate }}
       </button>
+    </div>
+    <!-- 2026-12-28: the buying links sell only when a buyer can join at once -->
+    <div class="pay-feedback pay-feedback--warn" *ngIf="offers.length > 0 && buyStatus && !buyStatus.open" role="note">
+      {{ (buyStatus.reason === 'CLIENT_LIMIT' ? 'PAY_BUY_CLOSED_LIMIT' : 'PAY_BUY_CLOSED_LINK') | translate }}
+      <a *ngIf="buyStatus.reason !== 'CLIENT_LIMIT'" routerLink="/clients" [queryParams]="{ invite: '1' }">{{ 'PAY_BUY_CLOSED_LINK_ACTION' | translate }}</a>
     </div>
     <div class="pay-empty" *ngIf="offers.length === 0">
       <span class="pay-empty__icon" aria-hidden="true"><i-feather name="tag"></i-feather></span>
@@ -225,11 +251,50 @@
         <div class="pay-offer__tags">
           <span class="pay-tag pay-tag--soft"><i-feather name="calendar"></i-feather>{{ format.duration(offer.durationDays) }}</span>
           <span class="pay-tag" *ngIf="!paypalTakes(offer.currency)">{{ 'PAY_CARD_ONLY' | translate }}</span>
+          <span class="pay-tag pay-tag--soft" *ngIf="offer.autoRenew"><i-feather name="refresh-cw"></i-feather>{{ 'PAY_OFFER_AUTO_TAG' | translate }}</span>
         </div>
         <p class="pay-offer__desc" *ngIf="offer.description">{{ offer.description }}</p>
-        <button *ngIf="offer.buyUrl" class="pay-button pay-offer__share" type="button" [title]="'PAY_COPY_BUY_LINK' | translate" (click)="copyBuyLink(offer)">
+        <!-- 2026-12-28: given at once after the purchase -->
+        <p class="pay-offer__gives" *ngIf="offerGives(offer)"><i-feather name="gift"></i-feather><span>{{ 'PAY_OFFER_GIVES' | translate: { list: offerGives(offer) } }}</span></p>
+        <button data-guide="pay.copy-link" *ngIf="offer.buyUrl" class="pay-button pay-offer__share" type="button" [title]="'PAY_COPY_BUY_LINK' | translate" (click)="copyBuyLink(offer)">
           <i-feather name="link-2"></i-feather>{{ 'PAY_COPY_BUY_LINK' | translate }}
         </button>
+      </article>
+    </div>
+
+    <!-- 2026-12-28: promotions, with a code or for everyone -->
+    <div class="pay-section-head" *ngIf="offers.length > 0 || promotions.length > 0">
+      <div>
+        <h2 class="pay-section-title">{{ 'PAY_PROMOTIONS_TITLE' | translate }}</h2>
+        <p class="pay-section-sub">{{ 'PAY_PROMOTIONS_SUB' | translate }}</p>
+      </div>
+      <button class="pay-button" type="button" (click)="newPromotion()">
+        <i-feather name="plus"></i-feather>{{ 'PAY_NEW_PROMOTION' | translate }}
+      </button>
+    </div>
+    <div class="pay-promos" *ngIf="promotions.length > 0">
+      <article class="pay-promo" *ngFor="let promo of promotions" [class.pay-promo--off]="promo.state === 'ENDED' || promo.state === 'USED_UP'">
+        <div class="pay-promo__main">
+          <div class="pay-promo__top">
+            <strong>{{ promo.name }}</strong>
+            <span class="pay-promo__off">{{ promotionReduction(promo) }}</span>
+            <span class="bx-pill" [class.bx-pill--ok]="promo.state === 'ACTIVE'">{{ ('PAY_PROMO_STATE_' + promo.state) | translate }}</span>
+          </div>
+          <div class="pay-promo__meta">
+            <span class="pay-promo__code" *ngIf="promo.code"><i-feather name="tag"></i-feather>{{ promo.code }}</span>
+            <span *ngIf="!promo.code">{{ 'PAY_PROMO_FOR_ALL' | translate }}</span>
+            <span>{{ promo.offerIds.length ? promotionOffers(promo) : ('PAY_PROMO_ALL_OFFERS' | translate) }}</span>
+            <span *ngIf="promo.startsOn && promo.endsOn">{{ 'PAY_PROMO_DATES' | translate: { from: format.date(promo.startsOn), until: format.date(promo.endsOn) } }}</span>
+            <span *ngIf="!promo.startsOn && promo.endsOn">{{ 'PAY_PROMO_UNTIL_SHORT' | translate: { date: format.date(promo.endsOn) } }}</span>
+            <span *ngIf="promo.startsOn && !promo.endsOn">{{ 'PAY_PROMO_FROM' | translate: { date: format.date(promo.startsOn) } }}</span>
+            <span>{{ (promo.maxUses ? 'PAY_PROMO_USES_MAX' : 'PAY_PROMO_USES') | translate: { count: promo.usedCount, max: promo.maxUses } }}</span>
+            <span *ngIf="promo.onRenewals">{{ 'PAY_PROMO_ON_RENEWALS_TAG' | translate }}</span>
+          </div>
+        </div>
+        <div class="pay-offer__actions">
+          <button class="pay-icon-button" type="button" [attr.aria-label]="'PAY_EDIT_PROMOTION' | translate" [title]="'PAY_EDIT_PROMOTION' | translate" (click)="editPromotion(promo)"><i-feather name="edit-2"></i-feather></button>
+          <button class="pay-icon-button pay-icon-button--danger" type="button" [attr.aria-label]="'DELETE' | translate" [title]="'DELETE' | translate" (click)="archivePromotion(promo)"><i-feather name="trash-2"></i-feather></button>
+        </div>
       </article>
     </div>
 
@@ -260,18 +325,25 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let p of payments">
+          <ng-container *ngFor="let p of payments">
+          <tr>
             <td class="pay-cell--client">
               <span class="pay-who">
                 <span class="pay-avatar" aria-hidden="true">{{ (p.clientName || '?').charAt(0) }}</span>
                 <button type="button" class="pay-link" (click)="openClient(p)">{{ p.clientName || '—' }}</button>
               </span>
             </td>
-            <td class="pay-cell--offer">{{ p.offerName }} <span class="pay-tag pay-tag--soft" *ngIf="p.renewal">{{ 'PAY_RENEWAL' | translate }}</span></td>
+            <td class="pay-cell--offer">{{ p.offerName }} <span class="pay-tag pay-tag--soft" *ngIf="p.renewal">{{ 'PAY_RENEWAL' | translate }}</span>
+              <span class="pay-tag pay-tag--soft" *ngIf="p.promotionName" [title]="'PAY_WITH_PROMOTION' | translate: { name: p.promotionName, before: format.money(p.amountBeforePromotion || p.amount, p.currency) }"><i-feather name="tag"></i-feather>{{ p.promotionName }}</span>
+            </td>
             <td class="pay-num pay-cell--amount">{{ format.money(p.amount, p.currency) }}</td>
             <td class="pay-cell--status">
               <span class="pay-status" [ngClass]="statusClass(p)" [attr.title]="p.progress ? (statusHint(p) | translate) : null">{{ statusKey(p) | translate }}</span>
               <span class="pay-method" *ngIf="p.method">{{ (p.method === 'STRIPE' ? 'PAY_VIA_STRIPE' : 'PAY_VIA_PAYPAL') | translate }}</span>
+              <!-- 2026-12-28: money given back; automatic charge planned or not passed -->
+              <span class="pay-status pay-status--refunded" *ngIf="p.refunded">{{ 'PAY_REFUNDED_AMOUNT' | translate: { amount: format.money(p.refunded, p.currency) } }}</span>
+              <span class="pay-method" *ngIf="p.status === 'PENDING' && p.chargeOn">{{ 'PAY_CHARGE_PLANNED' | translate: { date: format.date(p.chargeOn) } }}</span>
+              <span class="pay-method" *ngIf="p.status === 'PENDING' && p.chargeError && !p.chargeOn">{{ chargeErrorKey(p.chargeError) | translate }}</span>
             </td>
             <!-- On a phone the table turns into cards: the date keeps its column name next to it. -->
             <td class="pay-cell--until" [class.pay-cell--none]="!p.coveredUntil" [attr.data-label]="'PAY_COL_UNTIL' | translate">{{ p.coveredUntil ? format.date(p.coveredUntil) : '—' }}</td>
@@ -280,8 +352,13 @@
                 <button *ngIf="p.payUrl" class="pay-icon-button" type="button" [title]="'PAY_COPY_LINK' | translate" [attr.aria-label]="'PAY_COPY_LINK' | translate" (click)="copyLink(p)"><i-feather name="link"></i-feather></button>
                 <button class="pay-icon-button" type="button" [title]="'PAY_CANCEL_REQUEST' | translate" [attr.aria-label]="'PAY_CANCEL_REQUEST' | translate" (click)="cancelRequest(p)"><i-feather name="x"></i-feather></button>
               </ng-container>
+              <button *ngIf="canRefund(p) && refunding !== p" class="pay-icon-button" type="button" [title]="'PAY_REFUND' | translate" [attr.aria-label]="'PAY_REFUND' | translate" (click)="openRefund(p)"><i-feather name="corner-up-left"></i-feather></button>
             </td>
           </tr>
+          <tr *ngIf="refunding === p" class="pay-refund-row">
+            <td colspan="6"><app-refund-form [payment]="p" (done)="refunded($event)" (cancelled)="refunding = null"></app-refund-form></td>
+          </tr>
+          </ng-container>
         </tbody>
       </table>
     </div>
@@ -300,7 +377,7 @@
     </header>
     <label class="pay-field">
       <span>{{ 'PAY_OFFER_NAME' | translate }}</span>
-      <input name="name" maxlength="80" required [(ngModel)]="offerForm.name" [placeholder]="'PAY_OFFER_NAME_HINT' | translate" />
+      <input data-guide="offer.name" name="name" maxlength="80" required [(ngModel)]="offerForm.name" [placeholder]="'PAY_OFFER_NAME_HINT' | translate" />
     </label>
     <label class="pay-field">
       <span>{{ 'PAY_OFFER_DESCRIPTION' | translate }}</span>
@@ -309,7 +386,7 @@
     <div class="pay-field-row">
       <label class="pay-field">
         <span>{{ 'PAY_OFFER_PRICE' | translate }}</span>
-        <input name="amount" type="number" min="1" step="0.01" inputmode="decimal" required [(ngModel)]="offerForm.amount" />
+        <input data-guide="offer.price" name="amount" type="number" min="1" step="0.01" inputmode="decimal" required [(ngModel)]="offerForm.amount" />
       </label>
       <label class="pay-field">
         <span>{{ 'PAY_OFFER_CURRENCY' | translate }}</span>
@@ -321,7 +398,7 @@
     <div class="pay-field-row">
       <label class="pay-field">
         <span>{{ 'PAY_OFFER_DURATION' | translate }}</span>
-        <input name="durationCount" type="number" min="1" step="1" required [(ngModel)]="offerForm.durationCount" />
+        <input data-guide="offer.duration" name="durationCount" type="number" min="1" step="1" required [(ngModel)]="offerForm.durationCount" />
       </label>
       <label class="pay-field">
         <span class="pay-sr">{{ 'PAY_OFFER_DURATION' | translate }}</span>
@@ -332,10 +409,131 @@
         </select>
       </label>
     </div>
-    <div class="pay-feedback pay-feedback--error" *ngIf="offerError" role="alert">{{ offerError }}</div>
+    <!-- 2026-12-28: the client may let their card be charged at each renewal -->
+    <label class="pay-check">
+      <input type="checkbox" name="autoRenew" [(ngModel)]="offerForm.autoRenew" />
+      <span>
+        <strong>{{ 'PAY_OFFER_AUTO' | translate }}</strong>
+        <small>{{ 'PAY_OFFER_AUTO_HINT' | translate }}</small>
+        <small class="pay-check__warn" *ngIf="offerForm.autoRenew && !account?.stripeConnected">{{ 'PAY_OFFER_AUTO_NEEDS_STRIPE' | translate }}</small>
+      </span>
+    </label>
+    <!-- 2026-12-28: given at once after the purchase -->
+    <fieldset class="pay-after">
+      <legend>{{ 'PAY_OFFER_AFTER' | translate }}</legend>
+      <p class="pay-hint">{{ 'PAY_OFFER_AFTER_HINT' | translate }}</p>
+      <label class="pay-field">
+        <span>{{ 'PAY_OFFER_WORKOUT' | translate }}</span>
+        <select name="workoutProgramId" [(ngModel)]="offerForm.workoutProgramId" [disabled]="!choices">
+          <option value="">{{ 'PAY_OFFER_NOTHING' | translate }}</option>
+          <option *ngIf="missingChoice('workouts', offerForm.workoutProgramId)" [value]="offerForm.workoutProgramId">{{ 'PAY_OFFER_GONE' | translate }}</option>
+          <option *ngFor="let c of choices?.workouts || []" [value]="c.id">{{ c.name }}</option>
+        </select>
+      </label>
+      <label class="pay-field">
+        <span>{{ 'PAY_OFFER_NUTRITION' | translate }}</span>
+        <select name="nutritionProgramId" [(ngModel)]="offerForm.nutritionProgramId" [disabled]="!choices">
+          <option value="">{{ 'PAY_OFFER_NOTHING' | translate }}</option>
+          <option *ngIf="missingChoice('nutrition', offerForm.nutritionProgramId)" [value]="offerForm.nutritionProgramId">{{ 'PAY_OFFER_GONE' | translate }}</option>
+          <option *ngFor="let c of choices?.nutrition || []" [value]="c.id">{{ c.name }}</option>
+        </select>
+      </label>
+      <label class="pay-field">
+        <span>{{ 'PAY_OFFER_QUESTIONNAIRE' | translate }}</span>
+        <select name="questionnaireId" [(ngModel)]="offerForm.questionnaireId" [disabled]="!choices">
+          <option value="">{{ 'PAY_OFFER_NOTHING' | translate }}</option>
+          <option *ngIf="missingChoice('questionnaires', offerForm.questionnaireId)" [value]="offerForm.questionnaireId">{{ 'PAY_OFFER_GONE' | translate }}</option>
+          <option *ngFor="let c of choices?.questionnaires || []" [value]="c.id">{{ c.name }}</option>
+        </select>
+      </label>
+    </fieldset>
+    <!-- 2026-12-28: what a change does to the clients already paying -->
+    <p class="pay-hint" *ngIf="offerForm.id">{{ 'PAY_OFFER_EDIT_RENEWALS' | translate }}</p>
+    <div class="pay-feedback pay-feedback--error" *ngIf="offerError" role="alert" data-guide-error>{{ offerError }}</div>
     <footer class="pay-modal__foot">
       <button class="pay-button" type="button" (click)="closeOffer()">{{ 'PAY_CANCEL' | translate }}</button>
-      <button class="pay-button pay-button--primary" type="submit" [disabled]="!offerValid || offerBusy">{{ 'PAY_SAVE' | translate }}</button>
+      <button data-guide="offer.save" class="pay-button pay-button--primary" type="submit" [disabled]="!offerValid || offerBusy">{{ 'PAY_SAVE' | translate }}</button>
+    </footer>
+  </form>
+</div>
+
+<!-- 2026-12-28: new / edit promotion -->
+<div class="pay-overlay" *ngIf="promotionForm as f" (click)="closePromotion()">
+  <form class="pay-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (ngSubmit)="savePromotion()">
+    <header class="pay-modal__head">
+      <h3>{{ (f.id ? 'PAY_EDIT_PROMOTION' : 'PAY_NEW_PROMOTION') | translate }}</h3>
+      <button class="pay-icon-button" type="button" [attr.aria-label]="'CLOSE' | translate" (click)="closePromotion()"><i-feather name="x"></i-feather></button>
+    </header>
+    <label class="pay-field">
+      <span>{{ 'PAY_PROMO_NAME' | translate }}</span>
+      <input name="promoName" maxlength="60" required [(ngModel)]="f.name" [placeholder]="'PAY_PROMO_NAME_HINT' | translate" />
+    </label>
+    <div class="pay-choice" role="radiogroup" [attr.aria-label]="'PAY_PROMO_WHO' | translate">
+      <label><input type="radio" name="withCode" [value]="true" [(ngModel)]="f.withCode" /> {{ 'PAY_PROMO_WITH_CODE' | translate }}</label>
+      <label><input type="radio" name="withCode" [value]="false" [(ngModel)]="f.withCode" /> {{ 'PAY_PROMO_WITHOUT_CODE' | translate }}</label>
+    </div>
+    <label class="pay-field" *ngIf="f.withCode">
+      <span>{{ 'PAY_PROMO_CODE' | translate }}</span>
+      <input name="promoCode" maxlength="30" autocomplete="off" spellcheck="false" [(ngModel)]="f.code" (ngModelChange)="cleanPromotionCode()" placeholder="RENTREE20" />
+      <small class="pay-hint">{{ 'PAY_PROMO_CODE_HINT' | translate }}</small>
+    </label>
+    <p class="pay-hint" *ngIf="!f.withCode">{{ 'PAY_PROMO_WITHOUT_CODE_HINT' | translate }}</p>
+    <div class="pay-field-row">
+      <label class="pay-field">
+        <span>{{ 'PAY_PROMO_KIND' | translate }}</span>
+        <select name="promoKind" [(ngModel)]="f.kind">
+          <option value="percent">{{ 'PAY_PROMO_KIND_PERCENT' | translate }}</option>
+          <option value="amount">{{ 'PAY_PROMO_KIND_AMOUNT' | translate }}</option>
+        </select>
+      </label>
+      <label class="pay-field" *ngIf="f.kind === 'percent'">
+        <span>{{ 'PAY_PROMO_PERCENT' | translate }}</span>
+        <input name="percentOff" type="number" min="1" max="95" step="1" inputmode="numeric" [(ngModel)]="f.percentOff" />
+      </label>
+      <label class="pay-field" *ngIf="f.kind === 'amount'">
+        <span>{{ 'PAY_PROMO_AMOUNT' | translate }} <small>({{ f.currency }})</small></span>
+        <input name="amountOff" type="number" min="0.01" step="0.01" inputmode="decimal" [(ngModel)]="f.amountOff" />
+      </label>
+    </div>
+    <label class="pay-field" *ngIf="f.kind === 'amount' && (account?.currencies?.length || 0) > 1">
+      <span>{{ 'PAY_OFFER_CURRENCY' | translate }}</span>
+      <select name="promoCurrency" [(ngModel)]="f.currency">
+        <option *ngFor="let c of account?.currencies || []" [value]="c">{{ c }}</option>
+      </select>
+    </label>
+    <fieldset class="pay-after" *ngIf="offers.length > 1">
+      <legend>{{ 'PAY_PROMO_OFFERS' | translate }}</legend>
+      <p class="pay-hint">{{ 'PAY_PROMO_OFFERS_HINT' | translate }}</p>
+      <label class="pay-choice__item" *ngFor="let offer of offers">
+        <input type="checkbox" [checked]="f.offerIds.includes(offer.id)" (change)="togglePromotionOffer(offer.id)" />
+        {{ offer.name }} · {{ format.money(offer.amount, offer.currency) }}
+      </label>
+    </fieldset>
+    <div class="pay-field-row">
+      <label class="pay-field">
+        <span>{{ 'PAY_PROMO_STARTS' | translate }}</span>
+        <input name="startsOn" type="date" [(ngModel)]="f.startsOn" />
+      </label>
+      <label class="pay-field">
+        <span>{{ 'PAY_PROMO_ENDS' | translate }}</span>
+        <input name="endsOn" type="date" [min]="f.startsOn" [(ngModel)]="f.endsOn" />
+      </label>
+    </div>
+    <label class="pay-field">
+      <span>{{ 'PAY_PROMO_MAX_USES' | translate }}</span>
+      <input name="maxUses" type="number" min="1" step="1" inputmode="numeric" [(ngModel)]="f.maxUses" [placeholder]="'PAY_PROMO_NO_LIMIT' | translate" />
+    </label>
+    <label class="pay-check">
+      <input type="checkbox" name="onRenewals" [(ngModel)]="f.onRenewals" />
+      <span>
+        <strong>{{ 'PAY_PROMO_ON_RENEWALS' | translate }}</strong>
+        <small>{{ 'PAY_PROMO_ON_RENEWALS_HINT' | translate }}</small>
+      </span>
+    </label>
+    <div class="pay-feedback pay-feedback--error" *ngIf="promotionError" role="alert">{{ promotionError }}</div>
+    <footer class="pay-modal__foot">
+      <button class="pay-button" type="button" (click)="closePromotion()">{{ 'PAY_CANCEL' | translate }}</button>
+      <button class="pay-button pay-button--primary" type="submit" [disabled]="!promotionValid || promotionBusy">{{ 'PAY_SAVE' | translate }}</button>
     </footer>
   </form>
 </div>

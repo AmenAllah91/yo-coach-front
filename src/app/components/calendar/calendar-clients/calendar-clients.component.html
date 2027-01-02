@@ -2,7 +2,7 @@
 <div class="calendar-wrapper" [class.has-side-panel]="sidePanel">
   <div class="calendar-header">
     <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span class="dir-arrow" aria-hidden="true">←</span></button>
-    <!-- No client yet: the arrows, « Aujourd'hui » and Jour / Semaine / Mois do nothing, so they wait for one. -->
+    <!-- No client yet: the arrows, « Aujourd'hui » and Semaine / Mois do nothing, so they wait for one. -->
     <div class="header-left" *ngIf="hasSelectedClient()">
       <button type="button" class="nav-button" *ngIf="currentView !== 'files'" (click)="onPrev()">‹</button>
 
@@ -10,7 +10,6 @@
         <ng-container [ngSwitch]="currentView">
           <span *ngSwitchCase="'month'">{{ getMonthLabel() }}</span>
           <span *ngSwitchCase="'week'">{{ getWeekLabel() }}</span>
-          <span *ngSwitchCase="'day'">{{ getDayLabel() }}</span>
           <span *ngSwitchCase="'files'">{{ 'PROGRAM_FILES.CALENDAR_FILES_TITLE' | translate }}</span>
         </ng-container>
       </h1>
@@ -24,14 +23,6 @@
 
     <div class="header-right">
       <div class="toggle-group" *ngIf="hasSelectedClient()">
-        <button
-          type="button"
-          class="toggle-button"
-          [class.toggle-button-active]="currentView === 'day'"
-          (click)="setView('day')"
-        >
-          {{ 'DAY_VIEW' | translate }}
-        </button>
         <button
           type="button"
           class="toggle-button"
@@ -115,7 +106,7 @@
           (keydown.enter)="chooseFirstFound()" [placeholder]="'CALENDAR_SEARCH_CLIENT' | translate"
           [attr.aria-label]="'CALENDAR_SEARCH_CLIENT' | translate" />
         <div class="client-cards">
-          <button type="button" class="client-card" *ngFor="let c of filteredClients; trackBy: trackClient" (click)="chooseClient(c)">
+          <button data-guide="cal.client" type="button" class="client-card" *ngFor="let c of filteredClients; trackBy: trackClient" (click)="chooseClient(c)">
             <ng-container *ngTemplateOutlet="pickerAvatar; context: { $implicit: c, size: 'lg' }"></ng-container>
             <span class="client-card__name">{{ clientName(c) }}</span>
             <span class="client-card__email" *ngIf="c.email">{{ c.email }}</span>
@@ -131,9 +122,10 @@
             <line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line>
           </svg>
         </span>
-        <h2 class="select-client-state__title">{{ 'CALENDAR_EMPTY_TITLE' | translate }}</h2>
+        <h2 class="select-client-state__title" data-guide-empty="cal.client">{{ 'CALENDAR_EMPTY_TITLE' | translate }}</h2>
         <p class="empty-calendar__text">{{ 'CALENDAR_EMPTY_TEXT' | translate }}</p>
         <button type="button" class="empty-calendar__button" (click)="showAddClient = true">+ {{ 'ADD_CLIENT' | translate }}</button>
+        <app-show-me-hint guide="invite-client"></app-show-me-hint>
         <a class="select-client-state__link" routerLink="/clients">{{ 'CALENDAR_GO_TO_CLIENTS' | translate }}</a>
       </ng-template>
     </ng-container>
@@ -175,18 +167,20 @@
         *ngFor="let subject of monthSubjects"
         class="month-show__chip"
         [class.is-on]="monthShows(subject.key)"
+        [class.is-locked]="monthShowLocked(subject.key)"
         [attr.aria-pressed]="monthShows(subject.key)"
+        [attr.aria-disabled]="monthShowLocked(subject.key) || null"
+        [attr.title]="monthShowLocked(subject.key) ? ('CALENDAR_SHOW_KEEP_ONE' | translate) : null"
         (click)="toggleMonthShow(subject.key)"
       >
         <span class="material-icons" aria-hidden="true">{{ monthShows(subject.key) ? 'check' : subject.icon }}</span>{{ subject.label | translate }}
       </button>
     </div>
-    <span class="week-tools__hint">{{ currentView === 'week' && !narrow && helpOpen ? ('CALENDAR_DRAG_HINT' | translate) : '' }}</span>
-    <!-- The help (drag hint, symbols): open the first visits, then here on demand. -->
+    <span class="week-tools__hint"></span>
+    <!-- The help (drag hint, symbols, in the box under these buttons): open the first visits, then here on demand. -->
     <button
       type="button"
       class="dp-button help-button"
-      *ngIf="currentView !== 'day'"
       [class.is-on]="helpOpen"
       [attr.aria-pressed]="helpOpen"
       [attr.aria-label]="'CALENDAR_HELP' | translate"
@@ -209,6 +203,15 @@
         </button>
       </div>
     </div>
+  </div>
+
+  <!-- The help of « ? » (2026-12-30): right under the buttons, where the coach looks after the click (the symbols were
+       at the foot of the month, off the screen, and the button seemed to do nothing). -->
+  <div class="cal-help" *ngIf="hasSelectedClient() && programsLoaded && helpOpen && (currentView === 'month' || (currentView === 'week' && weekPlan))">
+    <p class="cal-help__drag" *ngIf="currentView === 'week' && !narrow">
+      <span class="material-icons" aria-hidden="true">open_with</span>{{ 'CALENDAR_DRAG_HINT' | translate }}
+    </p>
+    <ng-container *ngTemplateOutlet="legend"></ng-container>
   </div>
 
   <!-- Calendar check 2026-12-25 (S6): a month on the screen could not be read; the box stays until it is (no « + » meanwhile). -->
@@ -276,7 +279,7 @@
             </div>
 
             <div class="cell-content" *ngIf="!narrow && day.plan as plan">
-              <ng-container *ngFor="let file of plan.files"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file }"></ng-container></ng-container>
+              <ng-container *ngFor="let file of plan.files"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file, date: day.dateString }"></ng-container></ng-container>
               <!-- The same as the week: a card opens its window, its ⋮ carries the quick changes; beside the cards: the day. -->
               <div class="wr-cardwrap" *ngFor="let cell of plan.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
                 <div class="wr-card" role="button" tabindex="0" [ngClass]="'st-' + cell.status.tone"
@@ -333,20 +336,17 @@
     </div>
   </div>
 
-  <ng-container *ngIf="hasSelectedClient() && programsLoaded && currentView === 'month' && helpOpen">
-    <ng-container *ngTemplateOutlet="legend"></ng-container>
-  </ng-container>
-
   <!-- A narrow window: the day touched in the month, its cards (the week's), « Voir le détail du jour ». -->
   <section class="month-day" *ngIf="narrow && currentView === 'month' && monthDay?.plan as plan">
     <header class="month-day__head">
       <strong class="month-day__title">{{ longDate(monthDay!.date) }}</strong>
-      <button type="button" class="dp-link" (click)="openDayView(monthDay!.dateString)">
+      <button type="button" class="dp-link" (click)="openDayInWeek(monthDay!.dateString)">
         {{ 'CALENDAR_SEE_DAY' | translate }}<span class="material-icons rtl-mirror" aria-hidden="true">chevron_right</span>
       </button>
     </header>
-    <button type="button" class="wl-file" *ngFor="let file of plan.files" (click)="openFileProgram(file, file.kind)">
+    <button type="button" class="wl-file" *ngFor="let file of plan.files" [ngClass]="'is-' + fileDay(file, monthDay!.dateString)" (click)="openFileProgram(file, file.kind)">
       <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>{{ fileLabel(file) }}
+      <span class="wl-file__state" *ngIf="fileDayText(file, monthDay!.dateString) as state">· {{ state }}</span>
     </button>
     <div class="wr-cardwrap" *ngFor="let cell of plan.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
       <button type="button" class="wr-card" [ngClass]="'st-' + cell.status.tone" (click)="onCardClick('workout', monthDay!.dateString, cell.item)">
@@ -377,7 +377,7 @@
   <div class="calendar-week week-rows" [class.is-detailed]="weekDetailed" *ngIf="!narrow && hasSelectedClient() && programsLoaded && currentView === 'week' && weekPlan">
     <div class="wr-grid wr-head">
       <div class="wr-label"></div>
-      <button
+      <button data-guide="cal.day"
         type="button"
         *ngFor="let day of weekPlan.days; trackBy: trackDay"
         class="wr-day-head"
@@ -415,7 +415,7 @@
         (dragleave)="onDayDragLeave(day)"
         (drop)="onDayDrop($event, day, 'workout')"
       >
-        <ng-container *ngFor="let file of day.files"><ng-container *ngIf="file.kind === 'workout'"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file }"></ng-container></ng-container></ng-container>
+        <ng-container *ngFor="let file of day.files"><ng-container *ngIf="file.kind === 'workout'"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file, date: day.dateString }"></ng-container></ng-container></ng-container>
         <div class="wr-cardwrap" *ngFor="let cell of day.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
         <button
           type="button"
@@ -461,7 +461,7 @@
         (dragleave)="onDayDragLeave(day)"
         (drop)="onDayDrop($event, day, 'nutrition')"
       >
-        <ng-container *ngFor="let file of day.files"><ng-container *ngIf="file.kind === 'nutrition'"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file }"></ng-container></ng-container></ng-container>
+        <ng-container *ngFor="let file of day.files"><ng-container *ngIf="file.kind === 'nutrition'"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file, date: day.dateString }"></ng-container></ng-container></ng-container>
         <div class="wr-cardwrap" *ngFor="let cell of day.nutrition" [ngClass]="pickState(cell.item, 'nutrition') ? 'is-pick-' + pickState(cell.item, 'nutrition') : ''">
         <button
           type="button"
@@ -555,15 +555,16 @@
       [class.is-today]="day.isToday"
       [class.is-selected]="selectedDate === day.dateString"
     >
-      <button type="button" class="wl-day__head" (click)="selectDay(day.dateString)">
+      <button data-guide="cal.day" type="button" class="wl-day__head" (click)="selectDay(day.dateString)">
         <span class="wl-day__name">{{ day.weekdayLabel }} {{ day.dayNumber }}</span>
         <span class="wl-day__today" *ngIf="day.isToday">{{ 'CALENDAR_LEGEND_TODAY' | translate }}</span>
         <span class="new-note-dot" *ngIf="day.unreadNote" [attr.title]="'CALENDAR_NEW_NOTE' | translate"
           [attr.aria-label]="'CALENDAR_NEW_NOTE' | translate"></span>
         <span class="material-icons rtl-mirror wl-day__more" aria-hidden="true">chevron_right</span>
       </button>
-      <button type="button" class="wl-file" *ngFor="let file of day.files" (click)="openFileProgram(file, file.kind)">
+      <button type="button" class="wl-file" *ngFor="let file of day.files" [ngClass]="'is-' + fileDay(file, day.dateString)" (click)="openFileProgram(file, file.kind)">
         <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>{{ fileLabel(file) }}
+        <span class="wl-file__state" *ngIf="fileDayText(file, day.dateString) as state">· {{ state }}</span>
       </button>
       <!-- The same actions as the wide week: a click opens the day's window, the ⋮ carries the quick changes. -->
       <div class="wr-cardwrap" *ngFor="let cell of day.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
@@ -612,23 +613,14 @@
     </section>
   </div>
 
-  <ng-container *ngIf="hasSelectedClient() && programsLoaded && currentView === 'week' && weekPlan && helpOpen">
-    <ng-container *ngTemplateOutlet="legend"></ng-container>
-  </ng-container>
-
   <!-- « Ce jour-là » of the week (lot C, L2-L3): on the right side on a large screen, under the week otherwise. -->
   <div class="day-side" [class.is-side]="sidePanel" *ngIf="hasSelectedClient() && programsLoaded && currentView === 'week' && dayDetail">
-    <ng-container *ngTemplateOutlet="dayPanel; context: { $implicit: dayDetail, closable: true }"></ng-container>
+    <ng-container *ngTemplateOutlet="dayPanel; context: { $implicit: dayDetail }"></ng-container>
   </div>
-
-  <!-- ====== VUE JOUR : le panneau « Ce jour-là » du jour ====== -->
-  <ng-container *ngIf="hasSelectedClient() && programsLoaded && currentView === 'day' && dayDetail">
-    <ng-container *ngTemplateOutlet="dayPanel; context: { $implicit: dayDetail, closable: false }"></ng-container>
-  </ng-container>
 </div>
 
 <!-- What was planned that day face to what the client did (lot C, L2-L3). -->
-<ng-template #dayPanel let-detail let-closable="closable">
+<ng-template #dayPanel let-detail>
   <section class="day-panel" [attr.aria-label]="'CALENDAR_DAY_PANEL_TITLE' | translate">
     <header class="day-panel__head">
       <div>
@@ -643,7 +635,7 @@
         <button type="button" class="dp-button" *ngIf="canMessage" (click)="sendMessage()">
           <span class="material-icons" aria-hidden="true">chat_bubble_outline</span>{{ 'SEND_MESSAGE' | translate }}
         </button>
-        <button *ngIf="closable" type="button" class="icon-button" [attr.aria-label]="'CLOSE' | translate" (click)="closeDay()">
+        <button type="button" class="icon-button" [attr.aria-label]="'CLOSE' | translate" (click)="closeDay()">
           <span class="material-icons">close</span>
         </button>
       </div>
@@ -659,7 +651,8 @@
       type="button"
       *ngFor="let entry of detail.files"
       class="day-file"
-      [attr.title]="fileHint(entry.file)"
+      [attr.title]="fileHint(entry.file, detail.date)"
+      [ngClass]="'is-' + fileDay(entry.file, detail.date)"
       (click)="openFileProgram(entry.file, entry.kind)"
     >
       <span class="material-icons day-file__icon" aria-hidden="true">{{ entry.file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>
@@ -667,6 +660,9 @@
         <strong class="day-file__name">{{ entry.file.name }}</strong>
         <span class="day-file__meta">
           {{ fileKind(entry.file) }} · {{ 'CALENDAR_FILE_DAY_OF' | translate: { day: entry.day, total: entry.total } }} · {{ fileDates(entry.file) }}
+        </span>
+        <span class="day-file__state" *ngIf="fileDayText(entry.file, detail.date) as state">
+          <span class="material-icons" aria-hidden="true" *ngIf="fileDayIcon(entry.file, detail.date) as icon">{{ icon }}</span>{{ state }}
         </span>
       </span>
       <span class="day-file__open">{{ 'CALENDAR_FILE_OPEN' | translate }}</span>
@@ -743,7 +739,7 @@
           {{ 'CALENDAR_SHIFT' | translate }}
         </button>
         <button type="button" class="dp-button dp-button--danger" *ngIf="canWrite('workout') && entry.item.programId" (click)="removeFrom('workout', entry.item)">
-          <span class="material-icons" aria-hidden="true">delete_outline</span>{{ 'CALENDAR_REMOVE_PROGRAM' | translate }}
+          <span class="material-icons" aria-hidden="true">delete_outline</span>{{ 'CLIENT_PROGRAMS.REMOVE_PROGRAM' | translate }}
         </button>
       </div>
     </article>
@@ -767,6 +763,7 @@
             <span class="dp-meal__foods" *ngIf="entry.meals[i]?.foods?.length">{{ mealFoods(entry.meals[i]) }}</span>
             <span class="dp-meal__foods" *ngIf="entry.meals[i]?.optionChoice as choice; else optionCount">{{ 'MEAL_OPTIONS.CLIENT_CHOSE' | translate:{ chosen: choice.chosen || ('MEAL_OPTIONS.ANY' | translate), planned: choice.planned || ('MEAL_OPTIONS.OPTION' | translate:{ number: 1 }) } }}</span>
             <ng-template #optionCount><span class="dp-meal__foods" *ngIf="(entry.meals[i]?.optionCount || 1) > 1">{{ 'MEAL_OPTIONS.COUNT' | translate:{ count: entry.meals[i].optionCount } }}</span></ng-template>
+            <span class="dp-meal__foods dp-meal__not-eaten" *ngIf="meal.notEaten?.length">{{ 'MEAL_NOT_EATEN_LIST' | translate:{ foods: meal.notEaten.join(', ') } }}</span>
           </span>
           <span class="dp-tag" [ngClass]="'st-' + mealTone(meal.state)"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(mealTone(meal.state)) }}</span>{{ mealStateText(meal.state) }}<ng-container *ngIf="meal.part"> · {{ meal.part }}</ng-container></span>
           <span class="dp-note" *ngIf="meal.note">« {{ meal.note }} »</span>
@@ -789,14 +786,14 @@
           {{ 'CALENDAR_SHIFT' | translate }}
         </button>
         <button type="button" class="dp-button dp-button--danger" *ngIf="canWrite('nutrition') && entry.item.programId" (click)="removeFrom('nutrition', entry.item)">
-          <span class="material-icons" aria-hidden="true">delete_outline</span>{{ 'CALENDAR_REMOVE_PROGRAM' | translate }}
+          <span class="material-icons" aria-hidden="true">delete_outline</span>{{ 'CLIENT_PROGRAMS.REMOVE_PLAN' | translate }}
         </button>
       </div>
     </article>
 
     <!-- Nothing planned yet (and no file): add a workout or a nutrition day from here. -->
     <div class="dp-adds" *ngIf="detail.addWorkout || detail.addNutrition">
-      <button type="button" class="dp-add" *ngIf="detail.addWorkout" (click)="addItem(detail.date, 'workout')">
+      <button data-guide="cal.add-workout" type="button" class="dp-add" *ngIf="detail.addWorkout" (click)="addItem(detail.date, 'workout')">
         <span class="material-icons" aria-hidden="true">add_circle_outline</span>{{ 'CALENDAR_ADD_WORKOUT' | translate }}
       </button>
       <button type="button" class="dp-add" *ngIf="detail.addNutrition" (click)="addItem(detail.date, 'nutrition')">
@@ -830,6 +827,14 @@
           <span>{{ checkIn.title || ('CALENDAR_ROW_CHECKINS' | translate) }}</span>
           <span class="dp-tag" [ngClass]="'st-' + checkInTone(checkIn)"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(checkInTone(checkIn)) }}</span>{{ checkInStateText(checkIn) }}</span>
           <button type="button" class="dp-link" (click)="openCheckIn(checkIn)">{{ 'CALENDAR_SEE_CHECKIN' | translate }}</button>
+          <!-- « Retirer ce questionnaire » / « Arrêter les envois » (2026-12-29): here, like « Retirer ce programme ». -->
+          <div class="dp-ck-actions" *ngIf="checkInAction(checkIn) as action">
+            <button type="button" class="dp-ck-remove" [attr.data-action]="action" (click)="removeCheckIn(checkIn)">
+              <span class="material-icons" aria-hidden="true">{{ action === 'withdraw' ? 'delete_outline' : 'block' }}</span>
+              {{ (action === 'withdraw' ? 'CHECKIN_REMOVE.WITHDRAW' : action === 'stop' ? 'CHECKIN_REMOVE.STOP' : 'CHECKIN_REMOVE.STOP_ONCE') | translate }}
+            </button>
+          </div>
+          <div class="dp-ck-actions dp-ck-busy" *ngIf="checkInBusy === checkIn.id" role="status">{{ 'CHECKIN_REMOVE.BUSY' | translate }}</div>
         </li>
       </ul>
     </article>
@@ -863,6 +868,25 @@
     <ng-template #goesOnRow><span class="material-icons rtl-mirror cal-band__arrow" aria-hidden="true">chevron_right</span></ng-template>
   </button>
 </ng-template>
+
+<!-- 2026-12-30: a workout done or past opens what the client did (their notes, feeling, duration, « Répondre »);
+     « Voir dans l'éditeur » opens the day's window, as the card did before. -->
+<app-client-activity-detail
+  *ngIf="report as r"
+  [workout]="r.workout"
+  [loading]="r.loading"
+  [notice]="r.notice"
+  [clientName]="getSelectedClientName()"
+  [clientId]="selectedClient"
+  [canEdit]="true"
+  editLabel="CALENDAR_SEE_IN_EDITOR"
+  [canMessage]="canMessage"
+  [canReply]="canMessage"
+  (edit)="reportToEditor()"
+  (closed)="closeReport()"
+  (message)="reportMessage()"
+  (reply)="reportReply($event)"
+></app-client-activity-detail>
 
 <!-- « Copier une semaine » (C4): the editor's « Dupliquer la semaine » window (empty days only unless « Remplacer aussi… »). -->
 <app-copy-days-modal
@@ -914,7 +938,7 @@
       <span class="material-icons" aria-hidden="true">more_vert</span>
     </button>
     <div class="wr-menu__list" role="menu" *ngIf="isMenuOpen(item)">
-      <button type="button" role="menuitem" class="wr-menu__item" *ngFor="let entry of cardMenuItems(kind, item, inDay)" (click)="cardAction(entry.type, kind, date, item)">
+      <button type="button" role="menuitem" class="wr-menu__item" [class.is-danger]="entry.danger" *ngFor="let entry of cardMenuItems(kind, item, inDay)" (click)="cardAction(entry.type, kind, date, item)">
         <span class="material-icons wr-menu__ico" aria-hidden="true">{{ entry.icon }}</span>{{ entry.label }}
       </button>
     </div>
@@ -922,9 +946,12 @@
 </ng-template>
 
 <!-- Calendar check 2026-12-25 (S5): a day of a PDF / Excel program (« Programme PDF : nom », no band); a click opens the file. -->
-<ng-template #fileChip let-file>
-  <button type="button" class="wr-file" [attr.title]="fileHint(file)" (click)="$event.stopPropagation(); openFileProgram(file, file.kind)">
+<!-- Point 1 (2026-12-25): a mark after the name says whether the client ticked « J'ai fait » that day. -->
+<ng-template #fileChip let-file let-date="date">
+  <button type="button" class="wr-file" [ngClass]="'is-' + fileDay(file, date)" [attr.title]="fileHint(file, date)"
+    (click)="$event.stopPropagation(); openFileProgram(file, file.kind)">
     <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span><span class="wr-file__text">{{ fileLabel(file) }}</span>
+    <span class="material-icons wr-file__state" *ngIf="fileDayIcon(file, date) as icon" [attr.aria-label]="fileDayText(file, date)">{{ icon }}</span>
   </button>
 </ng-template>
 
@@ -1070,7 +1097,7 @@
     </div>
     <div class="modal-body">
       <div class="calendar-create-kinds">
-        <button type="button" class="calendar-create-kind" (click)="chooseAdd('library')">
+        <button data-guide="cal.from-library" type="button" class="calendar-create-kind" (click)="chooseAdd('library')">
           <span class="material-icons calendar-create-kind__icon" aria-hidden="true">library_books</span>
           <span class="calendar-create-kind__title">{{ 'CALENDAR_ADD_FROM_LIBRARY' | translate }}</span>
           <span class="calendar-create-kind__text">{{ 'CALENDAR_ADD_FROM_LIBRARY_HINT' | translate }}</span>
@@ -1165,11 +1192,13 @@
 
       <div class="form-group">
         <label class="form-label">{{ 'DURATION' | translate }} *</label>
-        <select class="text-input" [(ngModel)]="createProgramDurationWeeks">
-          <option *ngFor="let option of createProgramDurationOptions" [ngValue]="option">
-            {{ option }} {{ (option === 1 ? 'WEEK' : 'WEEKS') | translate }}
-          </option>
-        </select>
+        <div class="calendar-create-select">
+          <select class="text-input" [(ngModel)]="createProgramDurationWeeks">
+            <option *ngFor="let option of createProgramDurationOptions" [ngValue]="option">
+              {{ option }} {{ (option === 1 ? 'WEEK' : 'WEEKS') | translate }}
+            </option>
+          </select>
+        </div>
       </div>
 
       <app-assign-schedule

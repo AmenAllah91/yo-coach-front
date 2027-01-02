@@ -353,14 +353,15 @@
 
             <ng-container *ngIf="isFullMealPlan && meal.foods?.length && !macrosOnly(meal)">
               <p *ngIf="isRecipe(meal)" class="yc-overline recipe-label">{{ t('Ingredients', 'Ingrédients') }}</p>
-              <div *ngFor="let food of meal.foods; let f = index" class="food-row">
+              <div *ngFor="let food of meal.foods; let f = index" class="food-row" [class.is-not-eaten]="foodNotEaten(meal, food)">
                 <span class="food-row__image">
                   <img *ngIf="foodImage(food) as image; else foodFallback" [src]="image" alt="" loading="lazy" />
                   <ng-template #foodFallback><span class="food-row__fallback" [style.--tint]="foodTint(f)"><i-feather name="utensils"></i-feather></span></ng-template>
                 </span>
                 <span class="food-row__copy">
                   <span class="food-row__name"><strong>{{ capitalize(food.name || food.foodRef?.name) }}</strong>  ·  {{ quantity(food.quantity) }} {{ foodUnit(food) }}</span>
-                  <span class="food-row__macros"><strong>{{ number(foodMacros(food).calories) }} kcal</strong>   P {{ number(foodMacros(food).protein) }}g · C {{ number(foodMacros(food).carbs) }}g · F {{ number(foodMacros(food).fat) }}g</span>
+                  <span *ngIf="foodNotEaten(meal, food); else foodMacrosLine" class="food-row__not-eaten">{{ t('Not eaten', 'Pas mangé') }}</span>
+                  <ng-template #foodMacrosLine><span class="food-row__macros"><strong>{{ number(foodMacros(food).calories) }} kcal</strong>   P {{ number(foodMacros(food).protein) }}g · C {{ number(foodMacros(food).carbs) }}g · F {{ number(foodMacros(food).fat) }}g</span></ng-template>
                 </span>
                 <button *ngIf="canSwap(food)" type="button" class="swap-btn" [disabled]="loadingSwapFoodId === food.id || replacingFoodId === food.id" (click)="openSwap(meal, food)">
                   <span *ngIf="loadingSwapFoodId === food.id || replacingFoodId === food.id" class="yc-spinner"></span>
@@ -504,7 +505,21 @@
           <span class="report-option__icon" [style.background]="reportStatus === option.value ? option.color : null"><i-feather [name]="option.icon"></i-feather></span>
           <span><strong>{{ option.title }}</strong><small>{{ option.subtitle }}</small></span>
         </button>
-        <ng-container *ngIf="reportStatus === 'MODIFIED'">
+        <ng-container *ngIf="reportStatus === 'MODIFIED' && reportTicksFoods">
+          <label class="yc-label report__label">{{ t('What did you eat?', 'Qu’avez-vous mangé ?') }}</label>
+          <p class="report__hint">{{ t('Untick what you did not eat.', 'Décochez ce que vous n’avez pas mangé.') }}</p>
+          <div class="report-foods">
+            <button *ngFor="let food of reportFoods" type="button" class="report-food" role="checkbox"
+                    [attr.aria-checked]="!reportNotEaten.has(food.id + '')" [class.is-left-out]="reportNotEaten.has(food.id + '')"
+                    [attr.data-food]="food.id" (click)="toggleReportFood(food)">
+              <span class="report-food__box"><i-feather *ngIf="!reportNotEaten.has(food.id + '')" name="check"></i-feather></span>
+              <span class="report-food__name"><strong>{{ capitalize(food.name || food.foodRef?.name) }}</strong>  ·  {{ quantity(food.quantity) }} {{ foodUnit(food) }}</span>
+              <span class="report-food__kcal">{{ number(foodMacros(food).calories) }} kcal</span>
+            </button>
+          </div>
+          <p *ngIf="reportAllLeftOut" class="report__none">{{ t('Nothing eaten? Choose “Skipped”.', 'Rien mangé ? Choisissez « Sauté ».') }}</p>
+        </ng-container>
+        <ng-container *ngIf="reportStatus === 'MODIFIED' && !reportTicksFoods">
           <label class="yc-label report__label">{{ t('You ate about…', 'Vous en avez mangé environ…') }}</label>
           <div class="report-portions">
             <button *ngFor="let part of portionOptions" type="button" class="report-portion" [class.selected]="reportPortion === part.value"
@@ -516,7 +531,7 @@
                   [placeholder]="t('Anything your coach should know about this meal...', 'Ce que votre coach devrait savoir sur ce repas...')"></textarea>
         <div class="sheet-actions">
           <button type="button" class="yc-btn yc-btn--secondary" (click)="reportMeal = null">{{ t('Cancel', 'Annuler') }}</button>
-          <button type="button" class="yc-btn yc-btn--brand" (click)="saveReport()">{{ t('Save report', 'Enregistrer le rapport') }}</button>
+          <button type="button" class="yc-btn yc-btn--brand" [disabled]="!reportCanSave" (click)="saveReport()">{{ t('Save report', 'Enregistrer le rapport') }}</button>
         </div>
       </div>
     </section>

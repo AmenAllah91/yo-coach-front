@@ -12,14 +12,20 @@ import { AdminCoach, AdminCoachesService, CoachFilters, CoachPage, CoachInvoice,
 import { AdminBillingService, SalesPlan } from '../../../service/admin-billing.service';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { FoundingBadgeComponent } from '@shared/components/founding-badge/founding-badge.component';
+import { FenkoGiftAdminComponent } from './fenko-gift-admin.component';
+import { CoachFeatureGiftsComponent } from './coach-feature-gifts.component';
+import { CoachActivityComponent } from './coach-activity.component';
+import { seenAgo } from '../../../service/admin-activity.service';
+import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-admin-coaches', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent, FoundingBadgeComponent],
+  imports: [PaginationComponent, CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent, FoundingBadgeComponent, FenkoGiftAdminComponent, CoachActivityComponent, CoachFeatureGiftsComponent],
   templateUrl: './admin-coaches.component.html', styleUrl: './admin-coaches.component.scss'
 })
 export class AdminCoachesComponent implements OnInit {
-  filters: CoachFilters = { search: '', account: '', trial: '', planId: '', usage:'', founding: '', page: 0, size: 10 };
+  filters: CoachFilters = { search: '', account: '', trial: '', planId: '', usage:'', founding: '', sort: '', page: 0, size: 10 };
   /** The Founding Coach badge being saved (2026-12-18). */
   foundingBusy = false;
   foundingError = false;
@@ -88,7 +94,10 @@ export class AdminCoachesComponent implements OnInit {
     this.service.subscriptionChange(this.coach.id,this.billingAction!,{subscriptionId:s.subscriptionId,expectedPlanId:s.planId,expectedStatus:s.status,
       expectedTrialEnd:s.trialEndsAt,reason:this.billingReason.trim(),newPlanId:this.billingAction==='ASSIGN_PLAN'?Number(this.newPlanId):null,days:this.billingAction==='EXTEND_TRIAL'?this.extendDays:this.billingAction==='DEFER_CUTOFF'?this.deferDays:null})
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:()=>{this.billingBusy=false;this.closeBillingAction();this.billingSuccess=true;this.reload$.next();},
-        error:e=>{this.billingBusy=false;this.billingError=this.billingAction==='DEFER_CUTOFF'&&e.status===409&&!/refresh/i.test(e?.error?.message||'')?'COACH_DEFER_NOT_POSSIBLE'
+        // Audit 2026-12-29 (G5): Support never on its own account, 30 days of extension in all for one coach.
+        error:e=>{this.billingBusy=false;this.billingError=this.billingAction==='EXTEND_TRIAL'&&e.status===403?'COACH_EXTEND_NOT_OWN'
+          :this.billingAction==='EXTEND_TRIAL'&&e.status===409&&/Support can add/.test(e?.error?.message||'')?'COACH_EXTEND_SUPPORT_MAX'
+          :this.billingAction==='DEFER_CUTOFF'&&e.status===409&&!/refresh/i.test(e?.error?.message||'')?'COACH_DEFER_NOT_POSSIBLE'
           :e.status===409?'COACH_BILLING_CONFLICT':e.status===400?'COACH_BILLING_INVALID':'COACH_BILLING_ACTION_ERROR';}});
   }
   billingTitle(action:string|null) {return action==='ASSIGN_PLAN'?'COACH_ASSIGN_PLAN':action==='DEFER_CUTOFF'?'COACH_DEFER_CUTOFF':'COACH_EXTEND_TRIAL';}
@@ -149,6 +158,7 @@ export class AdminCoachesComponent implements OnInit {
     const query = this.route.snapshot.queryParamMap;
     this.filters = { search: query.get('search') || '', account: query.get('account') || '',
       trial: query.get('trial') || '', planId: query.get('planId') || '', usage:query.get('usage')||'', founding: query.get('founding') || '',
+      sort: query.get('sort') || '',
       page: Math.max(0, Math.floor(Number(query.get('page')) || 0)), size: 10 };
     this.listQuery = { ...this.filters };
     this.detailId = this.route.snapshot.paramMap.get('id');
@@ -171,7 +181,9 @@ export class AdminCoachesComponent implements OnInit {
   }
   search(value: string): void { this.filters.search = value; this.search$.next(value); }
   applyFilters(): void { this.filters.page = 0; this.reload$.next(); }
-  reset(): void { this.filters = { search: '', account: '', trial: '', planId: '', usage:'', founding: '', page: 0, size: 10 }; this.reload$.next(); }
+  reset(): void { this.filters = { search: '', account: '', trial: '', planId: '', usage:'', founding: '', sort: '', page: 0, size: 10 }; this.reload$.next(); }
+  /** Activité des coachs (2026-12-28): « Il y a 3 h ». */
+  seen(iso: string | null | undefined) { return seenAgo(iso); }
   /** Gives or takes away the Founding Coach badge, after a confirmation (2026-12-18). */
   async toggleFounding(): Promise<void> {
     const coach = this.coach;
@@ -228,7 +240,9 @@ export class AdminCoachesComponent implements OnInit {
   }
   refresh(): void { if (!this.actionBusy&&!this.billingBusy) { this.closeAccountAction();this.closeBillingAction(); this.actionSuccess = false;this.billingSuccess=false; this.reload$.next(); } }
   page(delta: number): void { this.filters.page += delta; this.reload$.next(); }
-  goBack(): void { this.location.back(); }
+  goToPage(page: number): void { this.filters.page = page; this.reload$.next(); }
+  get pageCount(): number { return this.result ? Math.ceil(this.result.totalElements / this.filters.size) : 0; }
+  goBack(): void { goBackInApp('/'); }
   label(group: string, value: string | null | undefined): string { return `COACH_${group}_${value || 'NONE'}`; }
   initials(name: string): string { return (name || '').split(' ').filter(Boolean).slice(0, 2).map(v => v[0]).join('').toUpperCase(); }
   limit(coach: AdminCoach): string {

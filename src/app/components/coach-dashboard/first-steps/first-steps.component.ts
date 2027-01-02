@@ -12,6 +12,8 @@ import {
 } from '../../../service/coach-guide.service';
 import { AddClientModalComponent } from '../../clients/add-client-modal/add-client-modal.component';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
+import { ShowMeService } from 'app/components/show-me/show-me.service';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 
 /**
  * What the dashboard opens for a « start for real » step (2026-12-20): the nutrition chooser of « Nouveau », or the
@@ -27,7 +29,7 @@ export type FirstStepsAction = 'nutrition-plan' | 'assign-workout' | 'assign-nut
 @Component({
   selector: 'app-first-steps',
   standalone: true,
-  imports: [CommonModule, TranslateModule, AddClientModalComponent],
+  imports: [DeleteDialogComponent, CommonModule, TranslateModule, AddClientModalComponent],
   templateUrl: './first-steps.component.html',
   styleUrl: './first-steps.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +50,8 @@ export class FirstStepsComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    // 2026-12-29: the guides read, so a step whose guide cannot be done here shows no « Montre-moi ».
+    void this.guides.load().then(() => this.cdr.markForCheck());
   }
 
   load(): void {
@@ -68,6 +72,7 @@ export class FirstStepsComponent implements OnInit {
 
   /** Feature switches (2026-12-11): the AI step goes away while the admin turned the AI off. */
   private readonly switches = inject(FeatureSwitchService);
+  private readonly guides = inject(ShowMeService);
 
   get discoverSteps(): CoachGuideStep<string>[] {
     const steps = this.status?.discover ?? [];
@@ -131,6 +136,32 @@ export class FirstStepsComponent implements OnInit {
       case 'ASSIGN': this.startAction.emit(this.assignNutrition ? 'assign-nutrition' : 'assign-workout'); break;
       case 'CHECKIN': this.startAction.emit('checkin'); break;
     }
+  }
+
+  /** « Montre-moi » (2026-12-28): the guide of the step, shown on the page. */
+  showMe(step: CoachGuideStartStep): void {
+    void this.guides.show(this.guideOf(step), null, 'first-steps');
+  }
+
+  /**
+   * 2026-12-29: the button only while the guide can be done (the questionnaires out of the offer: no « Montre-moi » for
+   * that step). Guides not read yet: shown, the guide says if it cannot be done.
+   */
+  showMeHere(step: CoachGuideStartStep): boolean {
+    const guide = this.guides.guide(this.guideOf(step));
+    return !guide || this.guides.isAvailable(guide);
+  }
+
+  private guideOf(step: CoachGuideStartStep): string {
+    const guides: Record<CoachGuideStartStep, string> = {
+      PROFILE: 'profile-photo',
+      WORKOUT_PROGRAM: 'create-program',
+      NUTRITION_PLAN: 'create-meal-plan',
+      INVITE: 'invite-client',
+      ASSIGN: this.assignNutrition ? 'assign-meal-plan' : 'assign-program',
+      CHECKIN: 'send-questionnaire',
+    };
+    return guides[step];
   }
 
   /**

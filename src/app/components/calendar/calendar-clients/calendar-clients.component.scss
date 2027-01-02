@@ -3,7 +3,7 @@
 .calendar-wrapper {
   margin: 0 auto;
   padding: 24px;
-  background-color: light-dark(#f5f7fb, #16191e);
+  background-color: light-dark(#f5f7fb, #0f1828);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
   sans-serif;
   color: light-dark(#111827, #e8ecf6);
@@ -50,16 +50,16 @@
 }
 
 .nav-button:hover {
-  background-color: light-dark(#e5e7eb, #2c3035);
+  background-color: light-dark(#e5e7eb, #1b2a40);
 }
 
 /* « Aujourd'hui » next to the arrows; grey when today is already on the screen. */
 .today-button {
   margin-inline-start: 4px;
   padding: 5px 12px;
-  border: 1px solid light-dark(#d9dee5, #34393f);
+  border: 1px solid light-dark(#d9dee5, #24344c);
   border-radius: 999px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#0f6f93, #6abce3);
   font-size: 13px;
   font-weight: 600;
@@ -87,8 +87,8 @@
 
 .toggle-group {
   display: flex;
-  background-color: light-dark(#ffffff, #1d2125);
-  border: 2px solid light-dark(#e5e7eb, #34393f);
+  background-color: light-dark(#ffffff, #121e32);
+  border: 2px solid light-dark(#e5e7eb, #24344c);
   border-radius: 999px;
   padding: 4px;
   gap: 4px;
@@ -109,7 +109,7 @@
 }
 
 .toggle-button:hover {
-  background-color: light-dark(#f3f4f6, #15181c);
+  background-color: light-dark(#f3f4f6, #0c1526);
 }
 
 .toggle-button-active {
@@ -120,9 +120,9 @@
 /* ========= VUE MOIS ========= */
 
 .calendar-month {
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   border-radius: 12px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.04),
     0 1px 3px rgba(0, 0, 0, 0.08);
@@ -132,8 +132,8 @@
 .month-header-row {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  background-color: light-dark(#f3f4f6, #15181c);
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
+  background-color: light-dark(#f3f4f6, #0c1526);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
 }
 
 .month-header-cell {
@@ -148,9 +148,9 @@
 
 .month-cell {
   min-height: 120px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   padding: 8px;
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   position: relative;
   z-index: 0;
   transition:
@@ -160,13 +160,13 @@
 }
 
 .month-cell:hover {
-  background-color: light-dark(#f9fafb, #171b1f);
+  background-color: light-dark(#f9fafb, #0f1a2c);
 }
 
 .month-cell-empty {
   min-height: 120px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
-  background-color: light-dark(#f9fafb, #171b1f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
+  background-color: light-dark(#f9fafb, #0f1a2c);
 }
 
 .month-cell.is-today {
@@ -230,7 +230,7 @@
 }
 
 .icon-button:hover {
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
@@ -259,7 +259,7 @@
     background-color 0.15s ease,
     border-color 0.15s ease;
   border-inline-start: 4px solid transparent;
-  background-color: light-dark(#f9fafb, #171b1f);
+  background-color: light-dark(#f9fafb, #0f1a2c);
 }
 
 .card:hover {
@@ -403,20 +403,20 @@
 }
 
 .copy-secondary {
-  background-color: light-dark(#e5e7eb, #2c3035);
+  background-color: light-dark(#e5e7eb, #1b2a40);
   color: light-dark(#374151, #d1d6df);
 }
 
 .copy-secondary:hover {
-  background-color: light-dark(#d1d5db, #36393e);
+  background-color: light-dark(#d1d5db, #233657);
 }
 
 /* ========= VUE SEMAINE ========= */
 
 .calendar-week {
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   border-radius: 12px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   overflow: hidden;
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.04),
@@ -429,9 +429,9 @@
 }
 
 .week-column {
-  border-inline-end: 1px solid light-dark(#e5e7eb, #34393f);
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
-  background-color: light-dark(#ffffff, #1d2125);
+  border-inline-end: 1px solid light-dark(#e5e7eb, #24344c);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
+  background-color: light-dark(#ffffff, #121e32);
   display: flex;
   flex-direction: column;
   min-height: 260px;
@@ -449,8 +449,8 @@
 
 .week-column-header {
   padding: 10px 10px 8px 10px;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
-  background-color: light-dark(#f9fafb, #171b1f);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
+  background-color: light-dark(#f9fafb, #0f1a2c);
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -502,9 +502,9 @@
 /* ========= VUE JOUR ========= */
 
 .calendar-day {
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   border-radius: 12px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.04),
     0 1px 3px rgba(0, 0, 0, 0.08);
@@ -512,7 +512,7 @@
 
 .day-header {
   padding: 16px 20px;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -653,7 +653,7 @@
 }
 
 .modal-container {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   border-radius: 16px;
   box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
   width: 100%;
@@ -665,7 +665,7 @@
 
 .modal-header {
   padding: 24px;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -690,11 +690,11 @@
 
 .modal-footer {
   padding: 16px 24px 20px;
-  border-top: 1px solid light-dark(#e5e7eb, #34393f);
+  border-top: 1px solid light-dark(#e5e7eb, #24344c);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  background: light-dark(#f9fafb, #171b1f);
+  background: light-dark(#f9fafb, #0f1a2c);
 }
 
 /* ========= ICON BUTTONS ========= */
@@ -720,7 +720,7 @@
 }
 
 .icon-button-circle:hover {
-  background: light-dark(#f3f4f6, #15181c);
+  background: light-dark(#f3f4f6, #0c1526);
 }
 
 .icon-button-small {
@@ -754,7 +754,7 @@
 .text-input {
   width: 100%;
   border-radius: 8px;
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   padding: 8px 10px;
   font-size: 14px;
   outline: none;
@@ -811,13 +811,13 @@
 }
 
 .button-secondary {
-  background: light-dark(#ffffff, #1d2125);
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  background: light-dark(#ffffff, #121e32);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   color: light-dark(#374151, #d1d6df);
 }
 
 .button-secondary:hover {
-  background: light-dark(#f9fafb, #171b1f);
+  background: light-dark(#f9fafb, #0f1a2c);
 }
 
 .button-save {
@@ -833,7 +833,7 @@
 }
 
 .button-save:disabled {
-  background: light-dark(#d1d5db, #36393e);
+  background: light-dark(#d1d5db, #233657);
   cursor: not-allowed;
 }
 
@@ -844,7 +844,7 @@
 /* ========= DELETE MODAL ========= */
 
 .delete-modal {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   border-radius: 16px;
   padding: 20px 20px 18px;
   width: 100%;
@@ -1015,7 +1015,7 @@
   align-items: center;
   gap: 5px;
   margin-inline-start: auto;
-  background: light-dark(#f9fafb, #171b1f);
+  background: light-dark(#f9fafb, #0f1a2c);
   color: light-dark(#111827, #e8ecf6);
   font-size: 11px;
   font-weight: 500;
@@ -1026,7 +1026,7 @@
 }
 
 .video-youtube-btn:hover {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
 }
 
 .video-youtube-btn svg {
@@ -1068,7 +1068,7 @@
   align-items: center;
   gap: 5px;
   margin-inline-start: auto;
-  background: light-dark(#f9fafb, #171b1f);
+  background: light-dark(#f9fafb, #0f1a2c);
   color: light-dark(#111827, #e8ecf6);
   font-size: 11px;
   font-weight: 500;
@@ -1079,7 +1079,7 @@
 }
 
 .video-youtube-btn:hover {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
 }
 
 .video-youtube-btn svg {
@@ -1147,7 +1147,7 @@
 
 .calendar-wrapper {
   padding: 28px 22px 24px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
 }
 
 .calendar-header {
@@ -1162,7 +1162,7 @@
 }
 
 .toggle-group {
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 6px;
   padding: 4px;
   gap: 2px;
@@ -1175,10 +1175,22 @@
   color: light-dark(#0f172a, #e8ecf6);
 }
 
-.toggle-button-active {
+.toggle-button-active,
+.toggle-button.toggle-button-active:hover {
   background: #41afd8;
   color: #ffffff;
   font-weight: 700;
+}
+
+/* 2026-12-30: a click left the browser's thick ring around the button (the site-wide `button:focus` outline), so the
+   choice just clicked looked like an empty box. The ring now shows for the keyboard only, in the logo's blue. */
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+button:focus-visible {
+  outline: 2px solid #44b4df;
+  outline-offset: 2px;
 }
 
 .select-client-state {
@@ -1188,9 +1200,9 @@
   align-items: center;
   gap: 10px;
   padding: 32px 20px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 6px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#64748b, #a5abb4);
   text-align: center;
 }
@@ -1218,9 +1230,9 @@
   max-width: 360px;
   margin-top: 8px;
   padding: 9px 12px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 6px;
-  background: light-dark(#ffffff, #15181c);
+  background: light-dark(#ffffff, #0c1526);
   color: light-dark(#0f172a, #e8ecf6);
   font-size: 14px;
   outline: none;
@@ -1322,9 +1334,9 @@
   align-items: center;
   gap: 6px;
   padding: 16px 10px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 8px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: inherit;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
@@ -1399,9 +1411,9 @@
 .client-picker__step {
   width: 28px;
   height: 38px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 6px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#4b5563, #bfc5cd);
   font-size: 18px;
   cursor: pointer;
@@ -1418,9 +1430,9 @@
   align-items: center;
   gap: 5px;
   padding: 0 10px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 6px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#0f6f93, #6abce3);
   font-size: 13px;
   font-weight: 600;
@@ -1461,9 +1473,9 @@
   align-items: center;
   gap: 8px;
   padding-block: 0 0; padding-inline: 6px 10px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 6px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#0f172a, #e8ecf6);
   font-size: 14px;
   font-weight: 600;
@@ -1497,9 +1509,9 @@
   width: 300px;
   max-width: calc(100vw - 32px);
   padding: 8px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 8px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
 
   .client-picker__search {
@@ -1528,7 +1540,7 @@
 
   &:hover,
   &:focus-visible {
-    background: light-dark(#f1f5f9, #262b31);
+    background: light-dark(#f1f5f9, #1a2842);
     outline: none;
   }
 
@@ -1602,7 +1614,7 @@
 }
 
 .month-header-row {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
 }
 
 .month-header-cell {
@@ -1617,16 +1629,16 @@
   min-width: 0;
   min-height: 206px;
   padding: 12px 10px 10px;
-  border-color: light-dark(#dfe4ea, #363a3e);
+  border-color: light-dark(#dfe4ea, #233657);
 }
 
 .month-cell:hover {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
 }
 
 .month-cell.is-today {
   background: light-dark(#e8f3ff, #203143);
-  border-color: light-dark(#dfe4ea, #363a3e);
+  border-color: light-dark(#dfe4ea, #233657);
 }
 
 .cell-header {
@@ -1849,7 +1861,7 @@
 .card.card-empty-day {
   border-style: dashed !important;
   border-color: light-dark(#c7d5ea, #373d48) !important;
-  background: light-dark(#f8fbff, #181b1f) !important;
+  background: light-dark(#f8fbff, #10192b) !important;
   color: light-dark(#475569, #bfc5ce);
   cursor: pointer;
 }
@@ -1870,7 +1882,7 @@
 
 .card.card-empty-day:hover {
   border-color: #44b4df !important;
-  background: light-dark(#f8fdff, #1c2024) !important;
+  background: light-dark(#f8fdff, #131e31) !important;
   box-shadow: none !important;
 }
 
@@ -1935,7 +1947,7 @@
   padding: 10px 12px !important;
   border: 1px solid light-dark(#dbe7f1, #313a42) !important;
   border-radius: 6px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
@@ -1970,6 +1982,41 @@
   width: min(640px, calc(100vw - 32px));
 }
 
+/* The name and the duration: one height, one white box (Safari drew the duration as a flat system list, 2026-12-29). */
+.calendar-create-program-modal .text-input {
+  height: 42px;
+  padding: 0 12px;
+  background-color: light-dark(#fff, #121e32);
+  color: light-dark(#0f172a, #e8ecf6);
+  font-size: 14px;
+}
+
+.calendar-create-select {
+  position: relative;
+}
+
+.calendar-create-select select.text-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-inline-end: 40px;
+  cursor: pointer;
+}
+
+/* Our own arrow, on the reading side's end (right, left in Arabic). */
+.calendar-create-select::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 12px;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  background: light-dark(#64748b, #a5abb4);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+
 /* S26: « + » on a day without program, two choices (the library, an empty program) as the cards of the kinds below. */
 .calendar-add-choice {
   width: min(520px, calc(100vw - 32px));
@@ -1990,7 +2037,7 @@
   margin: 6px 0 12px;
   border: 1px solid light-dark(#dbe4ef, #333a43);
   border-radius: 8px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: light-dark(#475569, #bfc5ce);
   font-size: 14px;
   font-weight: 700;
@@ -2006,21 +2053,25 @@
   font-size: 13px;
 }
 
+/* The logo's blue, softly (was a royal blue foreign to the site, 2026-12-29); the text as the « Du … au … » line above. */
 .calendar-create-info {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 54px;
-  padding: 0 18px;
-  border: 1px solid light-dark(#bfdbfe, #324966);
-  border-radius: 8px;
-  background: light-dark(#eff6ff, #242f3d);
-  color: light-dark(#1d4ed8, #8bb0ff);
-  font-size: 14px;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid light-dark(rgba(24, 170, 232, 0.3), rgba(24, 170, 232, 0.32));
+  border-radius: 10px;
+  background: light-dark(rgba(24, 170, 232, 0.07), rgba(24, 170, 232, 0.1));
+  color: light-dark(#334155, #d1d7e0);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .calendar-create-info .material-icons {
+  flex: none;
   font-size: 20px;
+  color: var(--yc-logo-blue, #18aae8);
 }
 
 /* The kind of a nutrition program: 3 choices side by side (one under the other on a phone), the brand's blue when chosen. */
@@ -2039,7 +2090,7 @@
   padding: 12px 14px;
   border: 1px solid light-dark(#dbe4ef, #333a43);
   border-radius: 10px;
-  background: light-dark(#ffffff, #171a1f);
+  background: light-dark(#ffffff, #10192a);
   color: light-dark(#0f172a, #e6e8eb);
   text-align: start;
   cursor: pointer;
@@ -2129,7 +2180,7 @@
   &.is-empty { color: light-dark(#b45309, #f68f54); }
   &.is-rest { font-weight: 500; }
 }
-.card.card-free-day { background: light-dark(#f8fafc, #171a1f); }
+.card.card-free-day { background: light-dark(#f8fafc, #10192a); }
 
 /* A rest day says it in the coach's language (title « Récupération », status « Jour de repos »), not with an English
    label added by CSS. */
@@ -2198,7 +2249,7 @@
 /* The files in the brand's color, all alike: the name, « Début » and « Fin » tell them apart. */
 .cal-band,
 .day-file {
-  --band-bg: light-dark(#eef7fc, #13191d);
+  --band-bg: light-dark(#eef7fc, #0f1726);
   --band-border: light-dark(#cde9f6, #2e3b41);
   --band-strong: #44b4df;
   --band-text: light-dark(#0f172a, #e8ecf6);
@@ -2440,7 +2491,7 @@
   padding: 3px 7px;
   border: 1px solid light-dark(#cde9f6, #2e3b41);
   border-radius: 6px;
-  background: light-dark(#eef7fc, #13191d);
+  background: light-dark(#eef7fc, #0f1726);
   color: light-dark(#0f172a, #e8ecf6);
   font: inherit;
   font-size: 11px;
@@ -2463,6 +2514,46 @@
   white-space: nowrap;
 }
 
+/* Audit PDF/Excel du calendrier 2026-12-25 (point 1): the client ticked « J'ai fait » (green) or not (grey, a past day). */
+.wr-file .material-icons.wr-file__state {
+  margin-inline-start: auto;
+  font-size: 14px;
+}
+
+.wr-file.is-done {
+  border-color: light-dark(#bbf7d0, #1f4d33);
+  background: light-dark(#f0fdf4, #0f1f17);
+}
+
+.wr-file.is-done .material-icons.wr-file__state,
+.wl-file.is-done .wl-file__state,
+.day-file.is-done .day-file__state {
+  color: light-dark(#15803d, #86efac);
+}
+
+.wr-file.is-unticked .material-icons.wr-file__state,
+.wl-file.is-unticked .wl-file__state,
+.day-file.is-unticked .day-file__state {
+  color: light-dark(#64748b, #94a3b8);
+}
+
+.wl-file__state {
+  margin-inline-start: 4px;
+  font-weight: 600;
+}
+
+.day-file__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.day-file__state .material-icons {
+  font-size: 15px;
+}
+
 /* ========= The week in rows (backlog-programmes.md, calendar lot C, L1) =========
    One row per subject (workout, nutrition, tasks, check-ins), one column per day; the file bands over the row of
    their type. A cell says the day's state by its color. */
@@ -2479,7 +2570,7 @@
 }
 
 .wr-section {
-  border-top: 1px solid light-dark(#e5e7eb, #34393f);
+  border-top: 1px solid light-dark(#e5e7eb, #24344c);
 }
 
 .wr-label {
@@ -2488,8 +2579,8 @@
   align-items: center;
   gap: 6px;
   padding: 8px 10px;
-  border-inline-end: 1px solid light-dark(#e5e7eb, #34393f);
-  background: light-dark(#f8fafc, #171a1f);
+  border-inline-end: 1px solid light-dark(#e5e7eb, #24344c);
+  background: light-dark(#f8fafc, #10192a);
   color: light-dark(#334155, #d1d7e0);
   font-size: 12px;
   font-weight: 700;
@@ -2507,8 +2598,8 @@
   gap: 6px;
   padding: 10px 4px;
   border: 0;
-  border-inline-start: 1px solid light-dark(#eef1f4, #32373c);
-  background: light-dark(#ffffff, #1d2125);
+  border-inline-start: 1px solid light-dark(#eef1f4, #213353);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#475569, #bfc5ce);
   font: inherit;
   cursor: pointer;
@@ -2549,7 +2640,7 @@
   min-width: 0;
   min-height: 64px;
   padding: 6px;
-  border-inline-start: 1px solid light-dark(#eef1f4, #32373c);
+  border-inline-start: 1px solid light-dark(#eef1f4, #213353);
 }
 
 .wr-cell--small {
@@ -2557,7 +2648,7 @@
 }
 
 .wr-cell.is-today {
-  background: light-dark(#f3f9ff, #161a1e);
+  background: light-dark(#f3f9ff, #101829);
 }
 
 .wr-cell.is-selected {
@@ -2578,9 +2669,9 @@
   flex-direction: column;
   gap: 2px;
   padding: 6px 7px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 6px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#334155, #d1d7e0);
   font-size: 11px;
   line-height: 1.3;
@@ -2652,7 +2743,7 @@
   overflow: hidden;
   border-radius: 50%;
   background: #44b4df;
-  box-shadow: 0 0 0 1.5px light-dark(#ffffff, #1d2125);
+  box-shadow: 0 0 0 1.5px light-dark(#ffffff, #121e32);
   color: #fff;
   font-size: 8px;
   font-weight: 800;
@@ -2803,7 +2894,7 @@
   height: 8px;
   border-radius: 50%;
   background: #44b4df;
-  box-shadow: 0 0 0 2px light-dark(#ffffff, #1d2125);
+  box-shadow: 0 0 0 2px light-dark(#ffffff, #121e32);
 }
 
 @keyframes new-note-pulse {
@@ -2819,7 +2910,7 @@
   align-items: center;
   gap: 6px 10px;
   padding: 8px 12px;
-  border-top: 1px solid light-dark(#eef2f7, #2b3035);
+  border-top: 1px solid light-dark(#eef2f7, #1d2d49);
   color: light-dark(#64748b, #a5abb4);
   font-size: 12px;
 
@@ -2895,9 +2986,9 @@
   align-items: center;
   gap: 4px;
   padding-block: 3px 3px; padding-inline: 5px 8px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 999px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#334155, #d1d7e0);
   font-size: 11px;
   font-weight: 600;
@@ -2952,7 +3043,7 @@
 /* A rest day and a day to fill read lighter than a workout. */
 .wr-card.st-rest {
   border-style: dashed;
-  background: light-dark(#fafbfc, #181b1f);
+  background: light-dark(#fafbfc, #10192b);
 }
 
 .wr-card.st-rest .wr-card__title {
@@ -2977,9 +3068,9 @@
 .day-panel {
   margin-top: 12px;
   padding: 16px 18px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 12px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#0f172a, #e8ecf6);
 }
 
@@ -3032,9 +3123,9 @@
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 8px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#0f172a, #e8ecf6);
   font: inherit;
   font-size: 13px;
@@ -3047,7 +3138,7 @@
 }
 
 .dp-button:hover {
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
 }
 
 .dp-button--main {
@@ -3074,7 +3165,7 @@
 
 .dp-block {
   padding: 14px 0 4px;
-  border-top: 1px solid light-dark(#eef1f4, #32373c);
+  border-top: 1px solid light-dark(#eef1f4, #213353);
 }
 
 .day-panel .day-file + .dp-block,
@@ -3115,9 +3206,9 @@
   align-items: center;
   gap: 4px;
   padding-block: 3px 3px; padding-inline: 6px 9px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 999px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#334155, #d1d7e0);
   font-size: 11.5px;
   font-weight: 600;
@@ -3138,11 +3229,11 @@
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   padding: 7px 4px;
-  border-bottom: 1px solid light-dark(#f1f5f9, #31363b);
+  border-bottom: 1px solid light-dark(#f1f5f9, #203251);
 }
 
 .dp-grid__head {
-  border-bottom-color: light-dark(#e5e7eb, #34393f);
+  border-bottom-color: light-dark(#e5e7eb, #24344c);
   color: light-dark(#64748b, #a5abb4);
   font-size: 11px;
   font-weight: 700;
@@ -3282,7 +3373,7 @@
   align-items: center;
   gap: 4px 8px;
   padding: 7px 0;
-  border-bottom: 1px solid light-dark(#f1f5f9, #31363b);
+  border-bottom: 1px solid light-dark(#f1f5f9, #203251);
   font-size: 13px;
 }
 
@@ -3308,13 +3399,19 @@
   font-size: 12px;
 }
 
+/* 2027-01-02: foods of a « modified » meal the client did not eat. */
+.dp-meal__not-eaten {
+  color: light-dark(#b45309, #f0b45a);
+  font-weight: 600;
+}
+
 /* Nothing planned that day: add a workout or a nutrition day. */
 .dp-adds {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   padding: 14px 0 4px;
-  border-top: 1px solid light-dark(#eef1f4, #32373c);
+  border-top: 1px solid light-dark(#eef1f4, #213353);
 }
 
 .day-panel__head + .dp-adds,
@@ -3329,7 +3426,7 @@
   padding: 9px 14px;
   border: 1px dashed light-dark(#b9e1f2, #294d5b);
   border-radius: 8px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#1f87b3, #59b8e6);
   font: inherit;
   font-size: 13px;
@@ -3339,7 +3436,7 @@
 
 .dp-add:hover {
   border-color: #44b4df;
-  background: light-dark(#f4fafd, #171a1e);
+  background: light-dark(#f4fafd, #101829);
 }
 
 .dp-add .material-icons {
@@ -3360,6 +3457,40 @@
 
 .day-panel .day-file {
   margin-top: 10px;
+}
+
+/* « Retirer ce questionnaire » / « Arrêter les envois » under its line (2026-12-29), red like « Retirer ce programme ». */
+.dp-ck-actions {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+
+.dp-ck-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: light-dark(#d93a3a, #ff8077);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  .material-icons {
+    font-size: 16px;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.dp-ck-busy {
+  color: light-dark(#64748b, #a5abb4);
+  font-size: 12px;
 }
 
 /* ========= The week's tools and the detail of the days (lot C, C4) ========= */
@@ -3409,8 +3540,8 @@
     width: min(480px, 38vw);
     overflow-y: auto;
     overscroll-behavior: contain;
-    border-inline-start: 1px solid light-dark(#e5e7eb, #34393f);
-    background: light-dark(#ffffff, #1d2125);
+    border-inline-start: 1px solid light-dark(#e5e7eb, #24344c);
+    background: light-dark(#ffffff, #121e32);
     box-shadow: -12px 0 32px rgba(15, 23, 42, 0.1);
     animation: side-in 0.22s ease-out both;
 
@@ -3427,8 +3558,8 @@
       z-index: 2;
       margin: -16px -18px 6px;
       padding: 16px 18px 10px;
-      border-bottom: 1px solid light-dark(#eef2f7, #2b3035);
-      background: light-dark(#ffffff, #1d2125);
+      border-bottom: 1px solid light-dark(#eef2f7, #1d2d49);
+      background: light-dark(#ffffff, #121e32);
     }
 
     .dp-grid__head,
@@ -3613,7 +3744,7 @@
 }
 
 .month-follow .month-cell:hover {
-  background: light-dark(#f7fbfd, #171b1f);
+  background: light-dark(#f7fbfd, #0f1a2c);
 }
 
 .month-follow .month-cell:focus-visible {
@@ -3622,7 +3753,7 @@
 }
 
 .month-follow .month-cell.is-today {
-  background: light-dark(#f2f9fd, #151a1d);
+  background: light-dark(#f2f9fd, #0f1828);
 }
 
 .month-follow .cell-header {
@@ -3646,8 +3777,8 @@
 }
 
 .month-header-rate {
-  background: light-dark(#fafcfd, #181b20);
-  border-inline-start: 1px solid light-dark(#dfe4ea, #363a3e);
+  background: light-dark(#fafcfd, #111a2b);
+  border-inline-start: 1px solid light-dark(#dfe4ea, #233657);
 }
 
 .month-rate {
@@ -3658,8 +3789,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid light-dark(#dfe4ea, #363a3e);
-  background: light-dark(#fafcfd, #181b20);
+  border: 1px solid light-dark(#dfe4ea, #233657);
+  background: light-dark(#fafcfd, #111a2b);
 }
 
 .month-rate__value {
@@ -3673,7 +3804,7 @@
   height: 4px;
   overflow: hidden;
   border-radius: 999px;
-  background: light-dark(#e5e7eb, #2c3035);
+  background: light-dark(#e5e7eb, #1b2a40);
 }
 
 .month-rate__bar span {
@@ -3706,6 +3837,37 @@
   gap: 5px;
 }
 
+/* The help of « ? », right under the buttons (2026-12-30), in the logo's soft blue of the info boxes. */
+.cal-help {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(24, 170, 232, 0.3);
+  border-radius: 10px;
+  background: rgba(24, 170, 232, 0.07);
+}
+
+.cal-help .cal-legend {
+  margin: 0;
+}
+
+.cal-help__drag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: light-dark(#334155, #cbd5e1);
+  font-size: 12.5px;
+  font-weight: 600;
+
+  .material-icons {
+    color: var(--yc-logo-blue, #18aae8);
+    font-size: 16px;
+  }
+}
+
 /* ========= What the month shows, the row clicked, a narrow window (backlog-programmes.md CC-24) ========= */
 
 .week-tools__hint:empty {
@@ -3731,9 +3893,9 @@
   align-items: center;
   gap: 4px;
   padding-block: 5px 5px; padding-inline: 7px 10px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 999px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#475569, #bfc5ce);
   font: inherit;
   font-size: 12px;
@@ -3747,8 +3909,19 @@
 
 .month-show__chip.is-on {
   border-color: #44b4df;
-  background: light-dark(#eef7fc, #13191d);
+  background: light-dark(#eef7fc, #0f1726);
   color: light-dark(#1f87b3, #59b8e6);
+}
+
+/* A chip that can change answers the mouse; the only one still on does not (one subject at least stays, its
+   tooltip says so): before 2026-12-30 every chip looked the same and a click on the last one did nothing. */
+.month-show__chip:not(.is-locked):hover {
+  border-color: #44b4df;
+  color: light-dark(#1f87b3, #59b8e6);
+}
+
+.month-show__chip.is-locked {
+  cursor: default;
 }
 
 /* The card or chip whose subject the panel shows alone. */
@@ -3860,9 +4033,9 @@
   flex-direction: column;
   gap: 6px;
   padding: 12px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 10px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
 }
 
 .month-day {
@@ -3965,7 +4138,7 @@
   padding: 6px 9px;
   border: 1px solid light-dark(#cde9f6, #2e3b41);
   border-radius: 8px;
-  background: light-dark(#eef7fc, #13191d);
+  background: light-dark(#eef7fc, #0f1726);
   color: light-dark(#0f172a, #e8ecf6);
   font: inherit;
   font-size: 12px;

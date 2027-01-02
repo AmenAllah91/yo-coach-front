@@ -26,6 +26,8 @@ describe('ClientProgramsComponent (the week)', () => {
     copyDays: jasmine.createSpy('copyDays').and.returnValue(of({ copied: [4], skipped: [], undoId: 'u2' })),
     restDays: jasmine.createSpy('restDays').and.returnValue(of({ rested: [5, 6], skipped: [], undoId: 'u3' })),
     announceCalendarChange: jasmine.createSpy('announceCalendarChange'),
+    // The day's window reads the client's nutrition day of the workout (« Ce jour-là », 2026-12-30).
+    calendar: jasmine.createSpy('calendar').and.returnValue(of({ from: '', to: '', workoutPlans: [], mealPlans: [] })),
   };
 
   function addDays(iso: string, days: number): string {

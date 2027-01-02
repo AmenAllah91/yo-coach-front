@@ -1,7 +1,7 @@
 import {
   Component, OnInit, AfterViewChecked,
   ViewChild, ElementRef, HostListener, OnDestroy, Input, OnChanges, SimpleChanges, forwardRef, NgZone,
-  Output, EventEmitter, HostBinding
+  Output, EventEmitter, HostBinding, inject
 } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -27,6 +27,10 @@ import { CallKind, CallManagerService } from '../../../service/call-manager.serv
 import { arLocaleOr, enOrAr, intlLocale } from '@shared/i18n/app-lang';
 
 import { displayFullName } from '@shared/models/display-name';
+import { YoMateService } from '../../../service/yomate.service';
+import { SupportService } from '../../../service/support.service';
+import { SupportChatService } from '../../../service/support-chat.service';
+import { canGoBackInApp, goBackInApp } from '../../../service/back-navigation.service';
 /** {@code active}: an active client of the coach (from the contacts list); people added from conversations have none. */
 export interface Client { id: string; name: string; avatar: string; active?: boolean; }
 export interface Member { id: string; name: string; avatar: string; }
@@ -54,6 +58,11 @@ const CHAT_LIST_SNAPSHOT = new Map<string, { conversations: Conversation[]; cont
   styleUrls: ['./chat.component.scss'],
 })
 export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDestroy {
+  /** 2026-12-27: tells the floating Fenko button that a writing box is at the bottom (it moves up, small). */
+  private readonly fenko = inject(YoMateService);
+  private readonly support = inject(SupportService);
+  /** « Support YoCoach » (2027-01-02): the row pinned on top of a coach's conversations, with the answers not read. */
+  readonly supportChat = inject(SupportChatService);
   onConversationAvatarError(conversation: Conversation): void {
     conversation.avatar = '';
   }
@@ -391,6 +400,19 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     this.calls.join(this.selectedConv.id, message?.callKind === 'audio' ? 'audio' : 'video', this.selectedConv.name || '');
   }
 
+  /** The server starts a call message with 📞 / 📹 (for the list and the notifications); the bubble draws its own icon. */
+  callLabel(text: string | null | undefined): string {
+    return (text || '').replace(/^\s*(?:📞|📹)\uFE0F?\s*/u, '');
+  }
+
+  /** Group header on one line, for the narrow Messages bubble and a phone: "You, Sami Trabelsi, Test Client 1". */
+  get selectedConvMembersLine(): string {
+    const you = this.translate.instant('CHAT_YOU');
+    const own = this.selectedConvMembers.filter(m => m.id === this.currentUserId).map(() => you);
+    const others = this.selectedConvMembers.filter(m => m.id !== this.currentUserId).map(m => m.name);
+    return [...own, ...others].join(', ');
+  }
+
   /** A recent "call started" message, while calls are available. */
   canJoinCall(message: { type?: string; createdAtRaw?: string } | null | undefined): boolean {
     if (!this.videoCallEnabled || !message || message.type !== 'CALL') return false;
@@ -399,7 +421,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/');
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -410,6 +432,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
   ngOnInit(): void {
+    this.fenko.composersOnPage.update((n) => n + 1);
     this.checkMobile();
     this.watchChatWidth();
     this.videoCallService.isEnabled().pipe(takeUntil(this.destroy$)).subscribe((enabled) => this.videoCallEnabled = enabled);
@@ -482,10 +505,19 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
         this.searchHits = known ? hits.filter(hit => known.has(hit.conversationId)) : hits;
       });
 
+    // 2026-12-27: « Vu » and « en train d'écrire » of the open conversation.
+    this.wsService.live$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((event) => this.onLiveEvent(event));
+
     this.wsService.messages$
       .pipe(takeUntil(this.destroy$))
       .subscribe((msg) => {
         if (!msg) return;
+        if (msg.senderId) this.stopTyping(msg.conversationId, msg.senderId);
+        // Équipe 2026-12-29: an assistant's message ends his « écrit… » (kept under his own id, not the head coach's).
+        const author = msg.senderName?.trim();
+        if (author) this.typingNames.forEach((name, id) => { if (name === author) this.stopTyping(msg.conversationId, id); });
 
         const targetIdx = this.conversations.findIndex(c => c.id === msg.conversationId);
         if (targetIdx !== -1) {
@@ -604,10 +636,12 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   ngOnDestroy(): void {
+    this.fenko.composersOnPage.update((n) => Math.max(0, n - 1));
     if (!this.embeddedMode && this.conversations.length) {
       CHAT_LIST_SNAPSHOT.set(this.currentUserId, { conversations: this.conversations, contacts: this.allClients });
     }
     clearTimeout(this.autoMessagesRefreshTimer);
+    this.clearTyping();
     this.stopAutoSequenceValidationClock();
     this.chatService.notifyConversationOpened(null);
     this.cancelVoiceRecording();
@@ -1191,6 +1225,17 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     });
   }
 
+  /** A coach's own list (not a client's, not « Voir comme mon client »), while nothing is searched. */
+  get showSupportRow(): boolean {
+    return !this.clientPreview && !this.embeddedMode && !this.searchTerm.trim() && this.getCurrentRoles().includes('ROLE_COACH');
+  }
+
+  /** The support window sits where the Messages bubble is: the bubble closes. */
+  openSupport(): void {
+    this.support.open();
+    if (this.panelMode) this.panelClosed.emit();
+  }
+
   private getCurrentRoles(): string[] {
     try {
       const parsed = JSON.parse(sessionStorage.getItem('roles') || '[]');
@@ -1255,6 +1300,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
        this.messageError = '';
      }
      this.selectedConv = conv;
+     this.typingSentAt = 0;
      this.chatService.notifyConversationOpened(conv.id);
      conv.unreadCount = 0;
      this.chatUnreadService.markConversationRead(conv.id);
@@ -1272,6 +1318,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
      this.stickToBottom = true;
      this.wsService.subscribeToConversation(conv.id);
      this.loadMessages(conv.id);
+     this.loadConversationReads(conv);
      this.loadCoachWorkingHours(conv);
      // Scheduled messages are a coach tool: a client never sees them, an assistant of the team is refused them.
      if (this.canUseCoachTools) this.loadAutoMessageSequences(conv.id);
@@ -1800,6 +1847,126 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     this.messageError = value.trim().length > this.maxMessageLength
       ? this.translate.instant('MESSAGE_TOO_LONG')
       : '';
+    this.announceTyping(value);
+  }
+
+  // ── 2026-12-27: « Vu » and « en train d'écrire » ─────────────────────────────────────────────────────────────────
+  /** When each person of the other side last read the open conversation (ms). */
+  private otherReads = new Map<string, number>();
+  private readsConversationId: string | null = null;
+  /** Who is writing in the open conversation, and when it stops showing. */
+  private typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  typingUserIds: string[] = [];
+  /** Équipe 2026-12-29: the name sent with « en train d'écrire » by an assistant (key: the assistant's id). */
+  private typingNames = new Map<string, string>();
+  private typingSentAt = 0;
+  private typingConversationId: string | null = null;
+  static readonly TYPING_SEND_EVERY_MS = 3_000;
+  static readonly TYPING_SHOWN_MS = 6_000;
+
+  private liveFeaturesOn(): boolean {
+    return !this.clientPreview && !!this.selectedConv?.id;
+  }
+
+  /** The people whose reading counts for « Vu »: the client for the coach and his team; the coach side for a client. */
+  private countsForSeen(userId: string): boolean {
+    const conv = this.selectedConv;
+    if (!conv || !userId || userId === this.currentUserId) return false;
+    const coachSide = !this.isClientViewer();
+    if (!coachSide) return true;
+    return conv.isGroup ? userId !== conv.coachId : userId === conv.clientId;
+  }
+
+  private loadConversationReads(conv: Conversation): void {
+    this.otherReads = new Map();
+    this.readsConversationId = conv.id;
+    this.clearTyping();
+    if (this.clientPreview || !conv.id) return;
+    this.chatService.getConversationReads(conv.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (reads) => {
+        if (this.readsConversationId !== conv.id) return;
+        const next = new Map(this.otherReads);
+        for (const read of reads) {
+          const at = Date.parse(read.readAt);
+          if (!read.userId || Number.isNaN(at) || !this.countsForSeen(read.userId)) continue;
+          next.set(read.userId, Math.max(at, next.get(read.userId) || 0));
+        }
+        this.otherReads = next;
+      },
+      error: () => { /* « Vu » is a comfort: the conversation works without it. */ }
+    });
+  }
+
+  private onLiveEvent(event: { kind: string; conversationId: string; userId: string; readAt?: string;
+                                actorId?: string | null; actorName?: string | null }): void {
+    if (!this.liveFeaturesOn() || event.conversationId !== this.selectedConv?.id) return;
+    // Équipe 2026-12-29: an assistant types as the head coach (`userId`); `actorId` says who it is. The head coach sees
+    // his assistant typing; nobody sees himself.
+    const typist = event.kind === 'TYPING' && event.actorId ? event.actorId : event.userId;
+    const self = sessionStorage.getItem('actorId') || this.currentUserId;
+    if (typist === self || (typist === event.userId && event.userId === this.currentUserId)) return;
+    if (event.kind === 'READ') {
+      const at = Date.parse(event.readAt || '');
+      if (Number.isNaN(at) || !this.countsForSeen(event.userId)) return;
+      const next = new Map(this.otherReads);
+      next.set(event.userId, Math.max(at, next.get(event.userId) || 0));
+      this.otherReads = next;
+      this.stopTyping(event.conversationId, event.userId);
+    } else if (event.kind === 'TYPING') {
+      if (event.actorName?.trim()) this.typingNames.set(typist, event.actorName.trim());
+      clearTimeout(this.typingTimers.get(typist));
+      this.typingTimers.set(typist, setTimeout(() => this.stopTyping(event.conversationId, typist),
+        ChatComponent.TYPING_SHOWN_MS));
+      if (!this.typingUserIds.includes(typist)) this.typingUserIds = [...this.typingUserIds, typist];
+      if (this.stickToBottom) this.scrollPending = true;
+    }
+  }
+
+  private stopTyping(conversationId: string | undefined, userId: string): void {
+    if (conversationId && conversationId !== this.selectedConv?.id) return;
+    clearTimeout(this.typingTimers.get(userId));
+    this.typingTimers.delete(userId);
+    if (this.typingUserIds.includes(userId)) this.typingUserIds = this.typingUserIds.filter((id) => id !== userId);
+  }
+
+  private clearTyping(): void {
+    this.typingTimers.forEach((timer) => clearTimeout(timer));
+    this.typingTimers.clear();
+    this.typingUserIds = [];
+  }
+
+  private announceTyping(value: string): void {
+    const convId = this.selectedConv?.id;
+    if (!convId || this.clientPreview || this.chatReadOnly || !value?.trim()) return;
+    const now = Date.now();
+    if (this.typingConversationId === convId && now - this.typingSentAt < ChatComponent.TYPING_SEND_EVERY_MS) return;
+    this.typingConversationId = convId;
+    this.typingSentAt = now;
+    this.chatService.sendTyping(convId).pipe(takeUntil(this.destroy$)).subscribe({ error: () => { /* a comfort only */ } });
+  }
+
+  /** « Vu », « Vu par 2 » (group), or '' while nobody of the other side read it. */
+  seenLabel(message: { createdAtRaw?: string; deliveryStatus?: string } | null | undefined): string {
+    if (!this.liveFeaturesOn() || !message || message.deliveryStatus === 'sending' || message.deliveryStatus === 'failed') return '';
+    const sentAt = Date.parse(message.createdAtRaw || '');
+    if (Number.isNaN(sentAt) || !this.otherReads.size) return '';
+    let readers = 0;
+    // A second of margin: the server's clock and the message's time are written apart.
+    this.otherReads.forEach((at) => { if (at + 1_000 >= sentAt) readers++; });
+    if (!readers) return '';
+    if (this.selectedConv?.isGroup) return this.ct(`Seen by ${readers}`, `Vu par ${readers}`);
+    return this.ct('Seen', 'Vu');
+  }
+
+  /** « Sami écrit… », « Sami et Ines écrivent… ». */
+  typingLabel(): string {
+    if (!this.liveFeaturesOn() || !this.typingUserIds.length) return '';
+    const names = this.typingUserIds.map((id) => {
+      const name = this.typingNames.get(id) || this.getUserName(id);
+      return (name || '').split(' ')[0] || name;
+    });
+    if (names.length === 1) return this.ct(`${names[0]} is typing…`, `${names[0]} écrit…`);
+    return this.ct(`${names.slice(0, 2).join(' and ')} are typing…`, `${names.slice(0, 2).join(' et ')} écrivent…`);
   }
 
   private updateDisplayDeliveryStatus(id: string, deliveryStatus: 'sending' | 'failed'): void {
@@ -1990,7 +2157,8 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   clientBack(): void {
-    if (this.clientOpenedDirectly) { window.history.back(); return; }
+    // Équipe 2026-12-29: opened from outside (notification, e-mail, reload): the list of conversations, never another site.
+    if (this.clientOpenedDirectly && canGoBackInApp()) { goBackInApp('/'); return; }
     this.selectedConv = null;
     this.displayMessages = [];
     this.chatService.notifyConversationOpened(null);
@@ -2029,7 +2197,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
   clientDelivery(message: any): string {
     return message?.deliveryStatus === 'sending' ? this.ct('Sending', 'Envoi…')
-      : message?.deliveryStatus === 'failed' ? this.ct('Failed', 'Échec') : this.ct('Sent', 'Envoyé');
+      : message?.deliveryStatus === 'failed' ? this.ct('Failed', 'Échec') : (this.seenLabel(message) || this.ct('Sent', 'Envoyé'));
   }
 
   // --- Helpers for conversation preview / unread state used by sidebar template ---

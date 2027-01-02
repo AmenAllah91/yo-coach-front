@@ -1,17 +1,15 @@
-<!-- YoMate (2026-12-25): the button always at hand, bottom right. -->
-<button type="button" class="ym-launcher" [class.ym-launcher--open]="isOpen" (click)="toggle()"
-        [attr.aria-expanded]="isOpen" [attr.aria-label]="(isOpen ? 'YOMATE.CLOSE' : 'YOMATE.OPEN') | translate">
-  <app-yomate-mark [size]="34"></app-yomate-mark>
-  <span class="ym-launcher-label">YoMate</span>
-</button>
-
-<section class="ym-panel" *ngIf="isOpen" role="dialog" aria-modal="false" [attr.aria-label]="'YoMate'">
+@if (!forbidden) {
+<!-- Fenko (2026-12-27): opened from its round in the top bar (header); the window opens under the bar, top right.
+     The floating button bottom right hid the last lines of pages (the « Vu » of a message, a row's « Actions »...). -->
+<section class="ym-panel" *ngIf="isOpen" role="dialog" aria-modal="false" [attr.aria-label]="'Fenko'">
   <header class="ym-head">
-    <app-yomate-mark [size]="38"></app-yomate-mark>
+    <app-yomate-mark [size]="44"></app-yomate-mark>
     <div class="ym-head-text">
-      <h2>YoMate</h2>
+      <h2>Fenko</h2>
       <p>{{ 'YOMATE.TAGLINE' | translate }}</p>
     </div>
+    <!-- 2026-12-29: no « Ce que Fenko sait de vous » button here (the coach asked: it filled the bar for nothing).
+         Fenko still reads and completes this profile in each conversation. -->
     <button type="button" class="ym-icon" (click)="openHistory()" [class.ym-icon--on]="showHistory"
             [attr.aria-label]="'YOMATE.HISTORY' | translate" [title]="'YOMATE.HISTORY' | translate">
       <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -25,72 +23,280 @@
   </header>
 
   <!-- The coach's credits: the month's first, then the bought ones. -->
-  <p class="ym-count" *ngIf="status && usable && status.reason !== 'UNKNOWN'">
-    <span class="ym-credits" [class.ym-credits--empty]="noCredits">
+  <p data-guide="fenko.credits" class="ym-count" *ngIf="status && usable && status.reason !== 'UNKNOWN'">
+    <span class="ym-credits" [class.ym-credits--empty]="noCredits && !firstTime">
       <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 2l2.4 6.9L21 11l-6.6 2.1L12 20l-2.4-6.9L3 11l6.6-2.1z" fill="currentColor"/></svg>
       <ng-container *ngIf="status.total !== null; else unlimited">{{ 'YOMATE.CREDITS' | translate: { count: status.total } }}</ng-container>
       <ng-template #unlimited>{{ 'YOMATE.CREDITS_UNLIMITED' | translate }}</ng-template>
     </span>
+    <button type="button" class="ym-buy" (click)="openPacks()" [class.ym-buy--on]="showPacks">
+      {{ 'YOMATE.PACKS_OPEN' | translate }}
+    </button>
     <span class="ym-credits-detail" *ngIf="status.total !== null">
       <ng-container *ngIf="status.monthlyLimit">{{ 'YOMATE.CREDITS_MONTH' | translate: { count: status.monthlyLeft, date: (status.resetAt | date: 'd MMM') } }}</ng-container>
       <ng-container *ngIf="status.monthlyLimit && status.bought"> · </ng-container>
-      <ng-container *ngIf="status.bought">{{ 'YOMATE.CREDITS_BOUGHT' | translate: { count: status.bought } }}</ng-container>
+      <ng-container *ngIf="status.bought && status.monthlyLimit">{{ 'YOMATE.CREDITS_BOUGHT' | translate: { count: status.bought } }}</ng-container>
+      <ng-container *ngIf="status.bought && !status.monthlyLimit">{{ 'YOMATE.CREDITS_NO_END' | translate }}</ng-container>
     </span>
   </p>
 
-  <!-- Past conversations. -->
-  <div class="ym-history" *ngIf="showHistory">
-    <p class="ym-history-empty" *ngIf="!history.length">{{ 'YOMATE.HISTORY_EMPTY' | translate }}</p>
-    <button type="button" class="ym-history-item" *ngFor="let item of history" (click)="openConversation(item)"
-            [class.ym-history-item--on]="item.id === conversation?.id">
-      <span class="ym-history-title">{{ item.title }}</span>
-      <span class="ym-history-date">{{ item.updatedAt | date: 'd MMM, HH:mm' }}</span>
-      <span class="ym-history-delete" role="button" tabindex="0" (click)="deleteConversation(item, $event)"
-            (keydown.enter)="deleteConversation(item, $event)" [attr.aria-label]="'YOMATE.DELETE' | translate"
-            [title]="'YOMATE.DELETE' | translate">×</span>
+  <!-- 2026-12-30: a pack taken back after its credits were spent (refund, dispute): what is owed. -->
+  <p class="ym-owed" *ngIf="status && usable && (status.owed ?? 0) > 0" role="status">
+    {{ 'YOMATE.CREDITS_OWED' | translate: { count: status.owed } }}
+  </p>
+
+  <!-- Credits of packs paid while the coach was away, added now. -->
+  <p class="ym-added" *ngIf="packsAdded" role="status">
+    {{ 'YOMATE.PACKS_ADDED' | translate: { count: packsAdded } }}
+    <button type="button" class="ym-link" (click)="packsAdded = 0" [attr.aria-label]="'YOMATE.CLOSE' | translate">×</button>
+  </p>
+
+  <!-- The packs of credits (2026-12-27): paid like the subscription, never expire, never refunded. -->
+  <div class="ym-packs" *ngIf="showPacks && !showHistory && !showProfile">
+    <div class="ym-packs-head">
+      <h3>{{ 'YOMATE.PACKS_TITLE' | translate }}</h3>
+      <button type="button" class="ym-link" (click)="closePacks()">{{ 'YOMATE.PACKS_BACK' | translate }}</button>
+    </div>
+    <p class="ym-packs-text">{{ 'YOMATE.PACKS_TEXT' | translate }}</p>
+    <button type="button" class="ym-pack" *ngFor="let pack of packs" (click)="buy(pack)" [disabled]="!!buying"
+            [class.ym-pack--busy]="buying === pack.code">
+      <span class="ym-pack-credits">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2l2.4 6.9L21 11l-6.6 2.1L12 20l-2.4-6.9L3 11l6.6-2.1z" fill="currentColor"/></svg>
+        {{ 'YOMATE.PACK_CREDITS' | translate: { count: creditsOf(pack) } }}
+      </span>
+      <span class="ym-pack-saving" *ngIf="saving(pack) as s">{{ 'YOMATE.PACK_SAVING' | translate: { percent: s } }}</span>
+      <span class="ym-pack-price">{{ buying === pack.code ? ('YOMATE.PACK_OPENING' | translate) : priceOf(pack) }}</span>
     </button>
+    <p class="ym-pack-error" *ngIf="packError" role="alert">{{ packError }}</p>
+    <p class="ym-packs-note">{{ 'YOMATE.PACKS_NOTE' | translate }}</p>
   </div>
 
-  <div class="ym-body" #scroller *ngIf="!showHistory">
-    <!-- YoMate cannot be used: why, and what to do. -->
+  <!-- Past conversations (2026-12-29, lot 2): a search, then today / this week / older, an icon per topic. -->
+  <div class="ym-history" *ngIf="showHistory">
+    <label class="ym-search">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="search" [ngModel]="historySearch" (ngModelChange)="onSearch($event)" maxlength="80"
+             [placeholder]="'YOMATE.SEARCH' | translate" [attr.aria-label]="'YOMATE.SEARCH' | translate" />
+    </label>
+    <p class="ym-history-empty" *ngIf="!history.length">
+      {{ historySearch.trim() ? ('YOMATE.SEARCH_EMPTY' | translate: { q: historySearch.trim() }) : ('YOMATE.HISTORY_EMPTY' | translate) }}
+    </p>
+    <section class="ym-history-group" *ngFor="let group of historyGroups">
+      <h4>{{ group.key | translate }}</h4>
+      <button type="button" class="ym-history-item" *ngFor="let item of group.items" (click)="openConversation(item)"
+              [class.ym-history-item--on]="item.id === conversation?.id">
+        <span class="ym-topic" [attr.data-topic]="item.topic || 'HELP'" aria-hidden="true">
+          <ng-container [ngSwitch]="item.topic">
+            <svg *ngSwitchCase="'PROGRAM'" viewBox="0 0 24 24" width="16" height="16"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <svg *ngSwitchCase="'MEAL_PLAN'" viewBox="0 0 24 24" width="16" height="16"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.2 0-4 2.7-4 6v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg *ngSwitchCase="'CHECK_IN'" viewBox="0 0 24 24" width="16" height="16"><path d="M9 4h6v3H9zM7 5.5H5.5V21h13V5.5H17M8.5 13l2.2 2.2 4.8-4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg *ngSwitchCase="'WEBSITE'" viewBox="0 0 24 24" width="16" height="16"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            <svg *ngSwitchCase="'BRANDING'" viewBox="0 0 24 24" width="16" height="16"><path d="M12 3a9 9 0 0 0 0 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.2-4-7.6-9-7.6ZM7.5 12h.01M10 7.5h.01M15 7.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg *ngSwitchCase="'CONTACT_FORM'" viewBox="0 0 24 24" width="16" height="16"><path d="M4 6h16v12H4zM4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            <svg *ngSwitchCase="'CLIENT'" viewBox="0 0 24 24" width="16" height="16"><path d="M5 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M12 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <svg *ngSwitchCase="'MESSAGE'" viewBox="0 0 24 24" width="16" height="16"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            <svg *ngSwitchCase="'POSTER'" viewBox="0 0 24 24" width="16" height="16"><path d="M5 3h14v18H5zM5 15l4-4 4 4 2-2 4 4M14.5 8h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            <svg *ngSwitchDefault viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l2.4 6.9L21 11l-6.6 2.1L12 20l-2.4-6.9L3 11l6.6-2.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </ng-container>
+        </span>
+        <span class="ym-history-title">{{ item.title }}</span>
+        <span class="ym-history-date">{{ item.updatedAt | date: (group.key === 'YOMATE.HISTORY_TODAY' ? 'HH:mm' : 'd MMM') }}</span>
+        <span class="ym-history-delete" role="button" tabindex="0" (click)="deleteConversation(item, $event)"
+              (keydown.enter)="deleteConversation(item, $event)" [attr.aria-label]="'YOMATE.DELETE' | translate"
+              [title]="'YOMATE.DELETE' | translate">×</span>
+      </button>
+    </section>
+  </div>
+
+  <!-- « Ce que Fenko sait de vous » (2026-12-29, lot 2): read by Fenko at each conversation, changed by the coach. -->
+  <div class="ym-profile" *ngIf="showProfile">
+    <div class="ym-profile-head">
+      <h3>{{ 'YOMATE.PROFILE' | translate }}</h3>
+      <button type="button" class="ym-link" (click)="openProfile()">{{ 'YOMATE.PROFILE_BACK' | translate }}</button>
+    </div>
+    <p class="ym-profile-text">{{ 'YOMATE.PROFILE_TEXT' | translate }}</p>
+    <p class="ym-profile-signup" *ngIf="profile && !profile.saved">{{ 'YOMATE.PROFILE_FROM_SIGNUP' | translate }}</p>
+    <div class="ym-profile-loading" *ngIf="!profile && !profileError"><span class="ym-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <form *ngIf="profile" class="ym-profile-form" (submit)="$event.preventDefault(); saveProfile()">
+      <label class="ym-profile-field" *ngFor="let field of profileFields">
+        <span>{{ field.label | translate }}</span>
+        <textarea *ngIf="field.long; else short" rows="2" [attr.maxlength]="profileMax" [name]="field.key"
+                  [ngModel]="profileValue(field.key)" (ngModelChange)="setProfileValue(field.key, $event)"
+                  [placeholder]="field.hint | translate"></textarea>
+        <ng-template #short>
+          <input type="text" [attr.maxlength]="profileMax" [name]="field.key" [ngModel]="profileValue(field.key)"
+                 (ngModelChange)="setProfileValue(field.key, $event)" [placeholder]="field.hint | translate" />
+        </ng-template>
+      </label>
+      <div class="ym-profile-actions">
+        <span class="ym-profile-saved" *ngIf="profileSaved" role="status">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          {{ 'YOMATE.PROFILE_SAVED' | translate }}
+        </span>
+        <button type="submit" class="ym-primary" [disabled]="profileBusy">{{ 'YOMATE.PROFILE_SAVE' | translate }}</button>
+      </div>
+    </form>
+    <p class="ym-pack-error" *ngIf="profileError" role="alert">{{ profileError }}</p>
+  </div>
+
+  <div class="ym-body" #scroller *ngIf="!showHistory && !showPacks && !showProfile">
+    <!-- Fenko cannot be used: why, and what to do. -->
+    <!-- 2026-12-29 (« Fenko est long à s'ouvrir »): Fenko's face and three dots while the opening reads the status
+         (first opening only: then the last status shows at once) or the last conversation. Never an empty window. -->
+    <div class="ym-loading" *ngIf="!status || (reopening && usable && !needsAgreement && !turns.length)" role="status"
+         [attr.aria-label]="'LOADING' | translate">
+      <app-yomate-mark [size]="56" [full]="true" [live]="true"></app-yomate-mark>
+      <span class="ym-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
+
     <div class="ym-lock" *ngIf="status && !usable">
-      <app-yomate-mark [size]="48"></app-yomate-mark>
+      <app-yomate-mark [size]="96" [full]="true"></app-yomate-mark>
       <p *ngIf="status.reason === 'OFF' || !status.enabled">{{ 'YOMATE.LOCK_OFF' | translate }}</p>
       <p *ngIf="status.enabled && status.reason === 'PAUSE'">{{ 'YOMATE.PAUSE' | translate }}</p>
       <p *ngIf="status.enabled && status.reason === 'READ_ONLY'">{{ 'YOMATE.LOCK_READ_ONLY' | translate }}</p>
     </div>
 
-    <!-- Welcome: what YoMate does, and ideas to start. -->
-    <div class="ym-welcome" *ngIf="usable && !turns.length">
-      <app-yomate-mark [size]="56"></app-yomate-mark>
-      <h3>{{ 'YOMATE.WELCOME_TITLE' | translate }}</h3>
-      <p>{{ 'YOMATE.WELCOME_TEXT' | translate }}</p>
-      <p class="ym-welcome-prices" *ngIf="status?.prices?.['MESSAGE'] && !noCredits">
-        {{ 'YOMATE.PRICES' | translate: { message: status!.prices['MESSAGE'], site: status!.prices['WEBSITE_CREATE'], change: status!.prices['WEBSITE_CHANGE'], program: status!.prices['PROGRAM'] ?? 5, checkIn: status!.prices['CHECK_IN'] ?? 3, poster: status!.prices['POSTER'] ?? 5, branding: status!.prices['BRANDING'] ?? 3, contactForm: status!.prices['CONTACT_FORM'] ?? 3 } }}
-      </p>
-      <p class="ym-welcome-quota" *ngIf="noCredits">{{ noCreditsText(status?.resetAt ?? null) }}</p>
-      <div class="ym-chips" *ngIf="!noCredits">
-        <button type="button" class="ym-chip" *ngFor="let key of suggestions" (click)="useSuggestion(key)">
-          {{ key | translate }}
-        </button>
-      </div>
+    <!-- Audit 2026-12-28 (App Store 5.1.2): before anything is sent to the AI provider, the coach accepts once. -->
+    <div class="ym-welcome ym-agreement" *ngIf="needsAgreement">
+      <app-yomate-mark [size]="96" [full]="true"></app-yomate-mark>
+      <h3>{{ 'YOMATE.AGREEMENT_TITLE' | translate }}</h3>
+      <p>{{ 'YOMATE.AGREEMENT_TEXT' | translate }}</p>
+      <button type="button" class="ym-primary" [disabled]="agreeing" (click)="agree()">{{ 'YOMATE.AGREEMENT_ACCEPT' | translate }}</button>
+      <p class="ym-welcome-quota" *ngIf="agreementError" role="alert">{{ agreementError }}</p>
     </div>
 
-    <!-- The conversation. -->
-    <ng-container *ngFor="let turn of turns">
+    <!-- 2026-12-30 (the user: « par défaut comme pour ChatGPT vide, et tarifs et bouton pour guide »): the empty chat
+         only asks what the coach wants, with « Tarifs » and the free guides. The ideas come only on a click on
+         « Tarifs »: what Fenko makes, each with its price; a click on a line puts it in the box (nothing is sent). -->
+    <div class="ym-start" *ngIf="usable && !needsAgreement && !turns.length && !reopening">
+      <ng-container *ngIf="!showPrices; else prices">
+        <div class="ym-hello">
+          <app-yomate-mark [size]="64" [full]="true" [live]="true"></app-yomate-mark>
+          <h3>{{ 'YOMATE.WELCOME_ASK' | translate }}</h3>
+        </div>
+        <div class="ym-start-credits" *ngIf="noCredits">
+          <p [class.ym-welcome-quota]="!firstTime">{{ firstTime ? ('YOMATE.FIRST_TIME' | translate) : noCreditsText(status?.resetAt ?? null) }}</p>
+          <button type="button" class="ym-primary" (click)="openPacks()">{{ 'YOMATE.PACKS_OPEN' | translate }}</button>
+        </div>
+        <div class="ym-hello-actions">
+          <button type="button" class="ym-hello-button ym-prices-open" (click)="showPrices = true">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8-9-9ZM7.5 7.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            {{ 'YOMATE.PRICES_LINK' | translate }}
+          </button>
+          <button type="button" class="ym-hello-button ym-guides" (click)="openGuides()">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+            {{ 'SHOW_ME.MENU_ITEM' | translate }}
+            <span class="ym-guides-free">{{ 'YOMATE.GUIDES_FREE' | translate }}</span>
+          </button>
+        </div>
+      </ng-container>
+
+      <ng-template #prices>
+        <div class="ym-prices" [class.ym-ideas--off]="noCredits">
+          <div class="ym-packs-head">
+            <h3>{{ 'YOMATE.PRICES_LINK' | translate }}</h3>
+            <button type="button" class="ym-link" (click)="showPrices = false">{{ 'YOMATE.PACKS_BACK' | translate }}</button>
+          </div>
+          <p class="ym-packs-text">{{ (noCredits ? 'YOMATE.PRICES_TEXT_NO_CREDITS' : 'YOMATE.PRICES_TEXT') | translate }}</p>
+          <section class="ym-prices-group" *ngFor="let group of groups" [attr.data-group]="group.key">
+            <h4>{{ group.title | translate }}</h4>
+            <div class="ym-idea-list">
+              <button type="button" class="ym-idea" *ngFor="let item of group.items" (click)="useItem(item)">
+                <span class="ym-idea-label">{{ item.label | translate }}</span>
+                <span class="ym-idea-price" *ngIf="item.price">{{ 'YOMATE.CREDITS' | translate: { count: item.price } }}</span>
+                <svg class="ym-idea-go" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </section>
+          <section class="ym-prices-group" *ngIf="otherPrices.length || status?.prices?.['MESSAGE'] != null">
+            <h4>{{ 'YOMATE.PRICES_OTHER' | translate }}</h4>
+            <ul class="ym-price-list" *ngIf="otherPrices.length">
+              <li *ngFor="let p of otherPrices"><span>{{ p.label | translate }}</span><strong>{{ 'YOMATE.CREDITS' | translate: { count: p.count } }}</strong></li>
+            </ul>
+            <p class="ym-prices-note" *ngIf="status?.prices?.['MESSAGE'] != null">{{ 'YOMATE.MESSAGE_PRICE' | translate: { count: messageCost } }}</p>
+          </section>
+          <p class="ym-example-free" *ngIf="freeSiteOn">
+            {{ 'YOMATE.FREE_SITE' | translate }}
+            <button type="button" class="ym-link" (click)="openFreeSite()">{{ 'WIZ_OPEN' | translate }}</button>
+          </p>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- The conversation (once the coach accepted). -->
+    <ng-container *ngFor="let turn of (needsAgreement ? [] : turns); let i = index">
       <div class="ym-turn" [class.ym-turn--coach]="turn.role === 'coach'" [class.ym-turn--yomate]="turn.role === 'yomate'">
-        <app-yomate-mark *ngIf="turn.role === 'yomate'" [size]="26" class="ym-turn-mark"></app-yomate-mark>
+        <app-yomate-mark *ngIf="turn.role === 'yomate'" [size]="30" class="ym-turn-mark"></app-yomate-mark>
         <div class="ym-bubble" [class.ym-bubble--error]="turn.error">
           <div class="ym-photos" *ngIf="turn.photos.length">
             <img *ngFor="let p of turn.photos" [src]="p.url" [alt]="p.name || ''" loading="lazy" />
           </div>
-          <p *ngIf="turn.error">{{ (turn.errorKind === 'PAUSE' ? 'YOMATE.PAUSE' : 'YOMATE.ANSWER_ERROR') | translate }}</p>
-          <p *ngIf="!turn.error && turn.text" class="ym-text">{{ turn.text }}</p>
-          <button type="button" class="ym-primary ym-action" *ngIf="turn.actions.includes('WEBSITE')" (click)="openWebsite()">
+          <div class="ym-files" *ngIf="turn.files?.length">
+            <span class="ym-file" *ngFor="let f of turn.files">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+              <span class="ym-file-name">{{ f.name }}</span>
+              <span class="ym-file-pages" *ngIf="f.pages">· {{ 'YOMATE.FILE_PAGES' | translate: { count: f.pages } }}</span>
+            </span>
+          </div>
+          <p *ngIf="turn.error">{{ (turn.errorKind === 'PAUSE' ? 'YOMATE.PAUSE' : turn.errorKind === 'INTERRUPTED' ? 'YOMATE.INTERRUPTED' : turn.errorKind === 'FULL' ? 'YOMATE.ANSWER_TOO_LONG' : 'YOMATE.ANSWER_ERROR') | translate }}</p>
+          <!-- 2026-12-29 (lot 2): the page this message was written from (« Fiche de Sami »). -->
+          <p class="ym-turn-place" *ngIf="turn.role === 'coach' && turnPlace(turn) as where">
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10Zm0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" fill="currentColor"/></svg>
+            {{ where }}
+          </p>
+          <p *ngIf="!turn.error && turn.text && turn.role !== 'yomate'" class="ym-text">{{ turn.text }}</p>
+          <!-- Fenko's answer (2026-12-28): paragraphs, lists, steps, bold words and blue links to YoCoach pages. -->
+          <div *ngIf="!turn.error && turn.text && turn.role === 'yomate'" class="ym-text ym-rich">
+            <ng-container *ngFor="let block of blocks(turn.text)">
+              <p *ngIf="block.kind === 'p'"><ng-container *ngFor="let line of block.lines; let last = last"><ng-container *ngTemplateOutlet="fenkoLine; context: { $implicit: line }"></ng-container><br *ngIf="!last" /></ng-container></p>
+              <ul *ngIf="block.kind === 'ul'"><li *ngFor="let line of block.lines"><ng-container *ngTemplateOutlet="fenkoLine; context: { $implicit: line }"></ng-container></li></ul>
+              <ol *ngIf="block.kind === 'ol'" [attr.start]="block.start"><li *ngFor="let line of block.lines"><ng-container *ngTemplateOutlet="fenkoLine; context: { $implicit: line }"></ng-container></li></ol>
+            </ng-container>
+          </div>
+          <!-- 2026-12-29 (lot 2): what Fenko made, as cards with « Ouvrir » (older answers keep their buttons). -->
+          <div class="ym-card" *ngFor="let card of cards(turn)" [attr.data-kind]="card.result.kind">
+            <div class="ym-card-site" *ngIf="card.result.kind === 'WEBSITE'"
+                 [style.--site-primary]="card.colors[0] || null" [style.--site-accent]="card.colors[1] || card.colors[0] || null">
+              <img *ngIf="card.result.image" [src]="card.result.image" alt="" loading="lazy" />
+              <span class="ym-card-site-bar" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ym-card-site-title">{{ card.name || ('YOMATE.RESULT_WEBSITE' | translate) }}</span>
+              <span class="ym-card-site-slogan" *ngIf="card.result.subtitle">{{ card.result.subtitle }}</span>
+              <span class="ym-card-site-button" aria-hidden="true"></span>
+            </div>
+            <div class="ym-card-body">
+              <span class="ym-card-kind">{{ card.kind | translate }}</span>
+              <strong class="ym-card-name" *ngIf="card.name && card.result.kind !== 'WEBSITE'">{{ card.name }}</strong>
+              <span class="ym-card-facts" *ngIf="card.facts.length">
+                <ng-container *ngFor="let fact of card.facts; let last = last">{{ fact.key | translate: { count: fact.count } }}<ng-container *ngIf="!last"> · </ng-container></ng-container>
+              </span>
+              <span class="ym-card-colors" *ngIf="card.colors.length && card.result.kind === 'BRANDING'">
+                <i *ngFor="let color of card.colors" [style.background]="color" [title]="color"></i>
+              </span>
+            </div>
+            <button type="button" class="ym-primary ym-card-open" (click)="openResult(card.result)">
+              {{ 'YOMATE.RESULT_OPEN' | translate }}
+            </button>
+          </div>
+          <p class="ym-card-note" *ngIf="cards(turn).length">{{ 'YOMATE.RESULT_DRAFT' | translate }}</p>
+          <button type="button" class="ym-primary ym-action" *ngIf="websiteButton(turn)" (click)="openWebsite()">
             {{ 'YOMATE.SEE_WEBSITE' | translate }}
           </button>
+          <!-- 2026-12-29 (lot 2): the price before a big job; « Créer » costs no message, only the job. -->
+          <div class="ym-proposal" *ngIf="turn.role === 'yomate' && !turn.error && turn.proposal as proposal"
+               [class.ym-proposal--past]="!canConfirm(i)">
+            <span class="ym-proposal-title">{{ (canConfirm(i) ? 'YOMATE.PROPOSAL_TITLE' : 'YOMATE.PROPOSAL_PAST') | translate }}</span>
+            <p class="ym-proposal-what">
+              <span>{{ proposal.what }}</span>
+              <strong class="ym-proposal-price">{{ 'YOMATE.CREDITS' | translate: { count: proposal.credits } }}</strong>
+            </p>
+            <div class="ym-proposal-actions" *ngIf="canConfirm(i)">
+              <button type="button" class="ym-secondary" (click)="changeRequest()">{{ 'YOMATE.PROPOSAL_CHANGE' | translate }}</button>
+              <button type="button" class="ym-primary" (click)="confirmProposal(proposal)">{{ 'YOMATE.PROPOSAL_CREATE' | translate }}</button>
+            </div>
+            <p class="ym-proposal-note" *ngIf="canConfirm(i)">{{ 'YOMATE.PROPOSAL_NOTE' | translate }}</p>
+          </div>
           <app-yomate-poster *ngFor="let id of posters(turn)" [posterId]="id"></app-yomate-poster>
-          <!-- A message prepared for a client: YoMate never sends it, the coach copies it or opens the conversation. -->
+          <!-- A message prepared for a client: Fenko never sends it, the coach copies it or opens the conversation. -->
           <div class="ym-client-message" *ngFor="let m of clientMessages(turn)">
             <p class="ym-client-message-to" *ngIf="m.clientName">{{ 'YOMATE.MESSAGE_FOR' | translate: { name: m.clientName } }}</p>
             <p class="ym-client-message-text">{{ m.text }}</p>
@@ -107,48 +313,147 @@
             {{ link.key | translate }}
           </button>
           <span class="ym-cost" *ngIf="turn.role === 'yomate' && !turn.error && turn.credits">
-            {{ 'YOMATE.COST' | translate: { count: turn.credits } }}
+            {{ costKey(turn.credits) | translate: { count: turn.credits } }}
           </span>
+          <!-- Audit 2026-12-28: an answer of Fenko can be reported (wrong, unsafe, shocking). -->
+          <ng-container *ngIf="turn.role === 'yomate' && !turn.error && turn.text && conversation && i < conversation.turns.length">
+            <span class="ym-reported" *ngIf="turn.reported">{{ 'YOMATE.REPORTED' | translate }}</span>
+            <button type="button" class="ym-report-link" *ngIf="!turn.reported && reporting !== i" (click)="startReport(i)">
+              {{ 'YOMATE.REPORT' | translate }}
+            </button>
+            <div class="ym-report" *ngIf="!turn.reported && reporting === i">
+              <label class="ym-report-label" [for]="'ym-report-' + i">{{ 'YOMATE.REPORT_WHY' | translate }}</label>
+              <textarea [id]="'ym-report-' + i" rows="2" maxlength="500" [(ngModel)]="reportReason"
+                        [placeholder]="'YOMATE.REPORT_PLACEHOLDER' | translate"></textarea>
+              <div class="ym-report-actions">
+                <button type="button" class="ym-secondary" (click)="cancelReport()" [disabled]="reportBusy">{{ 'YOMATE.REPORT_CANCEL' | translate }}</button>
+                <button type="button" class="ym-primary" (click)="sendReport()" [disabled]="reportBusy">{{ 'YOMATE.REPORT_SEND' | translate }}</button>
+              </div>
+            </div>
+          </ng-container>
         </div>
       </div>
     </ng-container>
 
+    <!-- 2026-12-29 (lot rapide): Fenko's short answers, as buttons under its last answer; a click sends it. -->
+    <div class="ym-replies" *ngIf="replies.length" role="group" [attr.aria-label]="'YOMATE.REPLIES' | translate">
+      <button type="button" class="ym-reply" *ngFor="let reply of replies" (click)="sendReply(reply)">{{ reply }}</button>
+    </div>
+
     <div class="ym-turn ym-turn--yomate" *ngIf="waiting">
-      <app-yomate-mark [size]="26" class="ym-turn-mark"></app-yomate-mark>
-      <div class="ym-bubble ym-typing" [attr.aria-label]="'YOMATE.WRITING' | translate">
-        <span></span><span></span><span></span>
-        <em>{{ 'YOMATE.WRITING' | translate }}</em>
+      <app-yomate-mark [size]="30" [live]="true" class="ym-turn-mark"></app-yomate-mark>
+      <!-- 2026-12-29 (lot rapide): what Fenko is doing, step by step (done ones checked, the last one moving). -->
+      <div class="ym-bubble ym-steps" *ngIf="steps.length; else writing" role="status">
+        <p class="ym-step" *ngFor="let step of steps; let last = last" [class.ym-step--now]="last">
+          <svg *ngIf="!last" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="ym-dots" *ngIf="last" aria-hidden="true"><i></i><i></i><i></i></span>
+          {{ 'YOMATE.STEP_' + step | translate }}
+        </p>
       </div>
+      <ng-template #writing>
+        <div class="ym-bubble ym-typing" [attr.aria-label]="'YOMATE.WRITING' | translate">
+          <span></span><span></span><span></span>
+          <em>{{ 'YOMATE.WRITING' | translate }}</em>
+        </div>
+      </ng-template>
     </div>
 
     <p class="ym-full" *ngIf="conversation?.full">
-      {{ 'YOMATE.FULL' | translate }}
+      {{ (conversation?.expired ? 'YOMATE.EXPIRED' : 'YOMATE.FULL') | translate }}
       <button type="button" class="ym-link" (click)="newConversation()">{{ 'YOMATE.NEW' | translate }}</button>
     </p>
   </div>
 
-  <p class="ym-error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="ym-error" *ngIf="error && !showPacks" role="alert">
+    {{ error }}
+    <button type="button" class="ym-link" *ngIf="errorOffersPacks" (click)="openPacks()">{{ 'YOMATE.PACKS_OPEN' | translate }}</button>
+  </p>
 
   <!-- The box. -->
-  <form class="ym-compose" *ngIf="usable && !showHistory" (submit)="$event.preventDefault(); send()">
-    <div class="ym-picked" *ngIf="photos.length">
+  <form class="ym-compose" *ngIf="usable && !needsAgreement && !showHistory && !showPacks && !showProfile" (submit)="$event.preventDefault(); send()">
+    <!-- 2026-12-29 (lot 2): the page the next message is about; the coach can take it away. -->
+    <p class="ym-place" *ngIf="place as p">
+      <span class="ym-place-about">{{ 'YOMATE.PLACE_ABOUT' | translate }}</span>
+      <span class="ym-place-chip">
+        {{ placeText(p.kind, p.label) }}
+        <button type="button" (click)="clearPlace()" [attr.aria-label]="'YOMATE.PLACE_REMOVE' | translate" [title]="'YOMATE.PLACE_REMOVE' | translate">×</button>
+      </span>
+    </p>
+    <div class="ym-picked" *ngIf="photos.length || files.length">
       <span class="ym-picked-item" *ngFor="let p of photos; let i = index">
         <img [src]="p.thumb" [alt]="p.file.name" />
         <button type="button" (click)="removePhoto(i)" [attr.aria-label]="'YOMATE.REMOVE_PHOTO' | translate">×</button>
       </span>
+      <span class="ym-picked-file" *ngFor="let f of files; let i = index">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <span class="ym-file-name">{{ f.name }}</span>
+        <button type="button" (click)="removeFile(i)" [attr.aria-label]="'YOMATE.REMOVE_FILE' | translate">×</button>
+      </span>
     </div>
-    <div class="ym-compose-row">
+    <!-- « Montre-moi » (2026-12-28): a free guide answers what is being typed; nothing is sent. -->
+    <div class="ym-guide-hints" *ngIf="guideHints.length && !waiting" role="status">
+      <span class="ym-guide-hints-label">{{ 'SHOW_ME.HINT' | translate }}</span>
+      <button type="button" class="ym-guide-hint" *ngFor="let g of guideHints" (click)="openGuide(g)">
+        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+        {{ guideTitle(g) }}
+      </button>
+    </div>
+    <!-- 2027-01-02: speaking to Fenko. « Terminer » writes the recording down into the box; nothing is sent. -->
+    <div class="ym-voice-bar" *ngIf="recording || hearing" role="status" aria-live="polite">
+      <ng-container *ngIf="recording; else heard">
+        <button type="button" class="ym-voice-cancel" (click)="cancelVoice()">{{ 'YOMATE.VOICE_CANCEL' | translate }}</button>
+        <span class="ym-voice-time">
+          <span class="ym-voice-dot" aria-hidden="true"></span>
+          {{ voiceClock }} <span class="ym-voice-max">/ {{ voiceMaxClock }}</span>
+        </span>
+        <button type="button" class="ym-voice-done" (click)="finishVoice()">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          {{ 'YOMATE.VOICE_DONE' | translate }}
+        </button>
+      </ng-container>
+      <ng-template #heard>
+        <span class="ym-voice-hearing"><span class="ym-voice-spinner" aria-hidden="true"></span>{{ 'YOMATE.VOICE_HEARING' | translate }}</span>
+      </ng-template>
+    </div>
+    <div class="ym-compose-row" *ngIf="!recording && !hearing">
       <button type="button" class="ym-icon ym-attach" (click)="pickPhotos()" [disabled]="waiting"
-              [attr.aria-label]="'YOMATE.ADD_PHOTOS' | translate" [title]="'YOMATE.ADD_PHOTOS' | translate">
+              [attr.aria-label]="'YOMATE.ADD_FILES' | translate" [title]="'YOMATE.ADD_FILES' | translate">
         <svg viewBox="0 0 24 24" width="20" height="20"><path d="M21 12.5l-8.3 8.3a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <input #fileInput type="file" accept="image/png,image/jpeg,image/webp" multiple hidden (change)="onFiles($event)" />
-      <textarea #box name="text" rows="1" [(ngModel)]="text" (keydown)="onKeydown($event)" maxlength="2000"
-                [placeholder]="'YOMATE.PLACEHOLDER' | translate" [disabled]="!!conversation?.full || noCredits"></textarea>
+      <input #fileInput type="file" [accept]="pickAccept" multiple hidden (change)="onFiles($event)" />
+      <textarea data-guide="fenko.box" #box name="text" rows="1" [(ngModel)]="text" (ngModelChange)="onTextChange($event)" (keydown)="onKeydown($event)"
+                (paste)="onPaste($event)" [attr.maxlength]="maxText"
+                [placeholder]="placeholder | translate" [disabled]="!!conversation?.full || noCredits"></textarea>
+      <button type="button" class="ym-icon ym-mic" *ngIf="voiceOn" (click)="startVoice()" [disabled]="waiting"
+              [attr.aria-label]="'YOMATE.VOICE_START' | translate" [title]="'YOMATE.VOICE_START' | translate">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
       <button type="submit" class="ym-send" [disabled]="!canSend" [attr.aria-label]="'YOMATE.SEND' | translate" [title]="'YOMATE.SEND' | translate">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 12l16-8-6 16-3-7-7-1Z" fill="currentColor"/></svg>
       </button>
     </div>
+    <!-- 2026-12-28: the limit of a message, seen before it is reached, and why a long paste was cut. -->
+    <p class="ym-length" *ngIf="showLength" [class.ym-length--full]="textFull || textCut">
+      <span class="ym-length-cut" *ngIf="textCut" role="status">{{ 'YOMATE.TEXT_CUT' | translate: { max: lengthLabel(maxText) } }}</span>
+      <span class="ym-length-count" [attr.aria-label]="'YOMATE.TEXT_LENGTH' | translate: { count: lengthLabel(text.length), max: lengthLabel(maxText) }">{{ lengthLabel(text.length) }} / {{ lengthLabel(maxText) }}</span>
+    </p>
     <p class="ym-note">{{ 'YOMATE.NOTE' | translate }}</p>
   </form>
 </section>
+
+<!-- Audit 2026-12-28: deleting a conversation is asked first, in the common delete window. -->
+<app-delete-dialog
+  *ngIf="toDelete as item"
+  [title]="'YOMATE.DELETE_TITLE' | translate"
+  [itemName]="item.title"
+  [itemMeta]="(item.updatedAt | date: 'd MMM, HH:mm') || ''"
+  [text]="'YOMATE.DELETE_TEXT' | translate"
+  [error]="deleteError"
+  [busy]="deleting"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+></app-delete-dialog>
+}
+
+<!-- One line of a Fenko answer: plain text, bold words and blue links (never HTML from the answer). -->
+<ng-template #fenkoLine let-parts><ng-container *ngFor="let part of parts"><a *ngIf="part.link; else notLink" class="ym-page-link" [attr.href]="pageHref(part.link)" (click)="openPage($event, part.link)">{{ part.text }}</a><ng-template #notLink><ng-container *ngIf="part.guide; else notGuide"><button *ngIf="guideHere(part.guide)" type="button" class="ym-show-me" (click)="showGuide(part.guide)"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>{{ part.text }}</button></ng-container><ng-template #notGuide><strong *ngIf="part.bold; else plain">{{ part.text }}</strong><ng-template #plain>{{ part.text }}</ng-template></ng-template></ng-template></ng-container></ng-template>

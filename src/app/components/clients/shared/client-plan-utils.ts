@@ -302,6 +302,39 @@ export function mealPortion(day: any, meal: any): number {
   return portionValue(log?.portion);
 }
 
+/** Ids of the foods of a « modified » meal the client did not eat (ticked off one by one, 2027-01-02); [] otherwise. */
+export function notEatenFoodIds(day: any, meal: any): string[] {
+  if (mealReportStatus(day, meal) !== 'MODIFIED') return [];
+  const log = (day?.clientMealLogs || []).find((item: any) => String(item?.mealId) === String(meal?.id ?? meal?._id));
+  const ids = Array.isArray(log?.notEatenFoodIds) ? log.notEatenFoodIds.map((id: any) => String(id)) : [];
+  return (meal?.foods || []).map((food: any) => String(food?.id ?? '')).filter((id: string) => id && ids.includes(id));
+}
+
+/** A meal the client can tick off food by food: it has foods with an id (not only macros). */
+export function canTickFoods(meal: any): boolean {
+  return meal?.macrosOnly !== true && (meal?.foods || []).some((food: any) => !!String(food?.id ?? '').trim());
+}
+
+/**
+ * Part of a meal eaten without the foods [notEaten], by calories (by number of foods when none has calories), from
+ * 0.01 to 1: the same as the server works out.
+ */
+export function eatenPart(meal: any, notEaten: Set<string> | string[]): number {
+  const left = new Set(Array.from(notEaten).map(String));
+  const foods = (meal?.foods || []).filter((food: any) => !!String(food?.id ?? '').trim());
+  if (!foods.length) return 1;
+  let all = 0;
+  let out = 0;
+  let count = 0;
+  for (const food of foods) {
+    const kcal = Math.max(0, foodMacros(food).calories);
+    all += kcal;
+    if (left.has(String(food.id))) { out += kcal; count++; }
+  }
+  const part = all > 0 ? (all - out) / all : (foods.length - count) / foods.length;
+  return Math.min(1, Math.max(0.01, Math.round(part * 100) / 100));
+}
+
 /** « ¼ », « ½ », « ¾ »; '' for the whole meal. */
 export function portionLabel(portion: number): string {
   if (portion <= 0.25) return '¼';
@@ -314,6 +347,21 @@ export function portionLabel(portion: number): string {
 export function consumedTotals(day: any): NutritionTotals {
   return clientVisibleMeals(day).filter(meal => isMealEaten(day, meal)).reduce((total: NutritionTotals, meal: any) => {
     const m = mealMacros(meal);
+    // Foods ticked off one by one: the meal minus those foods, not a share of it.
+    const notEaten = notEatenFoodIds(day, meal);
+    if (notEaten.length) {
+      const out = (meal?.foods || []).filter((food: any) => notEaten.includes(String(food?.id)))
+        .reduce((sum: NutritionTotals, food: any) => {
+          const f = foodMacros(food);
+          return { calories: sum.calories + f.calories, protein: sum.protein + f.protein, carbs: sum.carbs + f.carbs, fat: sum.fat + f.fat };
+        }, { calories: 0, protein: 0, carbs: 0, fat: 0 });
+      return {
+        calories: total.calories + Math.max(0, m.calories - Math.round(out.calories)),
+        protein: total.protein + Math.max(0, m.protein - Math.round(out.protein)),
+        carbs: total.carbs + Math.max(0, m.carbs - Math.round(out.carbs)),
+        fat: total.fat + Math.max(0, m.fat - Math.round(out.fat)),
+      };
+    }
     const part = mealPortion(day, meal);
     return {
       calories: total.calories + Math.round(m.calories * part), protein: total.protein + Math.round(m.protein * part),

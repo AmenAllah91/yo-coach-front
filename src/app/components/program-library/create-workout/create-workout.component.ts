@@ -1,3 +1,5 @@
+import { FenkoAskButtonComponent } from 'app/components/yomate/fenko-ask-button.component';
+import type { YoMatePlaceInput } from 'app/service/yomate.service';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { programErrorKey } from '@shared/models/http-error-message';
 import { sessionDisplayName } from '@shared/models/session-name';
@@ -37,7 +39,9 @@ import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { ToastService } from 'app/service/toast.service';
 import { Client, ClientService } from 'app/service/client.service';
 import { WorkoutService } from 'app/service/workout.service';
-import { isEmptyWorkoutProgram, isHasActivityError, isLockedError, isPlanLocked, isWeekStartedError, todayIso } from '@shared/models/program-schedule';
+import { OverviewItem, isEmptyWorkoutProgram, isHasActivityError, isLockedError, isPlanLocked, isWeekStartedError, todayIso } from '@shared/models/program-schedule';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
+import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
 import { DocumentService } from 'app/service/document.service';
 import { isoOf } from '@shared/program-calendar/program-calendar.model';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
@@ -68,6 +72,7 @@ import { ExerciseInfoModalComponent } from '../exercise-info-modal/exercise-info
 import { findSameExercise, quickExerciseName } from '../../exercise-library/exercise-library-rules';
 import { TeamLibraryService } from 'app/service/team-library.service';
 import { ExerciseFilterBarComponent } from '@shared/components/body-map/exercise-filter-bar.component';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 /**
  * Sous un exercice d'une séance de client, prêt à afficher :
  * - DAY : ce jour est déjà fait, c'est ce que le client a fait CE jour-là ;
@@ -110,7 +115,7 @@ export interface DayFix {
 @Component({
   selector: 'app-create-workout',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent, ExerciseFilterBarComponent],
+  imports: [PaginationComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent, ExerciseFilterBarComponent, DeleteDialogComponent, RemoveProgramConfirmComponent, FenkoAskButtonComponent],
   templateUrl: './create-workout.component.html',
   styleUrls: ['./create-workout.component.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../_builder-rail-active.scss', '../_workout-exercise-video.scss'],
 })
@@ -403,6 +408,21 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   /** La fenêtre « Assigner à des clients » ouverte depuis l'éditeur. */
   assignOpen = false;
+
+  /** 2026-12-29 (Fenko lot 2): the program Fenko is asked about (saved, the coach's own, not a YoCoach model). */
+  private fenkoPlaceCache: YoMatePlaceInput | null = null;
+  get fenkoPlace(): YoMatePlaceInput | null {
+    const id = this.workoutPlan?.id;
+    if (!id || !this.isEditMode || this.readOnly || this.embedded || this.planLoading || this.planLoadError
+      || this.workoutPlan.isWorkoutPlanTemplate) {
+      return null;
+    }
+    const label = this.workoutPlan.name?.trim() || null;
+    if (this.fenkoPlaceCache?.id !== id || this.fenkoPlaceCache.label !== label) {
+      this.fenkoPlaceCache = { kind: 'PROGRAM', id, label };
+    }
+    return this.fenkoPlaceCache;
+  }
 
   /** Assigné : la liste ne le proposera pas une 2e fois au retour. */
   onAssignedFromEditor(): void {
@@ -1064,7 +1084,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   }
 
   hasUnsavedChanges(): boolean {
-    return !this.readOnly && this.savedContent.changed(this.content());
+    return !this.programGone && !this.readOnly && this.savedContent.changed(this.content());
   }
 
   @HostListener('window:beforeunload', ['$event'])
@@ -1615,6 +1635,124 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.planEditOpen = false;
   }
 
+  // ---------- « Supprimer ce programme » / « Retirer ce programme » dans « Modifier » (2026-12-30) ----------
+  // L'utilisateur ne trouvait pas comment supprimer un programme depuis son écran (liste ou calendrier) : le bouton est
+  // en bas de « Modifier », la barre du haut reste légère. Bibliothèque : la fenêtre de suppression de la liste.
+  // Programme d'un client : la fenêtre « Retirer ce programme » de sa fiche (« Arrêter aujourd'hui » s'il l'a suivi).
+
+  /** Supprimé, retiré ou arrêté d'ici : on quitte l'éditeur sans « Modifications non enregistrées ». */
+  private programGone = false;
+  /** Bibliothèque : la fenêtre « Supprimer le programme » ouverte. */
+  deleteOpen = false;
+  deleting = false;
+  /** Programme d'un client : la fenêtre « Retirer ce programme ». */
+  removeTarget: OverviewItem | null = null;
+  removing = false;
+
+  /** Un programme enregistré que le coach peut changer ; dans une équipe, seulement le sien (comme la liste). */
+  get canDeleteHere(): boolean {
+    if (!this.workoutPlan?.id || !this.isEditMode || this.readOnly || this.embedded || this.planLoading || this.planLoadError) return false;
+    return this.isClientMode || this.teamLibrary.removable(this.workoutPlan as any);
+  }
+
+  /** Les clients qui l'ont reçu gardent leur copie : dit pour un programme de la bibliothèque, pas un modèle YoCoach. */
+  get deleteKeepsCopies(): boolean {
+    return !this.isVisibleToOthers && !this.workoutPlan?.isWorkoutPlanTemplate;
+  }
+
+  askDeleteProgram(): void {
+    if (!this.canDeleteHere) return;
+    this.planEditOpen = false;
+    if (this.isClientMode) {
+      this.removeTarget = this.clientProgramItem();
+      return;
+    }
+    this.deleteOpen = true;
+  }
+
+  /** Ce que la fenêtre « Retirer » doit savoir, lu dans l'éditeur (le programme vient d'être lu avec les séances du client). */
+  private clientProgramItem(): OverviewItem {
+    const today = todayIso();
+    const start = this.startDate || '';
+    const end = this.endDate || null;
+    const doneDays = this.days.filter((day) => workoutDayActive(day)).length;
+    return {
+      id: this.workoutPlan.id as string,
+      name: this.workoutPlan.name || '',
+      startDate: start,
+      endDate: end,
+      stoppedAt: this.stoppedAt,
+      file: false,
+      fileKind: null,
+      totalDays: this.days.length,
+      readyDays: this.days.length,
+      doneDays,
+      weeks: weeksOfDays(this.days.length),
+      status: end && end < today ? 'FINISHED' : start > today ? 'UPCOMING' : 'CURRENT',
+    };
+  }
+
+  closeDeleteProgram(): void {
+    if (!this.deleting) this.deleteOpen = false;
+  }
+
+  confirmDeleteProgram(): void {
+    const id = this.workoutPlan?.id;
+    if (!id || this.deleting) return;
+    this.deleting = true;
+    this.workoutService.deleteWorkout(id, true).subscribe({
+      next: () => {
+        this.deleting = false;
+        this.deleteOpen = false;
+        this.toast.success(this.translate.instant('PROGRAM_DELETED'));
+        this.workoutService.libraryChanged.next();
+        this.leaveGoneProgram();
+      },
+      // Refusé : le message du serveur s'affiche, la fenêtre reste ouverte (réessayer ou annuler).
+      error: () => (this.deleting = false),
+    });
+  }
+
+  confirmRemoveProgram(): void {
+    const target = this.removeTarget;
+    if (!target || this.removing) return;
+    this.removing = true;
+    this.workoutService.deleteWorkout(target.id, true).subscribe({
+      next: () => {
+        this.removing = false;
+        this.removeTarget = null;
+        this.toast.show({ type: 'success', title: this.translate.instant('CLIENT_PROGRAMS.REMOVED') });
+        this.programSchedule.changed$.next();
+        this.leaveGoneProgram();
+      },
+      error: (error) => {
+        this.removing = false;
+        // Le client s'y est entraîné entre-temps : le serveur le garde (son historique) et la fiche le dit.
+        if (isHasActivityError(error)) {
+          this.removeTarget = null;
+          this.toast.show({ type: 'warning', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_HAS_ACTIVITY'), duration: 10000 });
+          return;
+        }
+        this.toast.show({ type: 'error', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_FAILED') });
+      },
+    });
+  }
+
+  /** « Arrêter aujourd'hui » fait : les jours à venir sont partis, on revient à la fiche du client qui le montre arrêté. */
+  onClientProgramStopped(): void {
+    this.removeTarget = null;
+    this.programSchedule.changed$.next();
+    this.leaveGoneProgram();
+  }
+
+  private leaveGoneProgram(): void {
+    this.programGone = true;
+    // Plus rien à garder : ni brouillon, ni programme vide créé ici à retirer en partant (il n'existe plus).
+    this.autoCreatedId = null;
+    this.stopDraft();
+    this.goBack();
+  }
+
   savePlanEdit() {
     const name = this.planEdit.name.trim();
     if (!name) {
@@ -1770,10 +1908,6 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   goToExercisePage(targetPage: number) {
     this.facade.goToPage(targetPage);
-  }
-
-  get exercisePageNumbers(): number[] {
-    return Array.from({ length: this.totalPages }, (_, index) => index);
   }
 
   /** The name typed in the exercise panel's search, when no exercise of the list has it: « Créer « … » ». */
@@ -3211,9 +3345,74 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     const videoUrl = this.getExerciseVideoLink(exercise);
     const videoId = this.getYouTubeVideoId(videoUrl);
 
-    if (!videoId) return '';
+    if (videoId) return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
 
-    return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+    // 2026-12-30: the copy in a client's program (or an older program) may carry no picture of its own: the one of
+    // the same exercise in the library (read in the background when the editor opens).
+    return this.libraryThumbnail(exercise);
+  }
+
+  /** The library's picture of this exercise, when it differs from the one already shown (tried if that one fails). */
+  exerciseThumbnailBackup(exercise: Exercise | null | undefined): string {
+    const backup = this.libraryThumbnail(exercise);
+    return backup && backup !== this.getExerciseThumbnail(exercise) ? backup : '';
+  }
+
+  /**
+   * No picture at all, but a video sent to YoCoach: a still of the video (its first second) instead of the « yo ».
+   * Empty for a YouTube video (its picture is above), without a video, or when the video could not be read.
+   */
+  exerciseVideoStill(exercise: Exercise | null | undefined): string {
+    if (!exercise) return '';
+    const link = this.getExerciseVideoLink(exercise);
+    if (!link || this.getYouTubeVideoId(link) || !/^https?:\/\//i.test(link)) return '';
+    const url = this.documents.freshUrl(link);
+    if (!url || this.failedVideoStills.has(url)) return '';
+    return url.includes('#') ? url : `${url}#t=1`;
+  }
+
+  videoStillFailed(url: string): void {
+    this.failedVideoStills.add(url.replace(/#t=1$/, ''));
+  }
+
+  /** A still at 1 s on the video, so that it shows a frame (Safari shows nothing before it is asked for a time). */
+  showVideoStill(video: HTMLVideoElement): void {
+    if (video.currentTime < 0.5 && video.duration > 1.2) video.currentTime = 1;
+  }
+
+  private readonly failedVideoStills = new Set<string>();
+  private libraryIndex: { source: Exercise[]; byId: Map<string, Exercise>; byName: Map<string, Exercise> } | null = null;
+
+  /** The same exercise in the coach's library: by its library id, else by its name. */
+  private libraryTwin(exercise: Exercise | null | undefined): Exercise | null {
+    const library = this.facade.libraryExercises || [];
+    if (!exercise || !library.length) return null;
+    if (this.libraryIndex?.source !== library) {
+      const byId = new Map<string, Exercise>();
+      const byName = new Map<string, Exercise>();
+      for (const item of library) {
+        if (item?.id) byId.set(String(item.id), item);
+        const name = String(item?.name || '').trim().toLowerCase();
+        if (name && !byName.has(name)) byName.set(name, item);
+      }
+      this.libraryIndex = { source: library, byId, byName };
+    }
+    const e = exercise as any;
+    const ref = e.exerciseRef;
+    const id = String((typeof ref === 'string' ? ref : ref?.id) || e.sourceExerciseId || e.exerciseRefId || '').trim();
+    const twin = (id && this.libraryIndex.byId.get(id)) || null;
+    if (twin) return twin;
+    const name = String(e.name || ref?.name || '').trim().toLowerCase();
+    return (name && this.libraryIndex.byName.get(name)) || null;
+  }
+
+  private libraryThumbnail(exercise: Exercise | null | undefined): string {
+    const twin = this.libraryTwin(exercise);
+    if (!twin) return '';
+    const image = this.getExerciseImageUrl(twin);
+    if (image) return this.documents.freshUrl(image);
+    const videoId = this.getYouTubeVideoId(this.getExerciseVideoLink(twin));
+    return videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : '';
   }
 
   getYouTubeVideoId(url: string): string {

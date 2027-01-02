@@ -18,12 +18,16 @@
 
 /* ── Modal box ─────────────────────────────────────────────── */
 .acm-modal {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   border-radius: 14px;
   width: 100%;
   max-width: 440px;
   box-shadow: 0 20px 60px rgba(15, 23, 42, 0.20);
   overflow: hidden;
+  /* 2027-01-01: never taller than the screen (the QR code makes it long): the body scrolls, the title stays. */
+  max-height: calc(100dvh - 2rem);
+  display: flex;
+  flex-direction: column;
 }
 
 /* ── Header ────────────────────────────────────────────────── */
@@ -32,7 +36,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 18px 24px;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
 }
 
 .acm-title {
@@ -55,7 +59,7 @@
   color: light-dark(#9ca3af, #8c9199);
   transition: color 0.15s, background 0.15s;
 }
-.acm-close:hover { color: light-dark(#374151, #d1d6df); background: light-dark(#f3f4f6, #15181c); }
+.acm-close:hover { color: light-dark(#374151, #d1d6df); background: light-dark(#f3f4f6, #0c1526); }
 .acm-close i-feather { width: 18px; height: 18px; display: block; }
 
 /* ── Body ──────────────────────────────────────────────────── */
@@ -64,6 +68,8 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 /* Description */
@@ -86,8 +92,8 @@
   align-items: center;
   gap: 8px;
   padding: 11px 14px;
-  background: light-dark(#f9fafb, #171b1f);
-  border: 1px solid light-dark(#e2e8f0, #34393f);
+  background: light-dark(#f9fafb, #0f1a2c);
+  border: 1px solid light-dark(#e2e8f0, #24344c);
   border-radius: 10px;
 }
 
@@ -135,11 +141,11 @@
   width: 100%;
   padding: 11px 14px;
   font-size: 13.5px;
-  border: 1px solid light-dark(#e2e8f0, #34393f);
+  border: 1px solid light-dark(#e2e8f0, #24344c);
   border-radius: 10px;
   outline: none;
   color: light-dark(#111827, #e8ecf6);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-sizing: border-box;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -186,7 +192,7 @@
 }
 .acm-submit-btn:hover:not(:disabled) { background: #44b4df; }
 .acm-submit-btn:disabled {
-  background: light-dark(#e5e7eb, #2c3035);
+  background: light-dark(#e5e7eb, #1b2a40);
   color: light-dark(#9ca3af, #8c9199);
   cursor: not-allowed;
 }
@@ -197,9 +203,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
-  border: 1px solid light-dark(#e2e8f0, #34393f);
+  border: 1px solid light-dark(#e2e8f0, #24344c);
   border-radius: 10px;
-  background: light-dark(#f9fafb, #171b1f);
+  background: light-dark(#f9fafb, #0f1a2c);
 }
 .acm-slots__row { display: flex; justify-content: space-between; align-items: baseline; }
 .acm-slots__label { font-size: 12.5px; font-weight: 600; color: light-dark(#374151, #d1d6df); }
@@ -207,7 +213,7 @@
 .acm-slots__bar {
   height: 6px;
   border-radius: 999px;
-  background: light-dark(#e5e7eb, #2c3035);
+  background: light-dark(#e5e7eb, #1b2a40);
   overflow: hidden;
 }
 .acm-slots__bar span { display: block; height: 100%; border-radius: inherit; background: #44b4df; transition: width 0.3s; }
@@ -224,29 +230,44 @@
   gap: 4px;
   padding: 4px;
   border-radius: 10px;
-  background: light-dark(#f3f4f6, #15181c);
+  background: light-dark(#f3f4f6, #0c1526);
 }
+/* 2027-01-01: each choice is a title and one short line saying what differs (joins at once / you accept). */
 .acm-mode {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 8px 10px;
+  gap: 3px;
+  padding: 9px 10px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: light-dark(#6b7280, #a7abb4);
   font-size: 13px;
   font-weight: 600;
+  text-align: center;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
+.acm-mode__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.acm-mode__hint {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: light-dark(#8a909a, #8c9199);
+}
 .acm-mode i-feather { width: 15px; height: 15px; display: block; }
 .acm-mode--active {
-  background: light-dark(#ffffff, #2c3035);
+  background: light-dark(#ffffff, #1b2a40);
   color: light-dark(#111827, #e8ecf6);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
+.acm-mode--active .acm-mode__hint { color: light-dark(#4b5563, #b8c0cc); }
 
 /* ── Sign-up link ──────────────────────────────────────────── */
 .acm-invite-box--off .acm-invite-url { color: light-dark(#9ca3af, #8c9199); font-style: italic; }
@@ -269,6 +290,61 @@
 .acm-steps i-feather { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; color: #44b4df; }
 .acm-link-actions { display: flex; flex-wrap: wrap; gap: 16px; }
 .acm-resend-btn--muted { color: light-dark(#6b7280, #a7abb4); }
+
+/* QR code of the sign-up link (2027-01-01), for coaches in a gym */
+.acm-qr-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px;
+  border: 1px solid light-dark(#d5dbe3, #2c3d57);
+  border-radius: 10px;
+  background: transparent;
+  color: light-dark(#111827, #e8ebf0);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  i-feather { width: 16px; height: 16px; }
+}
+.acm-qr-toggle:hover { border-color: #44b4df; background: light-dark(#f3fafd, #10223a); }
+.acm-qr-toggle:focus { outline: none; }
+.acm-qr-toggle:focus-visible { outline: 2px solid #5cc6ff; outline-offset: 2px; }
+.acm-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 14px 14px;
+  border: 1px solid light-dark(#e2e8f0, #24344c);
+  border-radius: 10px;
+  background: light-dark(#f9fafb, #0f1a2c);
+}
+/* Always black on white, in dark mode too: phones read it best like that. */
+.acm-qr__code {
+  width: 200px;
+  height: 200px;
+  padding: 6px;
+  border-radius: 10px;
+  background: #fff;
+  img { display: block; width: 100%; height: 100%; }
+}
+.acm-qr__hint {
+  margin: 0;
+  max-width: 300px;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  color: light-dark(#4b5563, #b8c0cc);
+}
+.acm-qr__actions {
+  display: flex;
+  gap: 20px;
+  .acm-resend-btn { display: inline-flex; align-items: center; gap: 6px; align-self: auto; text-decoration: none; }
+  i-feather { width: 14px; height: 14px; }
+}
 
 /* Plan features (2026-11-11): the plan does not include the sign-up link */
 .acm-mode-lock { width: 14px; height: 14px; margin-inline-start: 4px; opacity: .7; }

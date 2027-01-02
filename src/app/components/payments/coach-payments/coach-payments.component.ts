@@ -1,19 +1,25 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subject, takeUntil } from 'rxjs';
 import {
   ClientPayment,
   ClientPaymentsService,
+  BuyStatus,
   CoachOffer,
+  CoachOfferRequest,
+  CoachPromotion,
+  CoachPromotionRequest,
+  OfferChoices,
   PaymentAccount,
   PaymentsSummary,
 } from 'app/service/client-payments.service';
-import { DurationUnit, PaymentFormat, copyText, fromDays, paymentStatusClass, paymentStatusKey, toDays } from '../payment-format';
-import { CANCEL_PAYMENT_REQUEST_QUESTION, deleteOfferQuestion, unlinkPaymentAccountQuestion } from '../payment-questions';
+import { DurationUnit, PaymentFormat, chargeErrorKey, copyText, fromDays, paymentStatusClass, paymentStatusKey, toDays } from '../payment-format';
+import { CANCEL_PAYMENT_REQUEST_QUESTION, deleteOfferQuestion, deletePromotionQuestion, unlinkPaymentAccountQuestion } from '../payment-questions';
+import { RefundFormComponent, refundableMinor } from '../refund-form.component';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import {
   PAYPAL_APPS_URL,
@@ -26,6 +32,7 @@ import {
   stripeKeyKind,
   stripeKeyProblem,
 } from '../payment-keys';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 type PayPalField = 'clientId' | 'secret';
 
@@ -37,6 +44,31 @@ interface OfferForm {
   currency: string;
   durationCount: number | null;
   durationUnit: DurationUnit;
+  /** 2026-12-28: the client may let their card be charged at each renewal. */
+  autoRenew: boolean;
+  /** 2026-12-28: given at once after the purchase ("": nothing). */
+  workoutProgramId: string;
+  nutritionProgramId: string;
+  questionnaireId: string;
+}
+
+/** 2026-12-28: a promotion being made or changed. */
+interface PromotionForm {
+  id: string | null;
+  name: string;
+  /** With a code the client types, or for everyone (no code). */
+  withCode: boolean;
+  code: string;
+  kind: 'percent' | 'amount';
+  percentOff: number | null;
+  amountOff: number | null;
+  currency: string;
+  /** Empty: all the offers. */
+  offerIds: string[];
+  startsOn: string;
+  endsOn: string;
+  maxUses: number | null;
+  onRenewals: boolean;
 }
 
 /**
@@ -48,7 +80,7 @@ interface OfferForm {
 @Component({
   selector: 'app-coach-payments',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule],
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, RouterLink, RefundFormComponent],
   templateUrl: './coach-payments.component.html',
   styleUrls: ['./coach-payments.component.scss'],
 })
@@ -69,6 +101,8 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
   summary: PaymentsSummary | null = null;
   exporting = false;
   offers: CoachOffer[] = [];
+  /** 2026-12-28: the buying links sell now, or why not (null: not known). */
+  buyStatus: BuyStatus | null = null;
   payments: ClientPayment[] = [];
   paymentsPage = 0;
   paymentsLast = true;
@@ -88,6 +122,22 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
   offerForm: OfferForm | null = null;
   offerBusy = false;
   offerError = '';
+  /** 2026-12-28: the library programs and questionnaires an offer can give (read when the offer window opens). */
+  choices: OfferChoices | null = null;
+
+  /** 2026-12-28: the rights of the Stripe key asked again. */
+  rightsBusy = false;
+
+  /** 2026-12-28: the coach's promotions (with a code, or for everyone). */
+  promotions: CoachPromotion[] = [];
+  promotionForm: PromotionForm | null = null;
+  promotionBusy = false;
+  promotionError = '';
+
+  /** 2026-12-28: the payment being refunded (its panel open). */
+  refunding: ClientPayment | null = null;
+  readonly canRefund = (payment: ClientPayment): boolean => refundableMinor(payment) > 0;
+  readonly chargeErrorKey = chargeErrorKey;
 
   private destroy$ = new Subject<void>();
   /** The app's own question window (2026-12-09), instead of the browser's. */
@@ -126,6 +176,14 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
     this.payments$.offers().pipe(takeUntil(this.destroy$)).subscribe({
       next: (offers) => (this.offers = offers),
       error: () => (this.error = this.translate.instant('PAY_ERROR')),
+    });
+    this.payments$.promotions().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (promotions) => (this.promotions = promotions),
+      error: () => (this.promotions = []),
+    });
+    this.payments$.buyStatus().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (status) => (this.buyStatus = status),
+      error: () => (this.buyStatus = null),
     });
     this.loadPayments(0);
   }
@@ -200,6 +258,31 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
     const problem = stripeKeyProblem(kind);
     if (problem) this.stripeError = this.translate.instant(problem);
     else if (kind === 'restricted') this.linkStripe();
+  }
+
+  /** 2026-12-28: « Vérifier à nouveau » once the coach added the rights to the key in Stripe. */
+  checkRights(): void {
+    if (this.rightsBusy) return;
+    this.rightsBusy = true;
+    this.payments$.checkStripeRights().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (account) => {
+        this.account = account;
+        this.rightsBusy = false;
+        this.notice = this.translate.instant(account.stripeCanCharge !== false && account.stripeCanRefund !== false
+          ? 'PAY_RIGHTS_NOW_OK' : 'PAY_RIGHTS_STILL_MISSING');
+      },
+      error: () => {
+        this.rightsBusy = false;
+        this.error = this.translate.instant('PAY_ERROR');
+      },
+    });
+  }
+
+  /** Stripe said a right is missing (null: not known yet, nothing is said). */
+  get rightsMissing(): boolean {
+    const account = this.account;
+    return !!account?.stripeConnected && !account.stripeKeyRefused
+      && (account.stripeCanCharge === false || account.stripeCanRefund === false);
   }
 
   async unlinkStripe(): Promise<void> {
@@ -307,7 +390,10 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
       id: null, name: '', description: '', amount: null,
       currency: this.offers[0]?.currency || this.account?.currencies?.[0] || 'EUR',
       durationCount: 1, durationUnit: 'months',
+      autoRenew: !!this.account?.stripeConnected,
+      workoutProgramId: '', nutritionProgramId: '', questionnaireId: '',
     };
+    this.loadChoices();
   }
 
   editOffer(offer: CoachOffer): void {
@@ -316,7 +402,31 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
     this.offerForm = {
       id: offer.id, name: offer.name, description: offer.description || '', amount: Number(offer.amount),
       currency: offer.currency, durationCount: duration.count, durationUnit: duration.unit,
+      autoRenew: !!offer.autoRenew,
+      workoutProgramId: offer.workoutProgramId || '',
+      nutritionProgramId: offer.nutritionProgramId || '',
+      questionnaireId: offer.questionnaireId || '',
     };
+    this.loadChoices();
+  }
+
+  /** Read once per visit; a program gone from the library still shows by its name until changed. */
+  private loadChoices(): void {
+    if (this.choices) return;
+    this.payments$.offerChoices().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (choices) => (this.choices = choices),
+      error: () => (this.choices = { workouts: [], nutrition: [], questionnaires: [] }),
+    });
+  }
+
+  /** The program or questionnaire chosen, when it is no longer in the library (removed): kept until changed. */
+  missingChoice(kind: 'workouts' | 'nutrition' | 'questionnaires', id: string): boolean {
+    return !!id && !!this.choices && !this.choices[kind].some((choice) => choice.id === id);
+  }
+
+  /** What an offer gives at once, for its card: « Full Body · Bilan de départ ». */
+  offerGives(offer: CoachOffer): string {
+    return [offer.workoutProgramName, offer.nutritionProgramName, offer.questionnaireName].filter(Boolean).join(' · ');
   }
 
   closeOffer(): void {
@@ -339,12 +449,16 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
     if (!form || !this.offerValid || this.offerBusy) return;
     this.offerBusy = true;
     this.offerError = '';
-    const body = {
+    const body: CoachOfferRequest = {
       name: form.name.trim(),
       description: form.description.trim(),
       amount: Number(form.amount),
       currency: form.currency,
       durationDays: toDays(Number(form.durationCount), form.durationUnit),
+      autoRenew: form.autoRenew,
+      workoutProgramId: form.workoutProgramId,
+      nutritionProgramId: form.nutritionProgramId,
+      questionnaireId: form.questionnaireId,
     };
     const save$ = form.id ? this.payments$.updateOffer(form.id, body) : this.payments$.createOffer(body);
     save$.pipe(takeUntil(this.destroy$)).subscribe({
@@ -353,9 +467,15 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
         this.offerBusy = false;
         this.offerForm = null;
       },
-      error: () => {
+      error: (err) => {
         this.offerBusy = false;
-        this.offerError = this.translate.instant('PAY_OFFER_INVALID');
+        const code = err?.error?.error;
+        this.offerError = this.translate.instant(code === 'OFFER_PROGRAM_INVALID' || code === 'OFFER_QUESTIONNAIRE_INVALID'
+          ? 'PAY_ERR_' + code : 'PAY_OFFER_INVALID');
+        if (code === 'OFFER_PROGRAM_INVALID' || code === 'OFFER_QUESTIONNAIRE_INVALID') {
+          this.choices = null;
+          this.loadChoices();
+        }
       },
     });
   }
@@ -367,6 +487,108 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
       next: () => (this.offers = this.offers.filter((o) => o.id !== offer.id)),
       error: () => (this.error = this.translate.instant('PAY_ERROR')),
     });
+  }
+
+  // ── Promotions (2026-12-28) ──
+  newPromotion(): void {
+    this.promotionError = '';
+    this.promotionForm = {
+      id: null, name: '', withCode: true, code: '', kind: 'percent', percentOff: 20, amountOff: null,
+      currency: this.offers[0]?.currency || this.account?.currencies?.[0] || 'EUR',
+      offerIds: [], startsOn: '', endsOn: '', maxUses: null, onRenewals: false,
+    };
+  }
+
+  editPromotion(promotion: CoachPromotion): void {
+    this.promotionError = '';
+    this.promotionForm = {
+      id: promotion.id, name: promotion.name, withCode: !!promotion.code, code: promotion.code || '',
+      kind: promotion.percentOff ? 'percent' : 'amount', percentOff: promotion.percentOff,
+      amountOff: promotion.amountOff ? Number(promotion.amountOff) : null,
+      currency: promotion.currency || this.offers[0]?.currency || this.account?.currencies?.[0] || 'EUR',
+      offerIds: [...promotion.offerIds], startsOn: promotion.startsOn || '', endsOn: promotion.endsOn || '',
+      maxUses: promotion.maxUses, onRenewals: promotion.onRenewals,
+    };
+  }
+
+  closePromotion(): void {
+    if (this.promotionBusy) return;
+    this.promotionForm = null;
+  }
+
+  /** A code: letters, digits, - and _ (3 to 30), in capitals. */
+  cleanPromotionCode(): void {
+    const form = this.promotionForm;
+    if (form) form.code = form.code.toUpperCase().replace(/\s+/g, '');
+  }
+
+  togglePromotionOffer(offerId: string): void {
+    const form = this.promotionForm;
+    if (!form) return;
+    form.offerIds = form.offerIds.includes(offerId) ? form.offerIds.filter((id) => id !== offerId) : [...form.offerIds, offerId];
+  }
+
+  get promotionValid(): boolean {
+    const form = this.promotionForm;
+    if (!form || !form.name.trim()) return false;
+    if (form.withCode && !/^[A-Z0-9_-]{3,30}$/.test(form.code)) return false;
+    if (form.kind === 'percent' && !(Number(form.percentOff) >= 1 && Number(form.percentOff) <= 95)) return false;
+    if (form.kind === 'amount' && !(Number(form.amountOff) > 0)) return false;
+    if (form.startsOn && form.endsOn && form.endsOn < form.startsOn) return false;
+    return form.maxUses === null || (form.maxUses as unknown) === '' || Number(form.maxUses) >= 1;
+  }
+
+  savePromotion(): void {
+    const form = this.promotionForm;
+    if (!form || !this.promotionValid || this.promotionBusy) return;
+    this.promotionBusy = true;
+    this.promotionError = '';
+    const body: CoachPromotionRequest = {
+      name: form.name.trim(),
+      code: form.withCode ? form.code : null,
+      percentOff: form.kind === 'percent' ? Number(form.percentOff) : null,
+      amountOff: form.kind === 'amount' ? Number(form.amountOff) : null,
+      currency: form.kind === 'amount' ? form.currency : null,
+      offerIds: form.offerIds,
+      startsOn: form.startsOn || null,
+      endsOn: form.endsOn || null,
+      maxUses: form.maxUses === null || (form.maxUses as unknown) === '' ? null : Number(form.maxUses),
+      onRenewals: form.onRenewals,
+    };
+    const save$ = form.id ? this.payments$.updatePromotion(form.id, body) : this.payments$.createPromotion(body);
+    save$.pipe(takeUntil(this.destroy$)).subscribe({
+      next: (saved) => {
+        this.promotions = form.id ? this.promotions.map((p) => (p.id === saved.id ? saved : p)) : [saved, ...this.promotions];
+        this.promotionBusy = false;
+        this.promotionForm = null;
+      },
+      error: (err) => {
+        this.promotionBusy = false;
+        const code = err?.error?.error;
+        const key = typeof code === 'string' && code.startsWith('PROMO_') ? 'PAY_PROMO_SAVE_' + code : '';
+        const text = key ? this.translate.instant(key) : '';
+        this.promotionError = text && text !== key ? text : this.translate.instant('PAY_ERROR');
+      },
+    });
+  }
+
+  async archivePromotion(promotion: CoachPromotion): Promise<void> {
+    if (!(await this.confirmDialog.ask(deletePromotionQuestion(promotion.name)))) return;
+    this.payments$.archivePromotion(promotion.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => (this.promotions = this.promotions.filter((p) => p.id !== promotion.id)),
+      error: () => (this.error = this.translate.instant('PAY_ERROR')),
+    });
+  }
+
+  /** « −20 % » or « −30,00 TND ». */
+  promotionReduction(promotion: CoachPromotion): string {
+    return promotion.percentOff ? `−${promotion.percentOff} %`
+      : `−${this.format.money(promotion.amountOff || '0', promotion.currency || 'EUR')}`;
+  }
+
+  /** The offers a promotion is for, by name (empty: all). */
+  promotionOffers(promotion: CoachPromotion): string {
+    return promotion.offerIds.map((id) => this.offers.find((offer) => offer.id === id)?.name).filter(Boolean).join(', ');
   }
 
   // ── At a glance, buying links, export ──
@@ -430,11 +652,24 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** 2026-12-28: « Rembourser » opens its panel under the payment. */
+  openRefund(payment: ClientPayment): void {
+    this.notice = '';
+    this.error = '';
+    this.refunding = payment;
+  }
+
+  refunded(message: string): void {
+    this.refunding = null;
+    this.notice = message;
+    this.reloadPayments();
+  }
+
   openClient(payment: ClientPayment): void {
     void this.router.navigate(['/clients/profil-client', payment.clientId], { queryParams: { tab: 'payments' } });
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/coach-dashboard');
   }
 }

@@ -38,7 +38,7 @@ import { CheckinWhen, defaultWhen, whenError, whenFromSchedule, whenRequest } fr
     .cwe-backdrop { position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, .45); }
     .cwe {
       width: min(520px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: grid; gap: 16px; padding: 22px;
-      border-radius: 14px; background: light-dark(#fff, #16191c); color: light-dark(#0f172a, #e8ecf6);
+      border-radius: 14px; background: light-dark(#fff, #0f1727); color: light-dark(#0f172a, #e8ecf6);
       box-shadow: 0 20px 50px rgba(15, 23, 42, .25);
     }
     .cwe__title { margin: 0; font-size: 18px; font-weight: 700; }

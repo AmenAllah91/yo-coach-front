@@ -14,7 +14,7 @@
       {{ 'PROGRAM_FILES.IMPORT_PDF_EXCEL' | translate }}
     </button>
     <ng-template #createButton>
-      <button class="primary-btn" appWriteAction="TRAINING" *ngIf="!readOnlyTemplates" (click)="createProgram()">
+      <button data-guide="programs.create" class="primary-btn" appWriteAction="TRAINING" *ngIf="!readOnlyTemplates" (click)="createProgram()">
         <i-feather name="plus"></i-feather>
         {{ (publicTemplates ? 'CREATE_PUBLIC_TEMPLATE' : 'CREATE_PROGRAM') | translate }}
       </button>
@@ -79,17 +79,21 @@
                 <i-feather [name]="getProgramIconName(program)"></i-feather>
               </div>
               <div class="program-copy">
-                <div class="program-name">{{ program.name || ('UNNAMED_PROGRAM' | translate) }}</div>
-                <div class="program-meta">{{ getProgramDescription(program) }}</div>
-                <app-author-tag *ngIf="!publicTemplates" [item]="program"></app-author-tag>
-                <app-program-days-badge *ngIf="!isFileProgram(program)" [plan]="program" kind="workout"></app-program-days-badge>
-                <!-- « 2 en cours » (2026-12-16): the clients following it now; a click shows their names. -->
-                <button type="button" class="program-in-progress" *ngIf="inProgressCount(program) as count"
-                        [title]="'LIBRARY_IN_PROGRESS_TITLE' | translate"
-                        (click)="openCopiesWindow(program, $event)" (keydown.enter)="$event.stopPropagation()">
-                  <i-feather name="users"></i-feather>
-                  {{ 'LIBRARY_IN_PROGRESS' | translate: { count: count } }}
-                </button>
+                <!-- Compact row (2026-12-29): name and description cut with "…" (full text on hover), the small
+                     labels side by side on one line, so a long description no longer makes a huge row. -->
+                <div class="program-name" [title]="program.name || ''">{{ program.name || ('UNNAMED_PROGRAM' | translate) }}</div>
+                <div class="program-meta" [title]="getProgramDescription(program)">{{ getProgramDescription(program) }}</div>
+                <div class="program-tags">
+                  <app-author-tag *ngIf="!publicTemplates" [item]="program"></app-author-tag>
+                  <app-program-days-badge *ngIf="!isFileProgram(program)" [plan]="program" kind="workout"></app-program-days-badge>
+                  <!-- « 2 en cours » (2026-12-16): the clients following it now; a click shows their names. -->
+                  <button type="button" class="program-in-progress" *ngIf="inProgressCount(program) as count"
+                          [title]="'LIBRARY_IN_PROGRESS_TITLE' | translate"
+                          (click)="openCopiesWindow(program, $event)" (keydown.enter)="$event.stopPropagation()">
+                    <i-feather name="users"></i-feather>
+                    {{ 'LIBRARY_IN_PROGRESS' | translate: { count: count } }}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -110,7 +114,7 @@
 
           <div class="col-actions">
             <div class="dropdown" [class.open]="openDropdownId === program.id">
-              <button class="action-btn" (click)="toggleDropdown(program.id!, $event); $event.stopPropagation()">
+              <button [attr.data-guide]="readOnlyTemplates ? null : 'programs.actions'" class="action-btn" (click)="toggleDropdown(program.id!, $event); $event.stopPropagation()">
                 <span>{{ 'ACTIONS' | translate }}</span>
                 <i-feather name="chevron-down"></i-feather>
               </button>
@@ -148,7 +152,7 @@
                     {{ 'DOWNLOAD_FILE' | translate }}
                   </button>
 
-                  <button class="dropdown-item" type="button" *ngIf="isLocked(program)" [disabled]="duplicatingId === program.id" (click)="duplicateProgram(program)">
+                  <button data-guide="programs.duplicate" class="dropdown-item" type="button" *ngIf="isLocked(program)" [disabled]="duplicatingId === program.id" (click)="duplicateProgram(program)">
                     <i-feather name="copy"></i-feather>
                     {{ 'DUPLICATE' | translate }}
                   </button>
@@ -183,7 +187,7 @@
                     {{ (isLocked(program) ? 'TEAM_LIBRARY.OPEN' : 'EDIT_PROGRAM') | translate }}
                   </button>
 
-                  <button class="dropdown-item" (click)="duplicateProgram(program)">
+                  <button data-guide="programs.duplicate" class="dropdown-item" (click)="duplicateProgram(program)">
                     <i-feather name="copy"></i-feather>
                     {{ 'DUPLICATE' | translate }}
                   </button>
@@ -207,18 +211,7 @@
 
       <app-scroll-loader [isLoading]="isLoading" loadingText="LOADING_PROGRAMS"></app-scroll-loader>
 
-      <div class="pagination" *ngIf="totalPages > 1">
-        <button type="button" class="page-btn" (click)="previousPage()" [disabled]="currentPage === 0">&lt;</button>
-        <button
-          type="button"
-          class="page-btn"
-          *ngFor="let page of pagesArray"
-          [class.active]="page === currentPage"
-          (click)="onPageChange(page)">
-          {{ page + 1 }}
-        </button>
-        <button type="button" class="page-btn" (click)="nextPage()" [disabled]="currentPage === totalPages - 1">&gt;</button>
-      </div>
+      <app-pagination [page]="currentPage" [totalPages]="totalPages" [disabled]="isLoading" (pageChange)="onPageChange($event)"></app-pagination>
 
       <div class="no-programs" *ngIf="filteredPrograms.length === 0 && !isLoading">
         <app-empty-state
@@ -227,6 +220,8 @@
           title="EMPTY_PROGRAMS_TITLE"
           text="EMPTY_PROGRAMS_TEXT"
           actionLabel="CREATE_PROGRAM"
+          guide="create-program"
+          data-guide-empty="programs.actions"
           (action)="createProgram()"></app-empty-state>
         <app-empty-state
           *ngIf="!publicTemplates && !searchTerm && !mineOnly && programTypeFilter === 'FILES'"
@@ -266,32 +261,30 @@
 
 
 
+  <!-- « Créer un programme » (2026-12-29) : trois choix courts, sans paragraphes. « Créer avec Fenko » remplace l'ancien
+       formulaire de l'IA (une dizaine de questions) : la petite fenêtre de Fenko s'ouvre avec une phrase commencée. -->
   <div class="workout-type-overlay" *ngIf="showCreateTypeModal" (click)="closeCreateTypeModal()">
-    <div class="workout-type-modal" (click)="$event.stopPropagation()">
-      <div class="workout-type-header">
-        <h3>{{ 'CHOOSE_WORKOUT_PLAN_TYPE' | translate }}</h3>
-        <button type="button" class="modal-x" (click)="closeCreateTypeModal()">×</button>
+    <div class="create-choice" role="dialog" aria-modal="true" aria-labelledby="create-choice-title" (click)="$event.stopPropagation()">
+      <div class="create-choice__head">
+        <h3 id="create-choice-title">{{ 'PROGRAM_CREATE_CHOICE.TITLE' | translate }}</h3>
+        <button type="button" class="modal-x" (click)="closeCreateTypeModal()" [attr.aria-label]="'CLOSE' | translate">×</button>
       </div>
-      <div class="workout-type-body">
-        <div class="workout-type-card">
-          <h4>{{ 'NORMAL_WORKOUT_PLAN' | translate }}</h4>
-          <p>{{ 'NORMAL_WORKOUT_PLAN_DESCRIPTION' | translate }}</p>
-          <button class="type-action" (click)="createNormalWorkout()">{{ 'CREATE_NORMAL_WORKOUT' | translate }}</button>
-        </div>
-        <div class="workout-type-card workout-type-card--ai" *ifFeatureOn="'ai.workout'">
-          <h4>✨ {{ 'AI_WORKOUT_CARD_TITLE' | translate }}</h4>
-          <p>{{ 'AI_WORKOUT_CARD_TEXT' | translate }}</p>
-          <app-ai-quota code="ai.workout" variant="line"></app-ai-quota>
-          <button class="type-action" (click)="openWorkoutAi()">{{ 'AI_WORKOUT_CARD_BUTTON' | translate }}</button>
-        </div>
-        <div class="workout-type-card" *ngIf="workoutFileEnabled">
-          <h4>{{ 'FILE_WORKOUT_PLAN' | translate }}</h4>
-          <p>{{ 'FILE_WORKOUT_PLAN_DESCRIPTION' | translate }}</p>
-          <button class="type-action" (click)="openImportFileWorkout()">{{ 'IMPORT_PDF_EXCEL' | translate }}</button>
-        </div>
-      </div>
-      <div class="workout-type-footer">
-        <button class="btn-cancel" (click)="closeCreateTypeModal()">{{ 'CANCEL' | translate }}</button>
+      <div class="create-choice__list">
+        <button data-guide="programs.normal" type="button" class="create-choice__row" (click)="createNormalWorkout()">
+          <span class="create-choice__icon"><i-feather name="edit-3"></i-feather></span>
+          <span class="create-choice__label">{{ 'PROGRAM_CREATE_CHOICE.MYSELF' | translate }}</span>
+          <i-feather name="chevron-right" class="create-choice__chevron"></i-feather>
+        </button>
+        <button *ngIf="fenkoHere" type="button" class="create-choice__row create-choice__row--fenko" (click)="createWithFenko()">
+          <span class="create-choice__icon"><img src="assets/images/yomate/fennec-head.webp" alt="" aria-hidden="true" /></span>
+          <span class="create-choice__label">{{ 'PROGRAM_CREATE_CHOICE.WITH_FENKO' | translate }}</span>
+          <i-feather name="chevron-right" class="create-choice__chevron"></i-feather>
+        </button>
+        <button data-guide="programs.file" *ngIf="workoutFileEnabled" type="button" class="create-choice__row" (click)="openImportFileWorkout()">
+          <span class="create-choice__icon"><i-feather name="upload"></i-feather></span>
+          <span class="create-choice__label">{{ 'IMPORT_PDF_EXCEL' | translate }}</span>
+          <i-feather name="chevron-right" class="create-choice__chevron"></i-feather>
+        </button>
       </div>
     </div>
   </div>
@@ -306,7 +299,7 @@
       <div class="workout-create-body">
         <label class="workout-create-field">
           <span>{{ 'PROGRAM_NAME' | translate }} <b>*</b></span>
-          <input
+          <input data-guide="programs.name"
             type="text"
             [(ngModel)]="createWorkoutName"
             [placeholder]="'WORKOUT_PROGRAM_NAME_EXAMPLE' | translate"
@@ -334,7 +327,7 @@
 
       <div class="workout-create-footer">
         <button type="button" class="workout-create-cancel" (click)="closeWorkoutCreateModal()">{{ 'CANCEL' | translate }}</button>
-        <button
+        <button data-guide="programs.create-confirm"
           type="button"
           class="workout-create-submit"
           [disabled]="!createWorkoutName.trim()"
@@ -356,14 +349,14 @@
         <button type="button" class="modal-x" (click)="closeImportFileWorkout()">×</button>
       </div>
       <div class="import-workout-content">
-        <label class="upload-zone" appFileDrop [fileDropDisabled]="importSaving" (fileDropped)="setImportFile($event)">
+        <label data-guide="file.drop" class="upload-zone" appFileDrop [fileDropDisabled]="importSaving" (fileDropped)="setImportFile($event)">
           <input type="file" [accept]="programFileAccept" (change)="onImportFileSelected($event)" hidden />
           <div class="upload-icon"><i-feather name="upload-cloud"></i-feather></div>
           <strong>{{ importFile ? importFile.name : ('DROP_OR_BROWSE_FILE' | translate) }}</strong>
           <span>{{ 'WORKOUT_FILE_REQUIREMENTS' | translate }}</span>
         </label>
 
-        <div class="import-error" *ngIf="importError">{{ importError }}</div>
+        <div class="import-error" *ngIf="importError" data-guide-error>{{ importError }}</div>
 
         <label class="import-field">
           <span>{{ 'PROGRAM_NAME' | translate }} <b>*</b></span>
@@ -382,7 +375,7 @@
       </div>
       <div class="import-workout-footer">
         <button class="btn-cancel" (click)="closeImportFileWorkout()">{{ 'CANCEL' | translate }}</button>
-        <button class="save-template-btn" [disabled]="!importFile || !importProgramName.trim() || importSaving" (click)="saveImportedFileWorkout()">
+        <button data-guide="file.save" class="save-template-btn" [disabled]="!importFile || !importProgramName.trim() || importSaving" (click)="saveImportedFileWorkout()">
           <i-feather name="save"></i-feather>
           <ng-container *ngIf="importSaving; else importLabel">{{ 'PROGRAM_FILES.UPLOADING' | translate: { percent: uploadPercent } }}</ng-container>
           <ng-template #importLabel>{{ 'SAVE_PROGRAM' | translate }}</ng-template>

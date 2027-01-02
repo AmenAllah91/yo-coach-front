@@ -30,6 +30,8 @@ import { provideToastr, ToastrModule } from 'ngx-toastr';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { AccountUnavailableComponent } from './components/account-unavailable/account-unavailable.component';
+import { SessionExpiredComponent } from './components/session-expired/session-expired.component';
+import { ConnectionBannerComponent } from './components/connection-banner/connection-banner.component';
 import { CoachingUnavailableComponent } from './components/clients/coaching-unavailable.component';
 import { CallHostComponent } from './components/chat/video-call/call-host.component';
 import { createTranslateLoader } from './app.config';
@@ -40,11 +42,14 @@ import {firstValueFrom} from "rxjs";
 import {AuthService} from "@config/auth.service";
 import { UserLanguageSyncService } from './service/user-language-sync.service';
 import { FeatureSwitchService } from './service/feature-switch.service';
+import { SessionExpiryService } from './service/session-expiry.service';
+import { ConnectionStatusService } from './service/connection-status.service';
 import {environment} from "@env/environment";
 import { TeamSpaceService } from './service/team-space.service';
 import { isPublicCoachHostname } from './config/public-coach-host';
 import { PublicPagesPreloading } from './config/public-pages-preloading';
 import { skipsSignInCheck } from './config/keycloak-config';
+import { keepSignupSession, readSignupSession } from './config/signup-session';
 import { storedLang } from './shared/i18n/app-lang';
 import { AppDirectionality } from './shared/i18n/app-directionality';
 import { Directionality } from '@angular/cdk/bidi';
@@ -69,6 +74,8 @@ export function initializeKeycloakAndSync(
   http: HttpClient,
   userLanguage: UserLanguageSyncService,
   featureSwitches?: FeatureSwitchService,
+  sessionExpiry?: SessionExpiryService,
+  connectionStatus?: ConnectionStatusService,
 ) {
   return async () => {
     const host = window.location.hostname;
@@ -97,6 +104,9 @@ export function initializeKeycloakAndSync(
 
     console.log('Initializing Keycloak...');
 
+    // 2027-01-01: signed in by the sign-up page (signup-session.ts): that sign-in has no Keycloak cookie, so it is
+    // given here. Still valid: signed in without leaving the page; over: the usual check below.
+    const signedUp = readSignupSession();
     const authenticated = await keycloak.init({
       config: {
         url: 'https://login-int.yo-coach.app',
@@ -106,6 +116,7 @@ export function initializeKeycloakAndSync(
       initOptions: {
         onLoad: 'check-sso',
         checkLoginIframe: false,
+        ...(signedUp ? { token: signedUp.token, refreshToken: signedUp.refreshToken, idToken: signedUp.idToken } : {}),
       },
       // 2026-12-25: Keycloak's own interceptor (KeycloakAngularModule) added the token to every request, whatever the
       // site; like ours (AuthInterceptor), it now adds it only for this site and the YoCoach servers.
@@ -115,7 +126,13 @@ export function initializeKeycloakAndSync(
       return false;
     });
 
+    if (signedUp) keepSignupSession(keycloak, authenticated);
+
     if (authenticated) {
+      // 2026-12-27: from now on the end of the session is shown in one clear window (session-expiry.service.ts).
+      sessionExpiry?.start();
+      // 2026-12-27: no Internet or YoCoach away is said in one banner (connection-status.service.ts).
+      connectionStatus?.start();
       await authService.storeUserInfo();
       console.log('Keycloak initialized. Authenticated:', authenticated);
       // 2026-12-25: the admin's on / off switches are asked for now, alongside the sync and the account checks,
@@ -151,6 +168,8 @@ export function initializeKeycloakAndSync(
   ],
   imports: [
     AccountUnavailableComponent,
+    SessionExpiredComponent,
+    ConnectionBannerComponent,
     CoachingUnavailableComponent,
     CallHostComponent,
     BrowserAnimationsModule,
@@ -213,7 +232,7 @@ export function initializeKeycloakAndSync(
       provide: APP_INITIALIZER,
       useFactory: initializeKeycloakAndSync,
       multi: true,
-      deps: [KeycloakService, AuthService, HttpClient, UserLanguageSyncService, FeatureSwitchService]
+      deps: [KeycloakService, AuthService, HttpClient, UserLanguageSyncService, FeatureSwitchService, SessionExpiryService, ConnectionStatusService]
     }
   ],
   bootstrap: [AppComponent]

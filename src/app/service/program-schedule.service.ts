@@ -65,6 +65,12 @@ export interface CalendarCheckIn {
   status: string;
   dueAt: string | null;
   submittedAt: string | null;
+  /** 2026-12-29 (older servers: absent): when a sent one went out, for « Retirer « Bilan » ? Envoyé le 8 déc. ». */
+  assignedAt?: string | null;
+  /** A send to come that comes back (« Arrêter les envois ») or a single one (false: « Arrêter l'envoi »). */
+  repeats?: boolean;
+  /** Answered, or sent back for a correction: never « Retirer ». */
+  hasAnswers?: boolean;
 }
 
 /** A period of the client's calendar: the workout programs whole, the nutrition plans without the foods' details. */
@@ -228,6 +234,15 @@ export class ProgramScheduleService {
 
   shift(kind: ProgramKind, programId: string, from: string, days: number): Observable<ShiftResult> {
     return this.http.post<ShiftResult>(`${this.url}/shift`, { type: kind, programId, from, days }, { headers: SKIP_LOADER });
+  }
+
+  /**
+   * « Arrêter aujourd'hui » (2026-12-29): a program the client already followed (it cannot be removed) ends today, what
+   * the client did stays; `undoId`: « Annuler » for 15 s. 409 PROGRAM_NOTHING_TO_STOP: nothing left to stop.
+   */
+  stop(kind: ProgramKind, programId: string): Observable<ShiftResult> {
+    return this.http.post<ShiftResult>(`${this.url}/stop`, { type: kind, programId },
+      { headers: { ...SKIP_LOADER, 'X-Skip-Toast': 'true' } });
   }
 
   undo(undoId: string): Observable<{ removed: number; restored: number }> {

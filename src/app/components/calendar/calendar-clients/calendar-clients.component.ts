@@ -1,9 +1,12 @@
 import { sessionDisplayName } from '@shared/models/session-name';
+import { ShowMeHintComponent } from 'app/components/show-me/show-me-hint.component';
 import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { DayOutletKind, openDayOutlet } from '@shared/program-calendar/day-outlet';
 import { NutritionPlanKind, nutritionPlanKind } from '@shared/models/nutrition-plan-kind';
 import { NutritionService } from 'app/service/nutrition.service';
 import { WorkoutService } from 'app/service/workout.service';
+import { ClientActivityDetailComponent } from 'app/components/clients/profil-client/client-activity/client-activity-detail.component';
+import { WorkoutActivity, buildWorkoutActivities } from 'app/components/clients/profil-client/client-activity/client-activity';
 import {
   Component,
   OnInit,
@@ -24,18 +27,21 @@ import { ClientTasksService, TaskCalendarItem } from 'app/service/client-tasks.s
 import { ProgramShiftModalComponent } from '@shared/components/program-shift-modal/program-shift-modal.component';
 import {
   ExerciseLine, MealLine, NutritionReport, WorkoutReport, checkInTone, exerciseLines, mealLines, nutritionReport, plannedMeals, tasksTone,
-  workoutReport,
+  workoutReport, feelingText as nutritionFeelingText,
 } from '@shared/models/calendar-day';
 import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.component';
 import { DayCopy } from '@shared/program-copy/program-day-copy';
 import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
 import { ToastService } from 'app/service/toast.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { AssignmentsApiService, CHECKIN_HAS_ANSWERS } from '../../forms/services/assignments-api.service';
+import { FormsApiService } from '../../forms/services/forms-api.service';
 import { TeamModule, TeamSpaceService } from 'app/service/team-space.service';
 import {
   ClientSchedulePreview, OverviewItem, ScheduleChange, changeSentence, doneLine, isHasActivityError, isPlanLocked, todayIso,
 } from '@shared/models/program-schedule';
 import { mealDayActive, workoutDayActive } from '@shared/models/client-day-activity';
-import { CalendarFile, FileBand, arrangeFiles, weekBands } from '@shared/models/calendar-files';
+import { CalendarFile, FileBand, FileDayState, arrangeFiles, fileDayState, weekBands } from '@shared/models/calendar-files';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ClientService, Client as AssignClient } from 'app/service/client.service';
@@ -49,6 +55,7 @@ import { lineMacros } from '@shared/models/nutrition-math';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { intlLocale, pickText } from '@shared/i18n/app-lang';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 interface ExerciseSet {
   id: string;
@@ -304,7 +311,9 @@ interface DayDetail {
 }
 
 /** « Fichiers »: the PDF / Excel programs, in their own tab (audit PDF/Excel 2026-11-23, lot 3). */
-type CalendarViewMode = 'month' | 'week' | 'day' | 'files';
+// 2026-12-30: no « Jour » view any more (the same « Ce jour-là » panel as the week, stretched over the page):
+// a day opens in its week, the panel on it.
+type CalendarViewMode = 'month' | 'week' | 'files';
 type CalendarType = 'workout' | 'nutrition';
 
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
@@ -333,8 +342,9 @@ export function isCheckInTask(task: TaskCalendarItem, checkIns: CalendarCheckIn[
 @Component({
   selector: 'app-calendar-clients',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, AddClientModalComponent, SectionLoaderComponent, ProgramFileViewerComponent, ProgramFilesListComponent, AssignScheduleComponent, AssignConfirmComponent,
-    ProgramShiftModalComponent, CopyDaysModalComponent, RemoveProgramConfirmComponent, ModalAssignToclientComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, ShowMeHintComponent, AddClientModalComponent, SectionLoaderComponent, ProgramFileViewerComponent, ProgramFilesListComponent, AssignScheduleComponent, AssignConfirmComponent,
+    ProgramShiftModalComponent, CopyDaysModalComponent, RemoveProgramConfirmComponent, ModalAssignToclientComponent,
+    ClientActivityDetailComponent],
   templateUrl: './calendar-clients.component.html',
   styleUrls: ['./calendar-clients.component.scss', '../../../shared/program-calendar/_calendar-cards.scss', './calendar-clients-cards.scss'],
 })
@@ -392,11 +402,35 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
    * or both), and not before the settings are known, so a coach without files never sees it flash.
    */
   get filesEnabled(): boolean {
-    return this.settingsKnown && (this.workoutFileEnabled || this.nutritionFileEnabled);
+    return this.settingsKnown && this.fileKinds.length > 0;
   }
 
-  /** The kinds the « Fichiers » view lists: those the settings turned on (a new list only when they change). */
+  /**
+   * The kinds the « Fichiers » view lists: those the settings turned on, and (audit PDF/Excel du calendrier 2026-12-25,
+   * point 3) those of which the client still has a file, even when the coach turned files off since: before, the view
+   * vanished while the days still showed « Programme PDF : … », and the coach could no longer find the file. A new
+   * list only when it changes.
+   */
   fileKinds: ('WORKOUT' | 'NUTRITION')[] = ['WORKOUT', 'NUTRITION'];
+
+  /** The kinds the coach may import: only those the settings turned on (a kind kept for a client's file is not offered). */
+  private get enabledFileKinds(): ('WORKOUT' | 'NUTRITION')[] {
+    return [
+      ...(this.workoutFileEnabled ? ['WORKOUT' as const] : []),
+      ...(this.nutritionFileEnabled ? ['NUTRITION' as const] : []),
+    ];
+  }
+
+  private refreshFileKinds(): void {
+    if (!this.settingsKnown) return;
+    const kinds = [
+      ...(this.workoutFileEnabled || this.workoutFiles.length ? ['WORKOUT' as const] : []),
+      ...(this.nutritionFileEnabled || this.nutritionFiles.length ? ['NUTRITION' as const] : []),
+    ];
+    if (kinds.join() !== this.fileKinds.join()) this.fileKinds = kinds;
+    // Files turned off while their view is open, and no file of the client: back to the week.
+    if (this.currentView === 'files' && !this.filesEnabled) this.setView('week');
+  }
 
   /**
    * Calendar check 2026-12-25 (S27): the « Fichiers » view offers « Importer un PDF / Excel » for the kinds listed that
@@ -404,7 +438,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
    * action at all. A new list only when it changes (the files list reads it).
    */
   get importKinds(): ('WORKOUT' | 'NUTRITION')[] {
-    const kinds = this.fileKinds.filter((kind) => this.canWrite(kind === 'WORKOUT' ? 'workout' : 'nutrition'));
+    const kinds = this.enabledFileKinds.filter((kind) => this.canWrite(kind === 'WORKOUT' ? 'workout' : 'nutrition'));
     if (!this.cachedImportKinds || kinds.join() !== this.cachedImportKinds.join()) this.cachedImportKinds = kinds;
     return this.cachedImportKinds;
   }
@@ -435,6 +469,9 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   private toast = injectService(ToastService);
   private destroyRef = injectService(DestroyRef);
   private tasksApi = injectService(ClientTasksService);
+  private confirmDialog = injectService(ConfirmDialogService);
+  private assignmentsApi = injectService(AssignmentsApiService);
+  private formsApi = injectService(FormsApiService);
 
   showCreateProgramModal = false;
   createProgramName = '';
@@ -539,13 +576,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       this.workoutFileEnabled = this.coachSettingsService.shouldUseWorkoutFiles();
       this.nutritionFileEnabled = this.coachSettingsService.shouldUseNutritionFiles();
       this.settingsKnown = true;
-      const kinds = [
-        ...(this.workoutFileEnabled ? ['WORKOUT' as const] : []),
-        ...(this.nutritionFileEnabled ? ['NUTRITION' as const] : []),
-      ];
-      if (kinds.join() !== this.fileKinds.join()) this.fileKinds = kinds;
-      // Files turned off while their view is open: back to the week.
-      if (this.currentView === 'files' && !this.filesEnabled) this.setView('week');
+      this.refreshFileKinds();
       this.updateMonthGrid();
     };
     this.coachSettingsService.loadConfig(this.embedded).subscribe({ next: applySettings, error: applySettings });
@@ -591,6 +622,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       document.addEventListener('visibilitychange', onVisibility);
       this.destroyRef.onDestroy(() => document.removeEventListener('visibilitychange', onVisibility));
     }
+    // The page left while a day's report is open: the page behind scrolls again.
+    this.destroyRef.onDestroy(() => this.closeReport());
     this.countHelpVisit();
   }
 
@@ -626,6 +659,10 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** Échap closes the side panel (not while one of its windows is open: Échap closes that window). */
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.report) {
+      this.closeReport();
+      return;
+    }
     if (this.clientMenuOpen) {
       this.closeClientMenu();
       return;
@@ -640,7 +677,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       this.copyWeekMenu = false;
       return;
     }
-    if (this.sidePanel && !this.removeTarget && !this.shiftTarget && !this.copyWeek && !this.libraryAssign && !this.showCreateProgramModal) {
+    if (this.sidePanel && !this.checkInAsking && !this.removeTarget && !this.shiftTarget && !this.copyWeek && !this.libraryAssign && !this.showCreateProgramModal) {
       this.closeDay();
     }
   }
@@ -671,7 +708,10 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     openDayOutlet(this.router, this.outletKind(kind, item), this.selectedClient, item.programId, item.dayNumber);
   }
 
-  /** A click on a card: its window (a past nutrition day: its report in the day panel); while picking: the other day. */
+  /**
+   * A click on a card: its window (a past nutrition day: its report in the day panel; a workout done or past: what the
+   * client did, 2026-12-30); while picking: the other day.
+   */
   onCardClick(kind: CalendarType, date: string, item: WorkoutProgram | NutritionProgram): void {
     if (this.pick) {
       this.pickDay(kind, item);
@@ -681,15 +721,97 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       this.showDay(date, kind);
       return;
     }
+    if (kind === 'workout' && this.opensReport(item as WorkoutProgram)) {
+      this.openReport(item as WorkoutProgram);
+      return;
+    }
     this.openDayWindow(kind, item);
   }
 
+  /* ---- A workout done or past: what the client did (2026-12-30) ---- */
+
   /**
-   * Calendar check 2026-12-25 (S4): the day panel is drawn in the week and day views only; in the month, the day
-   * opens in the day view (as a click on its cell). Before, « Voir la journée » and a past nutrition card did nothing.
+   * The window of what the client did that day (the profile's « Suivi » window): their note, the note and the feeling of
+   * each exercise, planned / done, the duration, « Répondre », « Féliciter ». {@code item}: the card, for « Voir dans
+   * l'éditeur ». Before, the card opened the editor, which shows none of the client's words.
+   */
+  report: { item: WorkoutProgram; loading: boolean; notice: string | null; workout: WorkoutActivity | null } | null = null;
+  private reportRead = 0;
+
+  /** A workout day the client did (or started), or one already past: its card opens what the client did. */
+  opensReport(item: WorkoutProgram): boolean {
+    if (!item.programId || item.restDay || item.emptyDay) return false;
+    return !!item.done || (!!item.date && item.date < this.ruleToday);
+  }
+
+  /** The program is read whole (the calendar reads only a part of each day), then the day found in it. */
+  openReport(item: WorkoutProgram): void {
+    if (!item.programId) return;
+    this.cardMenu = null;
+    this.report = { item, loading: true, notice: null, workout: null };
+    this.lockReportScroll(true);
+    const read = ++this.reportRead;
+    const dayNumber = Number(item.dayNumber || 1);
+    const week = Math.ceil(dayNumber / 7);
+    const inWeek = ((dayNumber - 1) % 7) + 1;
+    this.workoutService.getWorkoutById(item.programId, true, true).subscribe({
+      next: (plan) => {
+        if (read !== this.reportRead || !this.report) return; // closed, or another day asked meanwhile
+        const days = buildWorkoutActivities([plan]);
+        const workout = days.find((day) => !!item.id && day.id === item.id)
+          || days.find((day) => day.week === week && day.dayInWeek === inWeek) || null;
+        if (!workout) {
+          // Nothing to show (a day the report leaves out): the editor, as before.
+          this.closeReport();
+          this.openDayWindow('workout', item);
+          return;
+        }
+        this.report = { ...this.report, loading: false, workout };
+      },
+      error: () => {
+        if (read !== this.reportRead || !this.report) return;
+        this.report = { ...this.report, loading: false, notice: 'CLIENT_PROGRAMS.DAY_PREVIEW_FAILED' };
+      },
+    });
+  }
+
+  closeReport(): void {
+    if (!this.report) return;
+    this.report = null;
+    this.reportRead++;
+    this.lockReportScroll(false);
+  }
+
+  /** « Voir dans l'éditeur »: the day's window, as the card opened it before. */
+  reportToEditor(): void {
+    const item = this.report?.item;
+    this.closeReport();
+    if (item) this.openDayWindow('workout', item);
+  }
+
+  /** « Envoyer un message »: the chat over the calendar. */
+  reportMessage(): void {
+    this.closeReport();
+    this.messageClient();
+  }
+
+  /** « Répondre » under a note: the chat over the calendar, the client's words quoted in the field. */
+  reportReply(draft: string): void {
+    this.closeReport();
+    if (this.selectedClient) this.chatService.openPanelWithClient(String(this.selectedClient), draft);
+  }
+
+  /** While the window is open, the page behind does not scroll. */
+  private lockReportScroll(locked: boolean): void {
+    document.body.style.overflow = locked ? 'hidden' : '';
+  }
+
+  /**
+   * Calendar check 2026-12-25 (S4): the day panel is drawn in the week only; in the month, the day opens in its week
+   * (as a click on its cell). Before, « Voir la journée » and a past nutrition card did nothing.
    */
   private showDay(date: string, focus: DaySubject | null): void {
-    if (this.currentView === 'month') this.openDayView(date);
+    if (this.currentView === 'month') this.openDayInWeek(date, focus);
     else this.selectDay(date, focus);
   }
 
@@ -708,9 +830,9 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   /** The ⋮ of a card: the same as the client's profile (moves and copies saved at once, with « Annuler »). */
-  cardMenuItems(kind: CalendarType, item: WorkoutProgram | NutritionProgram, inDay = false): { type: string; label: string; icon: string }[] {
+  cardMenuItems(kind: CalendarType, item: WorkoutProgram | NutritionProgram, inDay = false): { type: string; label: string; icon: string; danger?: boolean }[] {
     const t = (key: string) => this.translate.instant(`CLIENT_PROGRAMS.${key}`);
-    const items: { type: string; label: string; icon: string }[] = [];
+    const items: { type: string; label: string; icon: string; danger?: boolean }[] = [];
     if (!item.programId) return items;
     const empty = !!(item as { emptyDay?: boolean }).emptyDay;
     if (!this.canWrite(kind)) {
@@ -734,8 +856,12 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       items.push({ type: 'copyTo', label: t('DAY_COPY_TO'), icon: 'content_copy' });
     }
     items.push({ type: 'day', label: this.ht('See the day', 'Voir la journée'), icon: 'calendar_view_day' });
-    // In the day panel: « Ouvrir dans l'éditeur » is already its main button, and the day is the one shown.
-    return inDay ? items.filter((entry) => entry.type !== 'edit' && entry.type !== 'day') : items;
+    // 2026-12-29: « Retirer ce programme » right here, the same last line as in the « Programmes » tabs (⋮ → Retirer →
+    // confirm). A program the client already followed gets « Arrêter aujourd'hui » in the window instead.
+    items.push({ type: 'remove', label: t(kind === 'workout' ? 'REMOVE_PROGRAM' : 'REMOVE_PLAN'), icon: 'delete_outline', danger: true });
+    // In the day panel: « Ouvrir dans l'éditeur » is already its main button, the day is the one shown, and
+    // « Retirer ce programme » is its red button.
+    return inDay ? items.filter((entry) => entry.type !== 'edit' && entry.type !== 'day' && entry.type !== 'remove') : items;
   }
 
   cardAction(type: string, kind: CalendarType, date: string, item: WorkoutProgram | NutritionProgram): void {
@@ -747,16 +873,12 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       case 'copyTo': this.startPick('COPY_TO', kind, item, date); break;
       case 'copyHere': this.startPick('COPY_FROM', kind, item, date); break;
       case 'rest': this.restDay(kind, item); break;
+      case 'remove': this.removeFrom(kind, item); break;
     }
   }
 
-  /** The other day is chosen on a week (or the month): from the day view, its week opens, the panel closes. */
+  /** The other day is chosen on a week (or the month): the side panel closes. */
   private startPick(mode: 'MOVE' | 'COPY_TO' | 'COPY_FROM', kind: CalendarType, item: WorkoutProgram | NutritionProgram, date: string): void {
-    if (this.currentView === 'day') {
-      const parsed = this.parseCalendarDate(date);
-      if (parsed) this.currentDate = parsed;
-      this.setView('week');
-    }
     if (this.sidePanel) this.closeDay();
     this.pick = { mode, kind, item };
   }
@@ -874,12 +996,11 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** Today is already on the screen: « Aujourd'hui » has nothing to do. */
   get showsToday(): boolean {
     const today = this.ruleToday;
-    if (this.currentView === 'day') return this.currentDayString === today;
     if (this.currentView === 'week') return this.getWeekDates().some((date) => this.formatDateToYYYYMMDD(date) === today);
     return this.monthKey(this.currentDate) === today.slice(0, 7);
   }
 
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/coach-dashboard'); }
 
   /** Before an editor opens: its « Retour » comes back to this month, type and view. */
   private rememberPlace(): void {
@@ -898,7 +1019,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   /** Back from an editor (within 30 minutes): the same place. A tab's « Voir le suivi » wins (focus). */
   private restorePlace(): void {
-    let place: { client?: string; type?: CalendarType; view?: CalendarViewMode; date?: string; at?: number } | null = null;
+    let place: { client?: string; type?: CalendarType; view?: string; date?: string; at?: number } | null = null;
     try {
       place = JSON.parse(sessionStorage.getItem(CALENDAR_PLACE_KEY) || 'null');
       sessionStorage.removeItem(CALENDAR_PLACE_KEY);
@@ -911,9 +1032,14 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.selectedClient = place.client;
     if (place.type === 'workout' || place.type === 'nutrition') this.calendarType = place.type;
     // « Fichiers » too (S27: back from the profile's import); files turned off meanwhile: the settings bring the week.
-    if (place.view === 'month' || place.view === 'week' || place.view === 'day' || place.view === 'files') this.currentView = place.view;
+    if (place.view === 'month' || place.view === 'week' || place.view === 'files') this.currentView = place.view;
     const [year, month, day] = String(place.date || '').split('-').map(Number);
     if (year && month && day) this.currentDate = new Date(year, month - 1, day);
+    // Saved by the old « Jour » view (before 2026-12-30): its week, the panel open on that day.
+    if (place.view === 'day' && year && month && day) {
+      this.currentView = 'week';
+      this.selectedDate = this.formatDateToYYYYMMDD(this.currentDate);
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -1294,6 +1420,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       (plan) => this.getBackendFileWorkoutResourceType(plan),
       'workout',
     );
+    this.refreshFileKinds();
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1306,6 +1433,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       (plan) => this.getBackendFileWorkoutResourceType(plan),
       'nutrition',
     );
+    this.refreshFileKinds();
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1751,15 +1879,6 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return this.translate.instant('CALENDAR_WEEK_RANGE', { start: startStr, end: endStr });
   }
 
-  getDayLabel(): string {
-    return this.currentDate.toLocaleDateString(this.calendarLocale, {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  }
-
   private get calendarLocale(): string {
     return intlLocale(this.translate.currentLang, 'en-US');
   }
@@ -1790,10 +1909,6 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       const d = new Date(this.currentDate);
       d.setDate(d.getDate() - 7);
       this.currentDate = d;
-    } else {
-      const d = new Date(this.currentDate);
-      d.setDate(d.getDate() - 1);
-      this.currentDate = d;
     }
     this.showPeriod();
   }
@@ -1808,10 +1923,6 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     } else if (this.currentView === 'week') {
       const d = new Date(this.currentDate);
       d.setDate(d.getDate() + 7);
-      this.currentDate = d;
-    } else {
-      const d = new Date(this.currentDate);
-      d.setDate(d.getDate() + 1);
       this.currentDate = d;
     }
     this.showPeriod();
@@ -1838,8 +1949,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
         this.dayFocus = null;
       }
     }
-    const detailDate = this.currentView === 'day' ? this.currentDayString : this.currentView === 'week' ? this.selectedDate : null;
-    this.dayDetail = detailDate ? this.buildDayDetail(detailDate) : null;
+    this.dayDetail = this.currentView === 'week' && this.selectedDate ? this.buildDayDetail(this.selectedDate) : null;
     this.copyWeekKinds = this.weekCopyKinds();
   }
 
@@ -2542,7 +2652,14 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     const plan = (kind === 'workout' ? this.workoutPlansById : this.mealPlansById).get(id);
     const days: unknown[] = (kind === 'workout' ? plan?.workoutDays : plan?.mealDays) || [];
     const doneDays = days.filter((day) => (kind === 'workout' ? workoutDayActive(day) : mealDayActive(day))).length;
-    this.removeTarget = { kind, item: { id, name: item.programName || item.title, file: false, doneDays } as OverviewItem };
+    // Its dates at once (the window says which days leave the calendar), then the tab's own figures.
+    const startDate = (plan as { startDate?: string } | undefined)?.startDate || null;
+    const endDate = (plan as { endDate?: string } | undefined)?.endDate || null;
+    const stoppedAt = (plan as { stoppedAt?: string } | undefined)?.stoppedAt || null;
+    this.removeTarget = {
+      kind,
+      item: { id, name: item.programName || item.title, file: false, doneDays, startDate, endDate, stoppedAt } as OverviewItem,
+    };
     this.programSchedule.overview(kind === 'workout' ? 'WORKOUT' : 'NUTRITION', this.selectedClient).subscribe({
       next: (overview) => {
         const found = [overview.current?.program, overview.next?.program, ...overview.upcoming, ...overview.finished]
@@ -2610,6 +2727,90 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.rememberPlace();
     void this.router.navigate(['/clients/profil-client', this.selectedClient], { queryParams: { tab: 'checkins', assignmentId: checkIn.id } });
   }
+
+  /**
+   * What the day panel offers on a check-in (2026-12-29, the same place as the programs): « Retirer ce questionnaire »
+   * on one sent and not answered, « Arrêter les envois » on a send to come that comes back, « Arrêter l'envoi » on a
+   * single one. Nothing on an answered one (or sent back for a correction): its answers are the client's history. An
+   * assistant gets it with « Suivi » to change only.
+   */
+  checkInAction(checkIn: CalendarCheckIn): 'withdraw' | 'stop' | 'stopOnce' | null {
+    if (!this.teamAllows('TRACKING', true) || this.checkInBusy) return null;
+    if (checkIn.state === 'PLANNED') return checkIn.repeats === false ? 'stopOnce' : 'stop';
+    if (checkIn.state === 'RECEIVED' || checkIn.hasAnswers || checkIn.submittedAt
+      || checkIn.status === 'SUBMITTED' || checkIn.status === 'REVIEWED') return null;
+    return 'withdraw';
+  }
+
+  /** A check-in being withdrawn or a send being stopped: one at a time. */
+  checkInBusy: string | null = null;
+
+  /** « 8 décembre »: the day of a date or an instant, in the calendar's language (no « déc.. » before a period). */
+  private checkInDay(value: string | null | undefined): string {
+    if (!value) return '';
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(this.calendarLocale, { day: 'numeric', month: 'long' });
+  }
+
+  /**
+   * « Retirer « Bilan hebdo » ? Envoyé le 8 déc. Sami ne le verra plus dans son application. » then « Arrêter les envois »
+   * (or « Arrêter l'envoi ») the same way: one short window that says which one, then the calendar reads its days again.
+   */
+  async removeCheckIn(checkIn: CalendarCheckIn): Promise<void> {
+    const action = this.checkInAction(checkIn);
+    if (!action) return;
+    const title = (checkIn.title || '').trim() || this.translate.instant('CALENDAR_ROW_CHECKINS');
+    const client = this.clientFirstName || this.translate.instant('CHECKIN_REMOVE.YOUR_CLIENT');
+    const sent = this.checkInDay(checkIn.assignedAt);
+    const options = action === 'withdraw'
+      ? { title: 'CHECKIN_REMOVE.WITHDRAW_TITLE', text: sent ? 'CHECKIN_REMOVE.WITHDRAW_TEXT' : 'CHECKIN_REMOVE.WITHDRAW_TEXT_NO_DATE',
+        confirm: 'CHECKIN_REMOVE.WITHDRAW_CONFIRM', icon: 'trash-2' }
+      : action === 'stop'
+        ? { title: 'CHECKIN_REMOVE.STOP_TITLE', text: 'CHECKIN_REMOVE.STOP_TEXT', confirm: 'CHECKIN_REMOVE.STOP', icon: 'x-circle' }
+        : { title: 'CHECKIN_REMOVE.STOP_ONCE_TITLE', text: 'CHECKIN_REMOVE.STOP_ONCE_TEXT', confirm: 'CHECKIN_REMOVE.STOP_ONCE', icon: 'x-circle' };
+    this.checkInAsking = true;
+    const confirmed = await this.confirmDialog.ask({
+      ...options,
+      params: { title, client, date: action === 'withdraw' ? sent : this.checkInDay(checkIn.date) },
+      cancel: 'CANCEL',
+    });
+    // Échap closed the window, not the day panel (onEscape runs after it).
+    setTimeout(() => (this.checkInAsking = false));
+    if (!confirmed) return;
+    this.checkInBusy = checkIn.id;
+    const request$ = action === 'withdraw'
+      ? this.assignmentsApi.cancel(checkIn.id)
+      : this.formsApi.deleteClientScheduleItem(checkIn.id);
+    request$.subscribe({
+      next: () => {
+        this.checkInBusy = null;
+        const done = action === 'withdraw' ? 'PROFILE_CHECKINS.WITHDRAWN' : action === 'stop' ? 'CHECKIN_REMOVE.STOPPED' : 'CHECKIN_REMOVE.STOPPED_ONCE';
+        this.toast.show({ type: 'success', title: this.translate.instant(done) });
+        // The calendar reads its months again (the client's tabs too).
+        this.programSchedule.changed$.next();
+      },
+      error: (error) => {
+        this.checkInBusy = null;
+        // The client answered meanwhile: it stays (its answers are history), and the calendar shows it as it is.
+        if (error?.error?.code === CHECKIN_HAS_ANSWERS) {
+          this.toast.show({ type: 'warning', title: this.translate.instant('CHECKIN_REMOVE.HAS_ANSWERS'), duration: 8000 });
+          this.programSchedule.changed$.next();
+          return;
+        }
+        // Already gone (stopped elsewhere): the calendar is read again.
+        if (error?.status === 404) {
+          this.programSchedule.changed$.next();
+          return;
+        }
+        const failed = action === 'withdraw' ? 'CHECKIN_REMOVE.WITHDRAW_FAILED' : 'CHECKIN_REMOVE.STOP_FAILED';
+        this.toast.show({ type: 'error', title: this.translate.instant(failed) });
+      },
+    });
+  }
+
+  /** The confirm window of a check-in is open: Échap closes it, not the day panel. */
+  private checkInAsking = false;
 
   /** « Envoyer un message »: the client's Discussion tab. */
   /** « Fiche » next to the client: their profile (the calendar remembers its place for the way back). */
@@ -2693,17 +2894,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
    * the label of the client's language (« Low », « Faible »...): both read the same; an unknown value shows as it is.
    */
   feelingText(kind: 'HUNGER' | 'ENERGY' | 'DIGESTION', value: string): string {
-    const levels: Record<string, string> = {
-      low: 'LOW', faible: 'LOW', basse: 'LOW',
-      good: 'GOOD', balanced: 'GOOD', 'équilibrée': 'GOOD', steady: 'GOOD', stable: 'GOOD', bonne: 'GOOD',
-      high: 'HIGH', 'élevée': 'HIGH', haute: 'HIGH',
-      poor: 'POOR', mauvaise: 'POOR',
-      great: 'GREAT', super: 'GREAT',
-    };
-    const level = levels[String(value || '').trim().toLowerCase()];
-    const key = `CALENDAR_FEELING_${kind}_${level}`;
-    const text = level ? this.translate.instant(key) : '';
-    return text && text !== key ? text : value;
+    return nutritionFeelingText(this.translate, kind, value);
   }
 
   /** The day's tasks, one per line, with their state (hint of the tasks cell). */
@@ -2801,6 +2992,11 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return this.monthShow.includes(subject);
   }
 
+  /** The only subject still shown: it cannot be turned off (a click did nothing, with no sign why: 2026-12-30). */
+  monthShowLocked(subject: DaySubject): boolean {
+    return this.monthShow.length === 1 && this.monthShows(subject);
+  }
+
   /** A subject of the month on or off (one at least stays), kept on this browser. */
   toggleMonthShow(subject: DaySubject): void {
     const on = this.monthShows(subject);
@@ -2852,7 +3048,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return due ? Math.round((done / due) * 100) : null;
   }
 
-  /** A day of the month clicked: the day view opens on it (« Ce jour-là »). */
+  /** A day of the month clicked: its week opens, « Ce jour-là » on it. */
   openDay(date: string): void {
     // While a day is being picked, the cell's click is for the card under it (onCardClick).
     if (this.pick) return;
@@ -2862,14 +3058,23 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       setTimeout(() => document.querySelector('.month-day')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
       return;
     }
-    this.openDayView(date);
+    this.openDayInWeek(date);
   }
 
-  openDayView(date: string): void {
+  /**
+   * A day opened from the month (its cell, « Voir le détail du jour », « Voir la journée »): its week, with the
+   * « Ce jour-là » panel open on it (on the side on a large screen, under the week otherwise).
+   */
+  openDayInWeek(date: string, focus: DaySubject | null = null): void {
     const parsed = this.parseCalendarDate(date);
     if (!parsed) return;
     this.currentDate = parsed;
-    this.setView('day');
+    this.selectedDate = this.formatDateToYYYYMMDD(parsed);
+    this.dayFocus = focus;
+    this.setView('week');
+    if (!this.sidePanel) {
+      setTimeout(() => document.querySelector('.day-panel')?.scrollIntoView({ behavior: 'smooth', block: this.narrow ? 'start' : 'nearest' }));
+    }
   }
 
   /** The symbol of a state, in the brand's sober UI: ✓ done, ✗ missed, ◐ started, today, to come, rest, to fill. */
@@ -2961,9 +3166,31 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return this.translate.instant(file.resourceType === 'EXCEL' ? 'EXCEL_PROGRAM' : 'PDF_PROGRAM');
   }
 
-  /** The band's hint: what it is, its dates, what a click does. */
-  fileHint(file: CalendarFile): string {
-    return this.translate.instant('CALENDAR_FILE_HINT', { name: file.name, kind: this.fileKind(file), dates: this.fileDates(file) });
+  /** The band's hint: what it is, its dates, what a click does; on a day, whether the client ticked it. */
+  fileHint(file: CalendarFile, date?: string): string {
+    const hint = this.translate.instant('CALENDAR_FILE_HINT', { name: file.name, kind: this.fileKind(file), dates: this.fileDates(file) });
+    const state = date ? this.fileDayText(file, date) : '';
+    return state ? `${state} · ${hint}` : hint;
+  }
+
+  /**
+   * Audit PDF/Excel du calendrier 2026-12-25 (point 1): whether the client ticked « J'ai fait » that day in his app
+   * (the client's today). Before, a day of a file read the same, followed or not.
+   */
+  fileDay(file: CalendarFile, date: string): FileDayState {
+    return fileDayState(file.plan, date, this.ruleToday);
+  }
+
+  /** « Fait (coché par le client) », « Non coché par le client », « Pas encore coché aujourd'hui »; nothing for a day to come. */
+  fileDayText(file: CalendarFile, date: string): string {
+    const state = this.fileDay(file, date);
+    return state === 'coming' ? '' : this.translate.instant('CALENDAR_FILE_DAY_' + state.toUpperCase());
+  }
+
+  /** The small mark after the file's name on a day. */
+  fileDayIcon(file: CalendarFile, date: string): string {
+    const state = this.fileDay(file, date);
+    return state === 'done' ? 'check_circle' : state === 'unticked' ? 'remove_circle_outline' : '';
   }
 
   /**
@@ -3040,24 +3267,6 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   get weekDays(): string[] {
     return ['WEEKDAY_MON', 'WEEKDAY_TUE', 'WEEKDAY_WED', 'WEEKDAY_THU', 'WEEKDAY_FRI', 'WEEKDAY_SAT', 'WEEKDAY_SUN'];
-  }
-
-  get currentDayString(): string {
-    return this.formatDateToYYYYMMDD(this.currentDate);
-  }
-
-  get dayLabelWeekday(): string {
-    return this.currentDate.toLocaleDateString(this.calendarLocale, {
-      weekday: 'long',
-    });
-  }
-
-  get dayLabelFull(): string {
-    return this.currentDate.toLocaleDateString(this.calendarLocale, {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
   }
 
   private canManageWorkoutDays(): boolean {

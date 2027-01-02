@@ -45,6 +45,7 @@
           <div>
             <strong>{{ 'INVITE_WELCOME' | translate }}</strong>
             <p>{{ 'INVITE_WELCOME_TEXT' | translate:{ plan: invite.planName, period: invitePeriod } }}</p>
+            <p *ngIf="invite.fenkoCredits">{{ 'INVITE_WELCOME_FENKO' | translate:{ count: invite.fenkoCredits } }}</p>
           </div>
         </div>
 
@@ -331,17 +332,17 @@
             <div>{{ generalError }}</div>
           </div>
 
-          <button type="submit" class="su-submit" [disabled]="isSubmitting" [attr.aria-busy]="isSubmitting">
-            <span *ngIf="isSubmitting" class="su-spinner" aria-hidden="true"></span>
-            {{ (isSubmitting ? 'CREATING_ACCOUNT' : 'EMAIL_CODE_CONFIRM') | translate }}
+          <button type="submit" class="su-submit" [disabled]="isSubmitting || signingIn" [attr.aria-busy]="isSubmitting || signingIn">
+            <span *ngIf="isSubmitting || signingIn" class="su-spinner" aria-hidden="true"></span>
+            {{ (isSubmitting || signingIn ? 'CREATING_ACCOUNT' : 'EMAIL_CODE_CONFIRM') | translate }}
           </button>
 
           <div class="su-code__actions">
-            <button type="button" class="su-link" (click)="resendCode()" [disabled]="resendIn > 0 || isSendingCode || isSubmitting">
+            <button type="button" class="su-link" (click)="resendCode()" [disabled]="resendIn > 0 || isSendingCode || isSubmitting || signingIn">
               <span *ngIf="isSendingCode" class="su-spinner su-spinner--small" aria-hidden="true"></span>
               {{ resendIn > 0 ? ('EMAIL_CODE_RESEND_IN' | translate:{ seconds: resendIn }) : ('EMAIL_CODE_RESEND' | translate) }}
             </button>
-            <button type="button" class="su-link" (click)="editEmail()" [disabled]="isSubmitting">
+            <button type="button" class="su-link" (click)="editEmail()" [disabled]="isSubmitting || signingIn">
               {{ 'EMAIL_CODE_CHANGE_EMAIL' | translate }}
             </button>
           </div>

@@ -1,7 +1,7 @@
-import { Component } from '@angular/core';
-import { Location } from '@angular/common';
+import { Component, Input } from '@angular/core';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule } from '@ngx-translate/core';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 @Component({
   selector: 'app-back-button',
@@ -23,7 +23,7 @@ import { TranslateModule } from '@ngx-translate/core';
       align-items: center;
       gap: 0.5rem;
       padding-block: 0.5rem 0.5rem; padding-inline: 0.625rem 1rem;
-      border: 1px solid light-dark(#e5e7eb, #34393f);
+      border: 1px solid light-dark(#e5e7eb, #24344c);
       border-radius: 9999px;
       background: light-dark(rgba(255,255,255,0.85), rgba(29, 33, 37, 0.85));
       backdrop-filter: blur(8px);
@@ -36,8 +36,8 @@ import { TranslateModule } from '@ngx-translate/core';
       box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
     .back-btn:hover {
-      background: light-dark(#fff, #1d2125);
-      border-color: light-dark(#d1d5db, #3a3d42);
+      background: light-dark(#fff, #121e32);
+      border-color: light-dark(#d1d5db, #25395c);
       box-shadow: 0 4px 12px rgba(0,0,0,0.08);
       color: light-dark(#111827, #e8ecf6);
       transform: translateX(calc(-2px * var(--yc-dir, 1)));
@@ -60,9 +60,10 @@ import { TranslateModule } from '@ngx-translate/core';
   `]
 })
 export class BackButtonComponent {
-  constructor(private location: Location) {}
+  /** Équipe 2026-12-29: the page opened when there is no page of this visit to go back to (never another site). */
+  @Input() fallback = '/';
 
   goBack(): void {
-    this.location.back();
+    goBackInApp(this.fallback);
   }
 }

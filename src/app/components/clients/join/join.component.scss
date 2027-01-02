@@ -32,9 +32,9 @@
   width: 100%;
   box-sizing: border-box;
   padding: 12px 14px;
-  border: 1px solid light-dark(#e2e8f0, #34393f);
+  border: 1px solid light-dark(#e2e8f0, #24344c);
   border-radius: 10px;
-  background: light-dark(#ffffff, #171b1f);
+  background: light-dark(#ffffff, #0f1a2c);
   color: light-dark(#0f172a, #e8ecf6);
   font: inherit;
   font-size: 14px;
@@ -62,3 +62,10 @@
 
 .join-cancel { margin-top: 16px; background: none; border: 0; cursor: pointer; }
 .join-space { margin-top: 20px; }
+
+/* 2026-12-28: bought before signing up: the payment is received, the account is the last step. */
+.join-notice--paid {
+  border-color: light-dark(#9fdcbc, #23543a);
+  background: light-dark(#effaf4, #14291e);
+  color: light-dark(#13623d, #9fe3bf);
+}

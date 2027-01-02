@@ -48,7 +48,7 @@ const PAGE_DAYS = 30;
     .ht__day { position: relative; display: flex; gap: 12px; padding-bottom: 16px; }
     .ht__day::before {
       content: ''; position: absolute; inset-inline-start: 5px; top: 18px; bottom: 0; width: 1.5px;
-      background: light-dark(#dde2ea, #33373e);
+      background: light-dark(#dde2ea, #223454);
     }
     .ht__list--whole .ht__day:last-child::before { display: none; }
     .ht__dot {

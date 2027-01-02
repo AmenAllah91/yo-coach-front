@@ -10,6 +10,8 @@ import { TeamApiService, TeamInvitationView } from '../../service/team-api.servi
 import { TeamSpaceService } from '../../service/team-space.service';
 
 type Step = 'loading' | 'form' | 'login' | 'accept' | 'done' | 'joined' | 'expired' | 'used' | 'notFound' | 'client' | 'mismatch';
+/** « Demander un nouveau lien » (expired link): not asked yet, on its way, sent, refused (429) or failed. */
+type AskState = 'idle' | 'sending' | 'sent' | 'tooMany' | 'failed';
 
 /**
  * Team of coaches (TEAM-09): the page of the invitation link `/team/join?token=…`. Without account the person
@@ -71,7 +73,17 @@ type Step = 'loading' | 'form' | 'login' | 'accept' | 'done' | 'joined' | 'expir
         <button type="button" (click)="openSpace()">{{ 'COACH_TEAM_JOIN_OPEN_SPACE' | translate }}</button>
       </ng-container>
 
-      <p *ngSwitchCase="'expired'" class="error">{{ 'COACH_TEAM_JOIN_EXPIRED' | translate }}</p>
+      <!-- Équipe 2026-12-29: an expired link asks the head coach for a new one (he gets an e-mail). -->
+      <ng-container *ngSwitchCase="'expired'">
+        <p class="error">{{ 'COACH_TEAM_JOIN_EXPIRED' | translate }}</p>
+        <p class="sent" *ngIf="askState === 'sent'; else askButton" role="status">{{ 'COACH_TEAM_JOIN_ASK_AGAIN_SENT' | translate:{ name: owner } }}</p>
+        <ng-template #askButton>
+          <p class="error" *ngIf="askState === 'tooMany' || askState === 'failed'" role="alert">
+            {{ (askState === 'tooMany' ? 'COACH_TEAM_JOIN_ASK_AGAIN_TOO_MANY' : 'COACH_TEAM_JOIN_ASK_AGAIN_FAILED') | translate }}
+          </p>
+          <button type="button" (click)="askAgain()" [disabled]="askState === 'sending'">{{ 'COACH_TEAM_JOIN_ASK_AGAIN' | translate }}</button>
+        </ng-template>
+      </ng-container>
       <p *ngSwitchCase="'used'" class="error">{{ 'COACH_TEAM_JOIN_USED' | translate }}</p>
       <p *ngSwitchCase="'notFound'" class="error">{{ 'COACH_TEAM_JOIN_NOT_FOUND' | translate }}</p>
       <ng-container *ngSwitchCase="'client'">
@@ -80,15 +92,15 @@ type Step = 'loading' | 'form' | 'login' | 'accept' | 'done' | 'joined' | 'expir
       </ng-container>
     </ng-container>
   </section></main>`,
-  styles: [`.team-join{min-height:100vh;display:grid;place-items:center;padding:24px;background:light-dark(#f8fafc,#171a1f);color:light-dark(#020c20,#e9eff9)}
-    section{width:100%;max-width:480px;background:light-dark(white,#1d2125);border:1px solid light-dark(#e2e8f0,#34393f);border-radius:16px;padding:36px 28px}
+  styles: [`.team-join{min-height:100vh;display:grid;place-items:center;padding:24px;background:light-dark(#f8fafc,#10192a);color:light-dark(#020c20,#e9eff9)}
+    section{width:100%;max-width:480px;background:light-dark(white,#121e32);border:1px solid light-dark(#e2e8f0,#24344c);border-radius:16px;padding:36px 28px}
     h1{font-size:22px;margin-bottom:12px}.muted{color:light-dark(#64748b,#a5abb4);line-height:1.6}
     form{display:grid;gap:14px;margin-top:18px}label{display:grid;gap:6px;font-size:14px;font-weight:500}
-    input{border:1px solid light-dark(#cbd5e1,#3b4148);border-radius:8px;padding:10px 12px;font-size:15px;background:light-dark(white,#14171b);color:inherit}
+    input{border:1px solid light-dark(#cbd5e1,#273d62);border-radius:8px;padding:10px 12px;font-size:15px;background:light-dark(white,#0e1625);color:inherit}
     button{border:0;background:#020c20;color:white;border-radius:8px;padding:12px 18px;margin-top:8px;cursor:pointer;font-weight:600}
     button:disabled{opacity:.5}button:focus-visible,a:focus-visible{outline:2px solid #0ea5e9;outline-offset:3px}
-    .error{color:#b42318;line-height:1.6}.stores{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}.stores-title{margin-top:22px}
-    .stores a{border:1px solid light-dark(#cbd5e1,#3b4148);border-radius:8px;padding:10px 14px;color:inherit;text-decoration:none;font-weight:600}
+    .error{color:#b42318;line-height:1.6}.sent{color:light-dark(#067647,#6ce9a6);line-height:1.6;margin-top:12px}.stores{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}.stores-title{margin-top:22px}
+    .stores a{border:1px solid light-dark(#cbd5e1,#273d62);border-radius:8px;padding:10px 14px;color:inherit;text-decoration:none;font-weight:600}
     @media (max-width:420px){.team-join{padding:16px}section{padding:28px 20px}h1{font-size:20px}}`],
 })
 export class TeamJoinComponent implements OnInit {
@@ -99,6 +111,7 @@ export class TeamJoinComponent implements OnInit {
   password = '';
   error = '';
   busy = false;
+  askState: AskState = 'idle';
   private token = '';
   private ownerId: string | null = null;
   readonly appStoreUrl = APP_STORE_URL;
@@ -157,6 +170,26 @@ export class TeamJoinComponent implements OnInit {
       this.handle(failure?.error?.code);
     } finally {
       this.busy = false;
+    }
+  }
+
+  /**
+   * Équipe 2026-12-29: the link has expired; the head coach gets an e-mail asking him to send the invitation again.
+   * An unknown link (404) shows « not valid »; too many requests (429) and other failures say so, the button stays.
+   */
+  async askAgain(): Promise<void> {
+    if (!this.token || this.askState === 'sending' || this.askState === 'sent') return;
+    this.askState = 'sending';
+    try {
+      await firstValueFrom(this.api.askAgain(this.token));
+      this.askState = 'sent';
+    } catch (failure: any) {
+      if (failure?.status === 404) {
+        this.askState = 'idle';
+        this.step = 'notFound';
+      } else {
+        this.askState = failure?.status === 429 ? 'tooMany' : 'failed';
+      }
     }
   }
 

@@ -10,6 +10,7 @@ import { ToastrModule } from 'ngx-toastr';
 
 import { of } from 'rxjs';
 import Swal from 'sweetalert2';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { AssignmentsApiService } from '../services/assignments-api.service';
 import { FormsApiService } from '../services/forms-api.service';
 import { Router } from '@angular/router';
@@ -125,12 +126,12 @@ describe('ManageCheckinsComponent', () => {
     const send = planned('p1', 2);
     component.rows = [send];
     const remove = spyOn(TestBed.inject(FormsApiService), 'deleteClientScheduleItem').and.returnValue(of(undefined));
-    const ask = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+    const ask = spyOn(TestBed.inject(ConfirmDialogService), 'ask').and.resolveTo(false);
     await component.stopScheduled(send);
     expect(remove).not.toHaveBeenCalled();
     expect(component.rows.length).toBe(1);
 
-    ask.and.resolveTo({ isConfirmed: true } as any);
+    ask.and.resolveTo(true);
     await component.stopScheduled(send);
     expect(remove).toHaveBeenCalledWith('p1');
     expect(component.rows).toEqual([]);

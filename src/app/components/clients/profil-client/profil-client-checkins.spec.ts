@@ -154,14 +154,40 @@ describe('ProfilClientComponent check-in sent by mistake', () => {
     expect(c.loadAssignedPage).not.toHaveBeenCalled();
   });
 
-  it('the withdraw window names the check-in, but not for « Tout retirer »', () => {
+  it('the withdraw window names the check-in and its day, short (2026-12-29)', () => {
     const { c } = page();
+    c.client = { firstName: 'Sami', lastName: 'Ben Ali' };
     c.withdrawTarget = a('w-1', { formName: 'Bilan hebdo', assignedAt: '2026-12-08T09:00:00Z' });
-    expect(c.withdrawLine).toContain('PROFILE_CHECKINS.WITHDRAW_WHAT');
-    expect(c.withdrawLine).toContain('Bilan hebdo');
+    expect(c.withdrawTitle).toContain('CHECKIN_REMOVE.WITHDRAW_TITLE');
+    expect(c.withdrawTitle).toContain('Bilan hebdo');
+    expect(c.withdrawText).toContain('CHECKIN_REMOVE.WITHDRAW_TEXT ');
+    expect(c.withdrawText).toContain('"client":"Sami"');
+    expect(c.withdrawText).toContain('8');
+    expect(c.withdrawText).not.toContain('jamais');
 
+    // « Tout retirer »: the count in the title, the client in the text.
     c.withdrawTarget = 'missed';
-    expect(c.withdrawLine).toBe('');
+    Object.defineProperty(c, 'withdrawableMissed', { value: [a('x-1'), a('x-2')] });
+    expect(c.withdrawTitle).toContain('PROFILE_CHECKINS.WITHDRAW_ALL_TITLE');
+    expect(c.withdrawText).toContain('CHECKIN_REMOVE.WITHDRAW_ALL_TEXT');
+  });
+
+  it('« Arrêter les envois » for a send that comes back, « Arrêter l\'envoi » for a single one (2026-12-29)', () => {
+    const { c } = page();
+    c.client = { firstName: 'Sami' };
+    const series = { id: 'p1', kind: 'PLANNED', formTitle: 'Bilan', source: 'FORM_SCHEDULE', schedule: { frequency: 'WEEKLY' } };
+    const once = { id: 'p2', kind: 'PLANNED', formTitle: 'Bilan', source: 'ONE_TIME', dueAt: '2026-12-12T07:00:00Z' };
+    expect(c.stopActionKey(series)).toBe('CHECKIN_REMOVE.STOP');
+    expect(c.stopActionKey(once)).toBe('CHECKIN_REMOVE.STOP_ONCE');
+    expect(c.stopActionKey({ id: 'a1', kind: 'ASSIGNED' })).toBe('CHECKIN_REMOVE.WITHDRAW');
+
+    c.selectedScheduledToDelete = series;
+    expect(c.scheduledDeleteTitle).toContain('CHECKIN_REMOVE.STOP_TITLE');
+    expect(c.scheduledDeleteText).toContain('CHECKIN_REMOVE.STOP_TEXT');
+    c.selectedScheduledToDelete = once;
+    expect(c.scheduledDeleteTitle).toContain('CHECKIN_REMOVE.STOP_ONCE_TITLE');
+    expect(c.scheduledDeleteText).toContain('CHECKIN_REMOVE.STOP_ONCE_TEXT');
+    expect(c.scheduledDeleteText).toContain('12');
   });
 });
 

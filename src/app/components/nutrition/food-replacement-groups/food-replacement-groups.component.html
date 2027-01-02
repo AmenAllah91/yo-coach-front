@@ -6,7 +6,7 @@
       <p>{{ 'FOOD_REPLACEMENT_GROUPS_SUBTITLE' | translate }}</p>
     </div>
 
-    <button class="primary-btn" (click)="openCreateGroup()"><i-feather name="plus"></i-feather> {{ 'CREATE_GROUP' | translate }}</button>
+    <button data-guide="replacements.create" class="primary-btn" (click)="openCreateGroup()"><i-feather name="plus"></i-feather> {{ 'CREATE_GROUP' | translate }}</button>
   </div>
 
   <div class="list-toolbar">
@@ -99,35 +99,7 @@
     <button class="primary-btn" (click)="openCreateGroup()">{{ 'CREATE_GROUP' | translate }}</button>
   </div>
 
-  <div class="app-pagination" *ngIf="totalPages > 1">
-    <button
-      type="button"
-      class="page-btn"
-      [disabled]="currentPage === 0"
-      (click)="previousPage()"
-    >
-      &lt;
-    </button>
-
-    <button
-      type="button"
-      class="page-btn"
-      *ngFor="let page of pagesArray"
-      [class.active]="page === currentPage"
-      (click)="onPageChange(page)"
-    >
-      {{ page + 1 }}
-    </button>
-
-    <button
-      type="button"
-      class="page-btn"
-      [disabled]="currentPage >= totalPages - 1"
-      (click)="nextPage()"
-    >
-      &gt;
-    </button>
-  </div>
+  <app-pagination [page]="currentPage" [totalPages]="totalPages" [disabled]="loading" (pageChange)="onPageChange($event)"></app-pagination>
 </div>
 
 <div class="rge" *ngIf="view === 'EDITOR'">
@@ -141,7 +113,7 @@
     </div>
     <div class="rge__actions">
       <button class="rge-btn rge-btn--ghost" type="button" (click)="requestCloseEditor()">{{ 'CANCEL' | translate }}</button>
-      <button class="rge-btn rge-btn--save" type="button" [disabled]="saving" [attr.aria-busy]="saving" (click)="saveGroup()">
+      <button data-guide="replacement.save" class="rge-btn rge-btn--save" type="button" [disabled]="saving" [attr.aria-busy]="saving" (click)="saveGroup()">
         <span class="rge-btn__spinner" *ngIf="saving"></span>
         <i-feather name="save" *ngIf="!saving"></i-feather>
         {{ (saving ? 'SAVING' : 'SAVE') | translate }}
@@ -175,6 +147,7 @@
         <div class="rge-field" [class.has-error]="nameErrorShown">
           <label for="rge-name">{{ 'RGE_NAME_LABEL' | translate }} <span class="rge-required" aria-hidden="true">*</span></label>
           <input
+            data-guide="replacement.name"
             id="rge-name"
             type="text"
             [placeholder]="'RGE_NAME_PLACEHOLDER' | translate"
@@ -216,7 +189,7 @@
           <span class="rge-card__num">2</span>
           <h2>{{ 'RGE_FOODS_TITLE' | translate }}</h2>
           <span class="rge-chip" [class.is-done]="foodsStepDone">{{ 'RGE_FOODS_PROGRESS' | translate:{ count: groupFoods.length } }}</span>
-          <button class="rge-btn rge-btn--brand rge-card__action" type="button" (click)="openAddFoodModal()" *ngIf="groupFoods.length">
+          <button data-guide="replacement.add-foods" class="rge-btn rge-btn--brand rge-card__action" type="button" (click)="openAddFoodModal()" *ngIf="groupFoods.length">
             <i-feather name="plus"></i-feather>{{ 'RGE_ADD_FOODS' | translate }}
           </button>
         </header>
@@ -231,7 +204,7 @@
           <span class="rge-empty__icon"><i-feather name="shuffle"></i-feather></span>
           <strong>{{ 'RGE_FOODS_EMPTY_TITLE' | translate }}</strong>
           <span>{{ 'RGE_FOODS_EMPTY_TEXT' | translate }}</span>
-          <button class="rge-btn rge-btn--brand" type="button" (click)="openAddFoodModal()">
+          <button data-guide="replacement.add-foods" class="rge-btn rge-btn--brand" type="button" (click)="openAddFoodModal()">
             <i-feather name="plus"></i-feather>{{ 'RGE_ADD_FOODS' | translate }}
           </button>
         </div>
@@ -339,7 +312,7 @@
           <span class="rg-picker__total">{{ filteredFoods.length }} {{ 'FOODS_LOWERCASE' | translate }}</span>
         </div>
 
-        <div class="rg-picker__list">
+        <div class="rg-picker__list" data-guide="replacement.foods">
           <button
             type="button"
             class="rg-food"
@@ -367,15 +340,7 @@
           <div class="rg-picker__state" *ngIf="!foodsLoading && filteredFoods.length === 0">{{ 'NO_FOODS_FOUND' | translate }}</div>
         </div>
 
-        <nav class="rg-pager" *ngIf="foodTotalPages > 1">
-          <button type="button" [disabled]="foodPage === 0" [attr.aria-label]="'PREVIOUS' | translate" (click)="changeFoodPage(foodPage - 1)">
-            <i-feather name="chevron-left"></i-feather>
-          </button>
-          <span>{{ 'PAGE_OF' | translate:{ page: foodPage + 1, total: foodTotalPages } }}</span>
-          <button type="button" [disabled]="foodPage >= foodTotalPages - 1" [attr.aria-label]="'NEXT' | translate" (click)="changeFoodPage(foodPage + 1)">
-            <i-feather name="chevron-right"></i-feather>
-          </button>
-        </nav>
+        <app-pagination class="rg-pager" [page]="foodPage" [totalPages]="foodTotalPages" (pageChange)="changeFoodPage($event)"></app-pagination>
       </section>
 
       <section class="rg-selection">
@@ -442,7 +407,7 @@
       </p>
       <div class="rg-modal__actions">
         <button type="button" class="rg-btn rg-btn--ghost" (click)="closeAddFoodModal()">{{ 'CANCEL' | translate }}</button>
-        <button type="button" class="rg-btn rg-btn--primary" [disabled]="!canAddSelectedFood" (click)="addSelectedFood()">
+        <button data-guide="replacement.foods-add" type="button" class="rg-btn rg-btn--primary" [disabled]="!canAddSelectedFood" (click)="addSelectedFood()">
           {{ editingFoodRefId ? ('UPDATE' | translate) : ('ADD_FOODS_COUNT' | translate:{ count: selections.length }) }}
         </button>
       </div>

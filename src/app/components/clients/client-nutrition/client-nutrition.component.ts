@@ -20,6 +20,7 @@ import { HistoryTimelineComponent } from '../shared/history-timeline.component';
 import {
   NutritionTotals, capitalizeFirst, clientVisibleMeals, consumedTotals, dateKey, foodMacros, isMealReported,
   mealMacros, mealPortion, mealReportStatus, planDate, portionLabel, programWeek, targetTotals,
+  canTickFoods, eatenPart, notEatenFoodIds,
 } from '../shared/client-plan-utils';
 import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 import { loadErrorText } from '@shared/models/http-error-message';
@@ -99,6 +100,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   readonly dayPhoto = DAY_PHOTO;
   /** Part of a « modified » meal eaten: ¼, ½, ¾ or all (1, the default). */
   reportPortion = 1;
+  /** Foods of a « modified » meal the client did not eat, when the meal is ticked off food by food (2027-01-02). */
+  reportNotEaten = new Set<string>();
   readonly portionOptions: { value: number; label: string }[] = [
     { value: 0.25, label: '¼' }, { value: 0.5, label: '½' }, { value: 0.75, label: '¾' }, { value: 1, label: '' },
   ];
@@ -796,7 +799,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     switch (status) {
       case 'AS_PLANNED': return { label: this.t('As planned', 'Comme prévu'), color: '#1E8E4E' };
       case 'MODIFIED': {
-        const part = portionLabel(mealPortion(this.day, meal));
+        // Foods ticked off: « Modifié » alone, each food not eaten says it.
+        const part = notEatenFoodIds(this.day, meal).length ? '' : portionLabel(mealPortion(this.day, meal));
         return { label: this.t('Modified', 'Modifié') + (part ? ` · ${part}` : ''), color: '#D97706' };
       }
       case 'SKIPPED': return { label: this.t('Skipped', 'Sauté'), color: 'var(--yc-text-secondary)' };
@@ -918,7 +922,25 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     if (!['AS_PLANNED', 'MODIFIED', 'SKIPPED'].includes(this.reportStatus)) this.reportStatus = 'AS_PLANNED';
     this.reportNote = this.mealNote(meal);
     this.reportPortion = mealPortion(this.day, meal);
+    this.reportNotEaten = new Set(notEatenFoodIds(this.day, meal));
   }
+
+  /** The meal in the sheet is ticked off food by food under « Modifié » (it has foods, not only macros). */
+  get reportTicksFoods(): boolean { return canTickFoods(this.reportMeal); }
+  get reportFoods(): any[] { return (this.reportMeal?.foods || []).filter((food: any) => !!String(food?.id ?? '').trim()); }
+  /** Every food unticked: nothing eaten, « Sauté » is the answer. */
+  get reportAllLeftOut(): boolean {
+    const foods = this.reportFoods;
+    return foods.length > 0 && foods.every((food: any) => this.reportNotEaten.has(String(food.id)));
+  }
+  get reportCanSave(): boolean { return !(this.reportStatus === 'MODIFIED' && this.reportTicksFoods && this.reportAllLeftOut); }
+  toggleReportFood(food: any): void {
+    const id = String(food?.id ?? '');
+    if (!id) return;
+    if (this.reportNotEaten.has(id)) this.reportNotEaten.delete(id); else this.reportNotEaten.add(id);
+  }
+  /** On the meal card: a food the client said he did not eat. */
+  foodNotEaten(meal: any, food: any): boolean { return notEatenFoodIds(this.day, meal).includes(String(food?.id)); }
 
   get reportTitle(): string {
     const name = String(this.reportMeal?.name || '');
@@ -929,6 +951,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   saveReport(): void {
     const meal = this.reportMeal;
     const item = this.item;
+    if (meal && !this.reportCanSave) return;
     this.reportMeal = null;
     if (!meal || !item) return;
     const day = item.day;
@@ -939,6 +962,14 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     const next: any = { ...(index >= 0 ? logs[index] : {}), mealId: meal.id, status: this.reportStatus, note };
     // The part eaten only goes with a « modified » meal (the server drops it otherwise).
     if (this.reportStatus === 'MODIFIED') next.portion = this.reportPortion; else delete next.portion;
+    // Ticked off food by food: the foods not eaten, and the part they leave (the server works it out the same way).
+    if (this.reportStatus === 'MODIFIED' && canTickFoods(meal)) {
+      const notEaten = (meal.foods || []).map((food: any) => String(food?.id ?? '')).filter((id: string) => id && this.reportNotEaten.has(id));
+      next.notEatenFoodIds = notEaten;
+      next.portion = notEaten.length ? eatenPart(meal, notEaten) : 1;
+    } else {
+      delete next.notEatenFoodIds;
+    }
     if (index >= 0) logs[index] = next; else logs.push(next);
     day.clientMealLogs = logs;
     // A correction of a finished day keeps its status (completed, off-plan): only an open day becomes in progress.

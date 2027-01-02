@@ -1,6 +1,6 @@
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { Subject, catchError, debounceTime, distinctUntilChanged, finalize, switchMap, takeUntil, throwError } from 'rxjs';
@@ -19,15 +19,31 @@ import { AddClientModalComponent } from '../../clients/add-client-modal/add-clie
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { intlLocale } from '@shared/i18n/app-lang';
 import { formatLeadAnswer } from '../models/lead-answers';
+import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 type StatusFilter = LeadStatus | '';
 type SourceFilter = LeadSource | '';
+
+/** The leads of the page, by day: today, yesterday, the last 7 days, older. */
+export interface LeadGroup {
+  key: 'today' | 'yesterday' | 'week' | 'older';
+  label: string;
+  leads: CoachWebsiteLead[];
+}
+
+const GROUP_LABELS: Record<LeadGroup['key'], string> = {
+  today: 'LEADS_GROUP_TODAY',
+  yesterday: 'LEADS_GROUP_YESTERDAY',
+  week: 'LEADS_GROUP_WEEK',
+  older: 'LEADS_GROUP_OLDER',
+};
 
 /** Inbox of the prospects sent by the coach's contact form and website. */
 @Component({
   selector: 'app-website-leads',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, RouterModule, AddClientModalComponent, TranslateModule, IfFeatureOnDirective],
+  imports: [PaginationComponent, CommonModule, FormsModule, FeatherModule, RouterModule, AddClientModalComponent, TranslateModule, IfFeatureOnDirective],
   templateUrl: './website-leads.component.html',
   styleUrls: ['./website-leads.component.scss'],
 })
@@ -49,6 +65,7 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
   ];
 
   leads: CoachWebsiteLead[] = [];
+  groups: LeadGroup[] = [];
   summary: CoachWebsiteLeadSummary | null = null;
   searchTerm = '';
   status: StatusFilter = '';
@@ -56,18 +73,20 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
   loading = false;
   loadError = false;
   page = 0;
-  readonly size = 10;
+  readonly size = 20;
   totalElements = 0;
   totalPages = 0;
   processingLeadId: string | null = null;
   actionMessage = '';
   actionError = '';
   openMenuId: string | null = null;
-  expandedIds = new Set<string>();
   highlightedLeadId: string | null = null;
   showInviteModal = false;
-  /** The lead whose application (all answers) is open on the side. */
+  /** The lead open in the window: contact, message and application. */
   openedLead: CoachWebsiteLead | null = null;
+  /** Where the focus goes back when the window closes. */
+  private focusBeforeOpen: HTMLElement | null = null;
+  @ViewChild('leadDialog') private leadDialog?: ElementRef<HTMLElement>;
 
   constructor(
     private websiteService: WebsiteService,
@@ -98,10 +117,16 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
     if (this.openedLead) document.body.style.overflow = '';
   }
 
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/coach-dashboard'); }
 
   get hasFilters(): boolean {
     return !!this.searchTerm.trim() || !!this.status || !!this.source;
+  }
+
+  /** The source choice only helps when leads come from both the contact form and the website. */
+  get showSourceFilter(): boolean {
+    if (this.source) return true;
+    return !!this.summary && this.summary.website > 0 && this.summary.contactForm > 0;
   }
 
   countFor(filter: StatusFilter): number | null {
@@ -122,21 +147,22 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res: PageResponse<CoachWebsiteLead>) => {
           this.leads = res.content;
+          this.groups = this.groupByDay(this.leads);
           this.totalElements = res.totalElements;
           this.totalPages = res.totalPages;
           this.page = res.number;
           this.loading = false;
           const highlighted = this.leads.find((lead) => lead.id === this.highlightedLeadId);
           if (this.highlightedLeadId && highlighted) {
-            this.expandedIds.add(this.highlightedLeadId);
-            // From the e-mail « See the contact »: an application opens at once.
-            if (highlighted.answers?.length && !this.openedLead) this.openApplication(highlighted);
+            // From the e-mail « See the contact »: the lead opens at once.
+            if (!this.openedLead) this.openLead(highlighted);
             setTimeout(() => document.getElementById(`lead-${this.highlightedLeadId}`)
               ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
           }
         },
         error: () => {
           this.leads = [];
+          this.groups = [];
           this.loadError = true;
           this.loading = false;
         },
@@ -183,8 +209,24 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   closeMenuOnEscape(): void {
-    this.openMenuId = null;
-    if (this.openedLead) this.closeApplication();
+    if (this.openMenuId) {
+      this.openMenuId = null;
+      return;
+    }
+    if (this.openedLead) this.closeLead();
+  }
+
+  /** ← / → go from one lead to the next while the window is open (not while typing). */
+  @HostListener('document:keydown', ['$event'])
+  moveWithArrows(event: KeyboardEvent): void {
+    if (!this.openedLead || this.showInviteModal) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const target = event.target;
+    if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const rtl = document.documentElement.dir === 'rtl';
+    const forward = (event.key === 'ArrowRight') !== rtl;
+    event.preventDefault();
+    this.openSibling(forward ? 1 : -1);
   }
 
   toggleMenu(id: string, event: Event): void {
@@ -201,24 +243,71 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
     return formatLeadAnswer(answer, this.translate);
   }
 
-  openApplication(lead: CoachWebsiteLead): void {
+  /** « 1 réponse », « 7 réponses ». */
+  answersCount(lead: CoachWebsiteLead): string {
+    const n = lead.answers?.length || 0;
+    return this.translate.instant(n === 1 ? 'LEAD_ANSWERS_ONE' : 'LEAD_ANSWERS_MANY', { n });
+  }
+
+  /** A rating as a share of its top, for the little bar (0–100). */
+  scalePercent(answer: LeadAnswer): number {
+    const value = Number(answer.values?.[0]);
+    const max = answer.scaleMax || 10;
+    if (!Number.isFinite(value) || max <= 0) return 0;
+    return Math.max(0, Math.min(100, Math.round((value / max) * 100)));
+  }
+
+  /** Long written answers take the whole width of the window. */
+  isWideAnswer(answer: LeadAnswer): boolean {
+    if (answer.type === 'YES_NO' || answer.type === 'SCALE') return false;
+    const text = (answer.values || []).join(', ');
+    return text.length > 60 || text.includes('\n') || (answer.values?.length || 0) > 3;
+  }
+
+  openLead(lead: CoachWebsiteLead): void {
+    if (!this.openedLead) {
+      const active = document.activeElement;
+      this.focusBeforeOpen = active instanceof HTMLElement ? active : null;
+    }
     this.openedLead = lead;
     this.openMenuId = null;
     document.body.style.overflow = 'hidden';
+    setTimeout(() => this.leadDialog?.nativeElement.focus(), 0);
   }
 
-  closeApplication(): void {
+  /** Only a click that starts and ends on the grey closes the window (not a text selection that ends there). */
+  backdropPressed = false;
+
+  onBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget && this.backdropPressed) this.closeLead();
+    this.backdropPressed = false;
+  }
+
+  closeLead(): void {
+    const lead = this.openedLead;
     this.openedLead = null;
     document.body.style.overflow = '';
+    // Back on the line of the lead, so the keyboard carries on from there.
+    const back = (lead && document.querySelector<HTMLElement>(`#lead-${lead.id} .lead-row__open`)) || this.focusBeforeOpen;
+    this.focusBeforeOpen = null;
+    setTimeout(() => back?.focus(), 0);
   }
 
-  toggleMessage(id: string): void {
-    if (this.expandedIds.has(id)) this.expandedIds.delete(id); else this.expandedIds.add(id);
+  get openedIndex(): number {
+    return this.openedLead ? this.leads.findIndex((lead) => lead.id === this.openedLead!.id) : -1;
   }
 
-  isLongMessage(lead: CoachWebsiteLead): boolean {
-    const message = lead.message || '';
-    return message.length > 220 || message.split('\n').length > 3;
+  /** The lead before (-1) or after (1) the open one, in the list of the page. */
+  openSibling(step: -1 | 1): void {
+    const next = this.leads[this.openedIndex + step];
+    if (!next) return;
+    this.openedLead = next;
+    this.openMenuId = null;
+  }
+
+  /** « sami@gmail.com · 22 333 444 » */
+  contactLine(lead: CoachWebsiteLead): string {
+    return [lead.email, lead.phone].filter((value) => !!value?.trim()).join(' · ');
   }
 
   copy(value: string | undefined, key: 'EMAIL_COPIED' | 'PHONE_COPIED'): void {
@@ -336,7 +425,7 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
   formatDate(date?: string): string {
     if (!date) return '';
     return new Date(date).toLocaleString(this.locale, {
-      day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+      day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
     });
   }
 
@@ -361,6 +450,36 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
     return lead.id;
   }
 
+  trackByGroup(_: number, group: LeadGroup): string {
+    return group.key;
+  }
+
+  /** The list keeps the order of the server (newest first); a day heading starts each group. */
+  private groupByDay(leads: CoachWebsiteLead[]): LeadGroup[] {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const today = startOfToday.getTime();
+    const day = 86400000;
+    const keyOf = (lead: CoachWebsiteLead): LeadGroup['key'] => {
+      const time = new Date(lead.createdAt).getTime();
+      if (!Number.isFinite(time) || time >= today) return 'today';
+      if (time >= today - day) return 'yesterday';
+      if (time >= today - 6 * day) return 'week';
+      return 'older';
+    };
+    const groups: LeadGroup[] = [];
+    for (const lead of leads) {
+      const key = keyOf(lead);
+      let group = groups.find((item) => item.key === key);
+      if (!group) {
+        group = { key, label: GROUP_LABELS[key], leads: [] };
+        groups.push(group);
+      }
+      group.leads.push(lead);
+    }
+    return groups;
+  }
+
   private get locale(): string {
     return intlLocale(this.translate.currentLang, 'en-US');
   }
@@ -382,6 +501,7 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
   private replaceLead(updated: CoachWebsiteLead): void {
     const previous = this.leads.find((lead) => lead.id === updated.id);
     this.leads = this.leads.map((lead) => lead.id === updated.id ? updated : lead);
+    this.groups = this.groupByDay(this.leads);
     if (this.openedLead?.id === updated.id) this.openedLead = updated;
     if (previous && this.summary && previous.status !== updated.status) {
       const key = (status?: LeadStatus) => status === 'INVITED' ? 'invited' : status === 'DECLINED' ? 'declined' : 'newCount';

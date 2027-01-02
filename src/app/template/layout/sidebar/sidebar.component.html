@@ -1,22 +1,30 @@
 <aside
   id="app-sidebar"
   class="sidebar"
+  [class.sidebar--client]="clientMenu"
   [class.expanded]="isExpanded"
   [class.collapsed]="isCollapsed"
   [class.hover-open]="isHoverOpen"
   (mouseenter)="onSidebarMouseEnter()"
   (mouseleave)="onSidebarMouseLeave()">
   <div class="sidebar-header">
-    <img
-      src="assets/logo/yocoach-logo.svg"
-      class="logo logo-full"
-      alt="YoCoach Logo"
-    />
-    <img
-      src="assets/logo/yocoach-logo-yo.svg"
-      class="logo logo-mini"
-      alt="YoCoach Logo"
-    />
+    <!-- 2026-12-27: a client sees their coach's logo (Branding) when there is one. -->
+    <ng-container *ngIf="clientMenu && coachLogoUrl; else yoCoachLogo">
+      <img [src]="coachLogoUrl" class="logo logo-full logo-coach" [attr.alt]="coach?.name || ''" (error)="coachLogoUrl = null" />
+      <img [src]="coachLogoUrl" class="logo logo-mini logo-coach" alt="" (error)="coachLogoUrl = null" />
+    </ng-container>
+    <ng-template #yoCoachLogo>
+      <img
+        src="assets/logo/yocoach-logo.svg"
+        class="logo logo-full"
+        alt="YoCoach Logo"
+      />
+      <img
+        src="assets/logo/yocoach-logo-yo.svg"
+        class="logo logo-mini"
+        alt="YoCoach Logo"
+      />
+    </ng-template>
     <button
       type="button"
       class="sidebar-toggle"
@@ -43,6 +51,7 @@
             <ng-container *ngIf="!item.groupTitle">
               <a *ngIf= "!item.submenu?.length"
                 [routerLink]="item.path"
+                [attr.data-guide]="'menu:' + item.path"
                 [class.has-submenu]="item.submenu?.length"
                 (click)="toggleSubmenu($event, item)"
                 class="nav-link"
@@ -60,6 +69,7 @@
               </a>
               <a *ngIf= "item.submenu?.length"
                 href="javascript:void(0)"
+                [attr.data-guide]="menuGroupGuide(item)"
                 [class.has-submenu]="item.submenu?.length"
                 (click)="toggleSubmenu($event, item)"
                 class="nav-link"
@@ -89,6 +99,7 @@
                   <li *ngIf="!isHidden(subItem)" class="submenu-item" [class.active]="subItem.isActive">
                     <a
                       [routerLink]="subItem.path"
+                      [attr.data-guide]="'menu:' + subItem.path"
                       class="submenu-link"
                       (click)="activateSubmenu(item, subItem)">
                       <i-feather [name]="subItem.icon" class="submenu-icon"></i-feather>
@@ -121,7 +132,7 @@
   <!-- SUB-21: during the free trial; free plan (2026-11-10): also on the free plan.
        2026-12-19: a card on the dark menu (the state, the clients used, a real button with white text) in place of a
        light blue strip with black text and a cut title. -->
-  <div class="sidebar-upgrade" *ngIf="trialDaysLeft !== null || freePlanUsage">
+  <div class="sidebar-upgrade" *ngIf="upgradeDaysLeft !== null || freePlanUsage">
     <a
       class="upgrade-card"
       [class.urgent]="upgradeUrgent"
@@ -132,7 +143,7 @@
         <span class="upgrade-card__icon"><i-feather name="zap"></i-feather></span>
         <span class="upgrade-card__copy">
           <small *ngIf="upgradeValueKey">{{ upgradeLabelKey | translate }}</small>
-          <strong>{{ (upgradeValueKey || upgradeLabelKey) | translate: { count: trialDaysLeft, max: freePlanUsage?.max, clients: freePlanUsage?.count } }}</strong>
+          <strong>{{ (upgradeValueKey || upgradeLabelKey) | translate: { count: upgradeDaysLeft, max: freePlanUsage?.max, clients: freePlanUsage?.count } }}</strong>
         </span>
       </span>
       <span class="upgrade-card__meter" *ngIf="upgradeMeter !== null" aria-hidden="true">
@@ -163,6 +174,11 @@
       <button *ngIf="!inTeamSpace" type="button" class="account-menu-item" (click)="openSettings()">
         <i-feather name="settings"></i-feather>
         <span>{{ 'SETTINGS' | translate }}</span>
+      </button>
+      <!-- « Mon compte » (audit équipe 2026-12-28): in a head coach's space, the assistant's own password, e-mail, deletion. -->
+      <button *ngIf="inTeamSpace" type="button" class="account-menu-item" (click)="openMyAccount()">
+        <i-feather name="user"></i-feather>
+        <span>{{ 'COACH_TEAM_ACCOUNT_MENU' | translate }}</span>
       </button>
       <!-- « Payments » (2026-12-15): moved here from « Business »; the head coach's own page, like « Team ». -->
       <button *ngIf="showPayments" type="button" class="account-menu-item" (click)="openPayments()">

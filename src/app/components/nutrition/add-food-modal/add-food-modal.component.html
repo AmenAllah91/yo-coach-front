@@ -42,7 +42,7 @@
 
       <ul class="afm__list">
         <li *ngFor="let food of pagedFoods">
-          <button type="button" class="afm__food" [disabled]="isExcluded(food)" (click)="choose(food)">
+          <button data-guide="food.pick" type="button" class="afm__food" [disabled]="isExcluded(food)" (click)="choose(food)">
             <span class="afm__thumb" aria-hidden="true">
               {{ (food.name || '?').charAt(0).toUpperCase() }}
               <img *ngIf="foodImage(food)" [src]="foodImage(food)" alt="" loading="lazy" (error)="$any($event.target).hidden = true" />
@@ -79,16 +79,7 @@
         <button type="button" class="afm__btn afm__btn--primary" [disabled]="isExcluded(found)" (click)="choose(found)">{{ 'FOOD_EXISTS.USE' | translate }}</button>
       </div>
 
-      <nav class="afm__pager" *ngIf="totalPages > 1" [attr.aria-label]="'PAGE' | translate">
-        <button type="button" [attr.aria-label]="'PREVIOUS' | translate" [disabled]="page === 0" (click)="changePage(page - 1)">‹</button>
-        <ng-container *ngFor="let item of visiblePages">
-          <span class="afm__pager-gap" *ngIf="item === null" aria-hidden="true">…</span>
-          <button type="button" *ngIf="item !== null" [class.active]="item === page" [attr.aria-current]="item === page ? 'page' : null" (click)="changePage(item)">
-            {{ item + 1 }}
-          </button>
-        </ng-container>
-        <button type="button" [attr.aria-label]="'NEXT' | translate" [disabled]="page >= totalPages - 1" (click)="changePage(page + 1)">›</button>
-      </nav>
+      <app-pagination class="afm__pager" [page]="page" [totalPages]="totalPages" (pageChange)="changePage($event)"></app-pagination>
     </div>
 
     <div class="afm__body" *ngIf="step === 'detail' && selectedFood">
@@ -183,11 +174,11 @@
     </footer>
     <footer class="afm__foot afm__foot--done" *ngIf="step === 'list' && addedCount">
       <span class="afm__count">{{ (addedCount === 1 ? 'AFM_ADDED_ONE' : 'AFM_ADDED_MANY') | translate:{ count: addedCount } }}</span>
-      <button type="button" class="afm__btn afm__btn--primary" (click)="close()">{{ 'DONE' | translate }}</button>
+      <button data-guide="food.done" type="button" class="afm__btn afm__btn--primary" (click)="close()">{{ 'DONE' | translate }}</button>
     </footer>
     <footer class="afm__foot afm__foot--two" *ngIf="step === 'detail' && !serving.formOpen">
       <button type="button" class="afm__btn afm__btn--ghost" (click)="backToList()">{{ 'BACK' | translate }}</button>
-      <button type="button" class="afm__btn afm__btn--primary" (click)="add()">{{ (replacing ? 'SWAP_FOOD.PICK' : 'ADD_FOOD') | translate }}</button>
+      <button data-guide="food.add" type="button" class="afm__btn afm__btn--primary" (click)="add()">{{ (replacing ? 'SWAP_FOOD.PICK' : 'ADD_FOOD') | translate }}</button>
     </footer>
   </div>
 </div>

@@ -1,4 +1,5 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
+import { ShowMeHintComponent } from 'app/components/show-me/show-me-hint.component';
 import { Component, HostListener, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '@config/guard/unsaved-changes.guard';
@@ -21,11 +22,14 @@ import { FoodToggleComponent } from './food-toggle.component';
 import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
 import { FoodSheetComponent } from '../food-sheet/food-sheet.component';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
+import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-custom-foods',
   standalone: true,
-  imports: [WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent, FoodSheetComponent, AuthorTagComponent],
+  imports: [PaginationComponent, DeleteDialogComponent, WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent, FoodSheetComponent, AuthorTagComponent, ShowMeHintComponent],
   templateUrl: './custom-foods.component.html',
   styleUrls: ['./custom-foods.component.scss']
 })
@@ -35,7 +39,7 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
   deleteError='';
   private loadRequest?:Subscription;
   private closeDropdown=()=>{this.openDropdownId=null;};
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/'); }
 
   getFoodIcon(name: string): string {
     const value = (name || '').toLowerCase();

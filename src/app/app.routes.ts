@@ -4,6 +4,7 @@ import { coachingAccessGuard } from './config/guard/coaching-access.guard';
 
 import { CanActivateFn, Route } from '@angular/router';
 import { adminGuard, coachDiagnosticsGuard, staffGuard } from './config/guard/admin.guard';
+import { openSupportGuard } from './config/guard/support.guard';
 import { homeRedirectGuard } from './config/guard/default-redirect.guard';
 import { MainLayoutComponent } from './template/layout/app-layout/main-layout/main-layout.component';
 
@@ -12,7 +13,7 @@ import { AuthGuard } from '@config/guard/auth.guard';
 import { coachOnboardingChildGuard, coachOnboardingEntryGuard, coachOnboardingGuard } from './config/guard/coach-onboarding.guard';
 import { unsavedChangesGuard } from './config/guard/unsaved-changes.guard';
 import { clientOnboardingEntryGuard, clientOnboardingGuard } from './config/guard/client-onboarding.guard';
-import { ownerOnlyChildGuard, teamSpaceGuard } from './config/guard/team-space.guard';
+import { ownerOnlyChildGuard, teamAccountGuard, teamSpaceGuard } from './config/guard/team-space.guard';
 import { toSubscriptionPage } from './components/my-subscription/subscription-page';
 import { featureOnGuard } from '@shared/feature-switch/feature-on.guard';
 import { clientPagesChildGuard, coachPageGuard } from './config/guard/client-pages.guard';
@@ -74,6 +75,9 @@ export const APP_ROUTE: Route[] = [
       { path: '', pathMatch: 'full', canActivate: [homeRedirectGuard], children: [] },
       // Team of coaches (TEAM-09): the head coach's team page.
       { path: 'team', loadComponent: () => import('./components/team/team.component').then((m) => m.TeamComponent) },
+      // « Mon compte » of an assistant in a head coach's space (audit équipe 2026-12-28): password, e-mail, delete his
+      // account. Not under an owner-only address (Réglages are the head coach's there).
+      { path: 'my-account', canActivate: [teamAccountGuard], loadComponent: () => import('./components/team/team-account.component').then((m) => m.TeamAccountComponent) },
       {path:'admin/subscriptions',canActivate:[staffGuard('ROLE_FINANCE')],data:{mode:'subscriptions'},loadComponent:()=>import('./components/admin/billing/admin-billing.component').then(m=>m.AdminBillingComponent)},
       {path:'admin/plans',canActivate:[adminGuard],data:{mode:'plans'},loadComponent:()=>import('./components/admin/billing/admin-billing.component').then(m=>m.AdminBillingComponent)},
       {path:'admin/payments',canActivate:[staffGuard('ROLE_FINANCE')],loadComponent:()=>import('./components/admin/payments/admin-payments.component').then(m=>m.AdminPaymentsComponent)},
@@ -84,11 +88,19 @@ export const APP_ROUTE: Route[] = [
       {path:'admin/announcements',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/announcements/admin-announcements.component').then(m=>m.AdminAnnouncementsComponent)},
       // 2026-12-11: turn a feature off for every coach (AI, referral, video calls), then on again.
       {path:'admin/features',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/feature-switches/admin-feature-switches.component').then(m=>m.AdminFeatureSwitchesComponent)},
+      // 2026-12-29: the official launch (the day, the invited coaches, the celebration window), administrators only.
+      {path:'admin/launch',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/launch/admin-launch.component').then(m=>m.AdminLaunchComponent)},
       {path:'admin/invitations',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/coach-invites/admin-coach-invites.component').then(m=>m.AdminCoachInvitesComponent)},
       // 2026-12-14: « Ton avis » sent by the users, read by administrators and Support.
       // Messages audit 2026-12-25 (G5): « Signaler » from the apps, handled within 24 hours.
       {path:'admin/chat-reports',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/chat-reports/admin-chat-reports.component').then(m=>m.AdminChatReportsComponent)},
       {path:'admin/feedback',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/app-feedback/admin-app-feedback.component').then(m=>m.AdminAppFeedbackComponent)},
+      // « Support YoCoach » (2027-01-02): the coaches' requests, taken and answered live by administrators and Support.
+      {path:'admin/support',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/support-desk/admin-support-desk.component').then(m=>m.AdminSupportDeskComponent)},
+      // The link of the e-mail « L'équipe YoCoach vous a répondu »: the support window opens (no page of its own).
+      { path: 'support', canActivate: [openSupportGuard], children: [] },
+      // « Montre-moi » (2026-12-29): the figures of the guides, administrators only (as the server).
+      {path:'admin/guides',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/show-me/admin-show-me.component').then(m=>m.AdminShowMeComponent)},
       {
         path: 'admin/coaches', canActivate: [coachDiagnosticsGuard],
         loadComponent: () => import('./components/admin/coaches/admin-coaches.component').then(m => m.AdminCoachesComponent),

@@ -20,9 +20,9 @@
   position: relative;
   width: min(560px, 96vw);
   overflow: hidden;
-  border: 1px solid light-dark(#dce5ee, #333a41);
+  border: 1px solid light-dark(#dce5ee, #233657);
   border-radius: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 24px 70px rgba(15, 23, 42, .28);
 }
 
@@ -64,7 +64,7 @@
 }
 
 .np-rename-modal__close:hover {
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .np-rename-modal__close i-feather {
@@ -92,7 +92,7 @@
   border-radius: 9px;
   outline: 0;
   color: light-dark(#172033, #e6ebf4);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font: inherit;
 }
 
@@ -106,8 +106,8 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 18px 30px;
-  border-top: 1px solid light-dark(#edf1f5, #32373c);
-  background: light-dark(#fbfcfe, #1c2024);
+  border-top: 1px solid light-dark(#edf1f5, #213353);
+  background: light-dark(#fbfcfe, #131e31);
 }
 
 .np-rename-modal__footer button {
@@ -121,9 +121,9 @@
 }
 
 .np-rename-modal__cancel {
-  border: 1px solid light-dark(#d7e0e9, #343b42);
+  border: 1px solid light-dark(#d7e0e9, #233759);
   color: light-dark(#526174, #b4bbc3);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .np-rename-modal__update {

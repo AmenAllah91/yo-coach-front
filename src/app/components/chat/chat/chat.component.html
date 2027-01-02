@@ -13,12 +13,8 @@
 </div>
 <div class="chat-page-header" *ngIf="!embeddedMode && !panelMode && (!isMobile || showList)">
   <div class="chat-page-header__left">
-    <button class="app-page-back chat-page-header__back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()">
-      <i-feather name="arrow-left"></i-feather>
-    </button>
     <div class="chat-page-header__titles">
       <h1>{{ 'CHAT_TITLE' | translate }}</h1>
-      <p>{{ (isClientUser ? 'CHAT_SUBTITLE_CLIENT' : 'CHAT_SUBTITLE') | translate }}</p>
     </div>
   </div>
 </div>
@@ -34,13 +30,27 @@
         <i-feather name="search" class="chat-search__ico"></i-feather>
         <input class="chat-search__input" type="text" [placeholder]="'CHAT_SEARCH_PLACEHOLDER' | translate" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange($event)" />
       </div>
-      <button *ngIf="canCreateChats" class="chat-icon-btn" type="button" (click)="openNewChatModal()" [attr.aria-label]="'NEW_CHAT' | translate">
+      <button data-guide="chat.new" *ngIf="canCreateChats" class="chat-icon-btn" type="button" (click)="openNewChatModal()" [attr.aria-label]="'NEW_CHAT' | translate">
         <i-feather name="edit-2"></i-feather>
       </button>
     </div>
 
     <div class="chat-list">
-      <div
+      <!-- « Support YoCoach » (2027-01-02): the coach's conversation with the YoCoach team, always on top. -->
+      <button *ngIf="showSupportRow" type="button" class="chat-item chat-item--support" [class.chat-item--unread]="supportChat.unread() > 0" (click)="openSupport()">
+        <div class="chat-item__avatar">
+          <span class="chat-avatar chat-avatar--support"><img src="assets/logo/yocoach-logo-yo.svg" alt="" /></span>
+          <span class="chat-item__unread-dot" *ngIf="supportChat.unread() > 0"></span>
+        </div>
+        <div class="chat-item__body">
+          <div class="chat-item__top">
+            <span class="chat-item__name">{{ 'SUPPORT_CHAT.TITLE' | translate }}</span>
+            <span class="chat-item__support-count" *ngIf="supportChat.unread() > 0">{{ supportChat.unread() }}</span>
+          </div>
+          <div class="chat-item__preview">{{ 'SUPPORT_CHAT.ROW_SUBTITLE' | translate }}</div>
+        </div>
+      </button>
+      <div data-guide="chat.conversation"
         *ngFor="let conv of filteredConversations()"
         class="chat-item"
         [class.chat-item--active]="selectedConv?.id === conv.id"
@@ -118,7 +128,7 @@
         <div class="chat-empty__ico"><i-feather name="message-circle"></i-feather></div>
         <h2 class="chat-empty__title">{{ 'NO_CONVERSATION_SELECTED' | translate }}</h2>
         <p class="chat-empty__sub">{{ 'SELECT_OR_CREATE_CONVERSATION' | translate }}</p>
-        <button *ngIf="canCreateChats" class="chat-empty__btn" type="button" (click)="openNewChatModal()">{{ 'NEW_CHAT' | translate }}</button>
+        <button data-guide="chat.new" *ngIf="canCreateChats" class="chat-empty__btn" type="button" (click)="openNewChatModal()">{{ 'NEW_CHAT' | translate }}</button>
       </div>
     </ng-container>
 
@@ -146,9 +156,10 @@
         <div class="chat-header__info" [class.chat-header__info--clickable]="selectedConv && !selectedConv.isGroup && selectedClientId !== selectedConv.coachId" (click)="openClientProfilePage()">
           <ng-container *ngIf="selectedConv.isGroup; else singleHeader">
             <div class="chat-avatar chat-avatar--group chat-avatar--sm"><i-feather name="users"></i-feather></div>
-            <div>
+            <div class="chat-header__text">
               <div class="chat-header__name">{{ selectedConv.name }}</div>
-              <div class="chat-header__sub">{{ selectedConv.memberIds?.length || 0 }} {{ 'MEMBERS' | translate }}</div>
+              <!-- In the narrow Messages bubble and on a phone, the names stay on this one line (the chips below are hidden there). -->
+              <div class="chat-header__sub" [attr.title]="selectedConvMembers.length ? selectedConvMembersLine : null">{{ selectedConv.memberIds?.length || 0 }} {{ 'MEMBERS' | translate }}<span class="chat-header__names" *ngIf="selectedConvMembers.length"> · {{ selectedConvMembersLine }}</span></div>
               <div class="chat-header__members" *ngIf="selectedConvMembers.length">
                 <span *ngFor="let m of (showAllMembers ? selectedConvMembers : selectedConvMembers.slice(0, 3))" class="chat-header__member-chip">{{ m.name }}</span>
                 <span *ngIf="!showAllMembers && selectedConvMembers.length > 3" class="chat-header__member-chip chat-header__member-chip--more" (click)="showAllMembers = true; $event.stopPropagation()">+{{ selectedConvMembers.length - 3 }} {{ 'MORE' | translate }}</span>
@@ -175,7 +186,7 @@
                   [attr.aria-label]="'AUDIO_CALL' | translate" [title]="'AUDIO_CALL' | translate">
             <i-feather name="phone"></i-feather>
           </button>
-          <button type="button" class="call-icon-btn" (click)="startCall('video')"
+          <button data-guide="chat.video-call" type="button" class="call-icon-btn" (click)="startCall('video')"
                   [attr.aria-label]="'VIDEO_CALL' | translate" [title]="'VIDEO_CALL' | translate">
             <i-feather name="video"></i-feather>
           </button>
@@ -222,7 +233,7 @@
           <ng-container [ngSwitch]="entry.message.type">
             <div class="message-content call-invite" *ngSwitchCase="'CALL'">
               <span class="call-invite__text">
-                <i-feather [name]="entry.message.callKind === 'audio' ? 'phone' : 'video'"></i-feather>{{ entry.message.text }}
+                <i-feather [name]="entry.message.callKind === 'audio' ? 'phone' : 'video'"></i-feather>{{ callLabel(entry.message.text) }}
               </span>
               <button *ngIf="canJoinCall(entry.message)" type="button" class="call-invite__join" (click)="joinCall(entry.message)">
                 {{ 'VIDEO_CALL_JOIN' | translate }}
@@ -276,7 +287,7 @@
           <div class="message-time">
             {{ entry.message.timestamp }}
             <ng-container *ngIf="isOwnMessage(entry.message)">
-              · {{ (entry.message.deliveryStatus === 'sending' ? 'SENDING' : entry.message.deliveryStatus === 'failed' ? 'FAILED' : 'SENT') | translate }}
+              · <span [class.message-seen]="!!seenLabel(entry.message)">{{ seenLabel(entry.message) || ((entry.message.deliveryStatus === 'sending' ? 'SENDING' : entry.message.deliveryStatus === 'failed' ? 'FAILED' : 'SENT') | translate) }}</span>
               <button *ngIf="entry.message.deliveryStatus === 'failed'" type="button" class="message-retry" (click)="retryMessage(entry.message)">
                 · {{ 'RETRY' | translate }}
               </button>
@@ -327,6 +338,11 @@
           </span>
         </button>
         </ng-container>
+      </div>
+
+      <!-- 2026-12-27: « Sami écrit… » -->
+      <div class="chat-typing" *ngIf="typingLabel() as typing" role="status" aria-live="polite">
+        <span class="chat-typing__dots" aria-hidden="true"><i></i><i></i><i></i></span>{{ typing }}
       </div>
 
       <!-- An assistant of the team with the chat in read only: no writing field. -->
@@ -382,7 +398,7 @@
             <button type="button" class="recording-cancel" (click)="cancelVoiceRecording()">×</button>
           </div>
 
-          <input
+          <input data-guide="chat.input"
             class="chat-input"
             type="text"
             [placeholder]="pendingDocument ? ('ADD_A_MESSAGE' | translate) : (isRecording ? ('RECORDING_VOICE_MESSAGE' | translate) : ('CHAT_WITH' | translate) + ' ' + selectedConv.name)"
@@ -392,9 +408,10 @@
             [disabled]="isRecording"
           />
 
-          <button
+          <button data-guide="chat.send"
             class="chat-send-btn"
             [class.active]="messageText.trim() || pendingDocument"
+            [class.chat-send-btn--client]="isClientUser"
             type="button"
             (click)="sendMessage()"
             [disabled]="(!messageText.trim() && !pendingDocument) || messageText.trim().length > maxMessageLength || isRecording"
@@ -509,7 +526,7 @@
                   [attr.aria-label]="ct('Voice call', 'Appel vocal')" [title]="ct('Voice call', 'Appel vocal')">
             <i-feather name="phone"></i-feather>
           </button>
-          <button type="button" class="call-icon-btn" (click)="startCall('video')"
+          <button data-guide="chat.video-call" type="button" class="call-icon-btn" (click)="startCall('video')"
                   [attr.aria-label]="ct('Video call', 'Appel vidéo')" [title]="ct('Video call', 'Appel vidéo')">
             <i-feather name="video"></i-feather>
           </button>
@@ -533,7 +550,7 @@
                 <span *ngSwitchCase="'TEXT'" class="cc-bubble__text">{{ entry.message.text }}</span>
                 <div *ngSwitchCase="'CALL'" class="call-invite">
                   <span class="call-invite__text">
-                    <i-feather [name]="entry.message.callKind === 'audio' ? 'phone' : 'video'"></i-feather>{{ entry.message.text }}
+                    <i-feather [name]="entry.message.callKind === 'audio' ? 'phone' : 'video'"></i-feather>{{ callLabel(entry.message.text) }}
                   </span>
                   <button *ngIf="canJoinCall(entry.message)" type="button" class="call-invite__join" (click)="joinCall(entry.message)">
                     {{ ct('Join the call', 'Rejoindre l’appel') }}
@@ -566,6 +583,9 @@
         </ng-container>
       </div>
 
+      <div class="chat-typing chat-typing--client" *ngIf="typingLabel() as typing" role="status" aria-live="polite">
+        <span class="chat-typing__dots" aria-hidden="true"><i></i><i></i><i></i></span>{{ typing }}
+      </div>
       <footer class="cc-input">
         <input #clientDocumentInput type="file" hidden [accept]="acceptedDocumentExtensions" (change)="onDocumentSelected($event)" />
         <div *ngIf="pendingDocument" class="cc-pending">
@@ -789,7 +809,7 @@
         </div>
         <i-feather name="chevron-right" class="cm-option__chev"></i-feather>
       </button>
-      <button *ngIf="canUseCoachTools" class="cm-option" type="button" (click)="goToCreateGroup()">
+      <button data-guide="chat.group" *ngIf="canUseCoachTools" class="cm-option" type="button" (click)="goToCreateGroup()">
         <div class="cm-option__ico"><i-feather name="users"></i-feather></div>
         <div>
           <div class="cm-option__title">{{ 'GROUP_CHAT' | translate }}</div>
@@ -797,7 +817,7 @@
         </div>
         <i-feather name="chevron-right" class="cm-option__chev"></i-feather>
       </button>
-      <button *ngIf="canUseCoachTools" class="cm-option" type="button" (click)="goToBroadcast()">
+      <button data-guide="chat.broadcast" *ngIf="canUseCoachTools" class="cm-option" type="button" (click)="goToBroadcast()">
         <div class="cm-option__ico"><i-feather name="send"></i-feather></div>
         <div>
           <div class="cm-option__title">{{ 'BROADCAST_CHAT' | translate }}</div>
@@ -870,6 +890,7 @@
     <!-- Group name input -->
     <div class="cm-section cm-section--border">
       <input
+        data-guide="group.name"
         class="cm-group-name"
         type="text"
         [placeholder]="'GROUP_NAME' | translate"
@@ -903,7 +924,7 @@
       </label>
 
       <!-- Individual clients -->
-      <div class="cm-client-list">
+      <div class="cm-client-list" [attr.data-guide]="filteredGroupClients().length ? 'group.members' : null">
         <label
           *ngFor="let c of filteredGroupClients()"
           class="cm-client-item"
@@ -920,7 +941,7 @@
           <span class="cm-client-item__name">{{ c.name }}</span>
         </label>
 
-        <div class="cm-empty-row" *ngIf="filteredGroupClients().length === 0">{{ 'NO_CLIENTS_FOUND' | translate }}</div>
+        <div class="cm-empty-row" *ngIf="filteredGroupClients().length === 0" [attr.data-guide-empty]="allClients.length ? null : 'group.members'">{{ 'NO_CLIENTS_FOUND' | translate }}</div>
       </div>
     </div>
 
@@ -944,7 +965,7 @@
 
       <!-- Actions -->
       <div class="cm-footer-actions">
-        <small class="bc-error" *ngIf="groupError" role="alert">{{ groupError }}</small>
+        <small class="bc-error" *ngIf="groupError" role="alert" data-guide-error>{{ groupError }}</small>
         <span class="cm-footer-count">
           {{ selectedClientIds.length }} {{ 'MEMBERS_SELECTED' | translate }}
           <span class="cm-footer-warn" *ngIf="selectedClientIds.length === 1">({{ 'NEED_AT_LEAST_TWO' | translate }})</span>
@@ -952,6 +973,7 @@
         <div class="cm-footer-btns">
           <button class="cm-btn cm-btn--ghost" type="button" (click)="backToNewChat()">{{ 'BACK' | translate }}</button>
           <button
+            data-guide="group.create"
             class="cm-btn cm-btn--primary"
             type="button"
             (click)="createGroup()"
@@ -1008,7 +1030,7 @@
     <ng-template #broadcastForm>
       <!-- Message -->
       <div class="cm-section cm-section--border">
-        <textarea
+        <textarea data-guide="broadcast.text"
           class="bc-textarea"
           rows="5"
           [maxlength]="maxMessageLength"
@@ -1071,7 +1093,7 @@
           </span>
           <div class="cm-footer-btns">
             <button class="cm-btn cm-btn--ghost" type="button" (click)="backToNewChat()" [disabled]="isSendingBroadcast">{{ 'BACK' | translate }}</button>
-            <button class="cm-btn cm-btn--primary" type="button" (click)="sendBroadcast()" [disabled]="!canSendBroadcast()">
+            <button data-guide="broadcast.send" class="cm-btn cm-btn--primary" type="button" (click)="sendBroadcast()" [disabled]="!canSendBroadcast()">
               {{ (isSendingBroadcast ? 'BROADCAST_SENDING' : 'BROADCAST_SEND') | translate }}
             </button>
           </div>

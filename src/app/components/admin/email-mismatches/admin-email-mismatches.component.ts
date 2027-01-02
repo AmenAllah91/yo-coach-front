@@ -7,6 +7,8 @@ import { Observable } from 'rxjs';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { AdminEmailMismatchService, EmailMismatch, EmailMismatchPage } from '../../../service/admin-email-mismatch.service';
 import { EmailRepair, accountName, canRepair, repairAddress, repairErrorKey } from './email-mismatch.rules';
+import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 /**
  * Admin only (2026-12-09): the accounts whose profile address is not the one used to sign in (before 2026-12-09,
@@ -16,7 +18,7 @@ import { EmailRepair, accountName, canRepair, repairAddress, repairErrorKey } fr
 @Component({
   selector: 'app-admin-email-mismatches',
   standalone: true,
-  imports: [CommonModule, TranslateModule, FeatherModule],
+  imports: [PaginationComponent, CommonModule, TranslateModule, FeatherModule],
   templateUrl: './admin-email-mismatches.component.html',
   styleUrl: './admin-email-mismatches.component.scss',
 })
@@ -72,13 +74,23 @@ export class AdminEmailMismatchesComponent implements OnInit {
   }
 
   back(): void {
-    this.location.back();
+    goBackInApp('/');
   }
 
   goTo(delta: number): void {
     this.page = Math.max(0, this.page + delta);
     this.message = null;
     this.load();
+  }
+
+  goToPage(page: number): void {
+    this.page = page;
+    this.message = null;
+    this.load();
+  }
+
+  get pageCount(): number {
+    return this.result ? Math.ceil(this.result.totalElements / this.size) : 0;
   }
 
   get lastPage(): boolean {

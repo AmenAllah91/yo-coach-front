@@ -4,9 +4,9 @@ $sky-50: light-dark(#f0f9ff, #1f303b);
 $sky-100: light-dark(#e0f2fe, #143446);
 $sky-200: light-dark(#bae6fd, #0a3a4e);
 $sky-700: light-dark(#0369a1, #7dd3fc);
-$gray-50: light-dark(#f9fafb, #171b1f);
-$gray-200: light-dark(#e5e7eb, #2c3035);
-$gray-300: light-dark(#d1d5db, #36393e);
+$gray-50: light-dark(#f9fafb, #0f1a2c);
+$gray-200: light-dark(#e5e7eb, #1b2a40);
+$gray-300: light-dark(#d1d5db, #233657);
 $gray-400: #9ca3af;
 $gray-500: light-dark(#6b7280, #a7abb4);
 $gray-700: light-dark(#374151, #d1d6df);
@@ -170,7 +170,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   padding: 10px 12px;
   border: 1px solid $gray-300;
   border-radius: 10px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $gray-900;
   font: inherit;
   font-size: 14px;
@@ -182,9 +182,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .cd-quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .cd-quick__item {
   padding: 5px 11px;
-  border: 1px solid light-dark(#e6eaf0, #33373d);
+  border: 1px solid light-dark(#e6eaf0, #213454);
   border-radius: 999px;
-  background: light-dark(#f5f7fa, #23262b);
+  background: light-dark(#f5f7fa, #17243b);
   color: light-dark(#546175, #b5bac3);
   font: inherit;
   font-size: 12.5px;
@@ -218,7 +218,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   margin: 16px 0 var(--cd-actions-bottom, 0);
   padding: 10px 0 calc(2px - var(--cd-actions-bottom, 0px));
   border-top: 1px solid $gray-200;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 .cd-btn {
   display: inline-flex;
@@ -226,9 +226,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   gap: 6px;
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid light-dark(#d6dde6, #3a4046);
+  border: 1px solid light-dark(#d6dde6, #263c60);
   border-radius: 10px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $gray-700;
   font: inherit;
   font-size: 14px;
@@ -291,3 +291,11 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   box-shadow: none !important;
   cursor: not-allowed !important;
 }
+
+// 2026-12-29 (Fenko lot 2): « Résumer les réponses » above the answers (hidden when Fenko is not offered).
+.cd-fenko {
+  display: flex;
+  justify-content: flex-end;
+}
+
+:host ::ng-deep .cd-fenko .fenko-ask-wrap { margin-bottom: 10px; }

@@ -1,5 +1,7 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
+import { ShowMeHintComponent } from 'app/components/show-me/show-me-hint.component';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { goBackInApp } from '../../../service/back-navigation.service';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Component, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -17,11 +19,12 @@ import { isRowOpen } from '@shared/row-click';
 import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
 import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-meals-list',
   standalone: true,
-  imports: [WriteActionDirective, 
+  imports: [PaginationComponent, WriteActionDirective, ShowMeHintComponent, 
     CommonModule,
     FormsModule,
     RouterModule,
@@ -53,7 +56,6 @@ export class MealsListComponent implements OnInit, OnDestroy, LeavesUnsavedChang
   pageSize = 10;
   totalElements = 0;
   totalPages = 0;
-  pagesArray: number[] = [];
 
   showDeleteModal = false;
   mealToDelete: any = null;
@@ -79,7 +81,7 @@ export class MealsListComponent implements OnInit, OnDestroy, LeavesUnsavedChang
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/coach-dashboard');
   }
 
   /** The library a team shares (2026-12-24): « Créé par Sami », « Les miens », and what an assistant only uses and copies. */
@@ -139,7 +141,6 @@ export class MealsListComponent implements OnInit, OnDestroy, LeavesUnsavedChang
         this.currentPage = Array.isArray(response)
           ? 0
           : response?.number ?? this.currentPage;
-        this.pagesArray = Array.from({ length: this.totalPages }, (_, index) => index);
         this.loading = false;
       },
       error: () => {

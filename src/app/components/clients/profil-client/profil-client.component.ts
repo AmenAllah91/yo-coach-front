@@ -25,11 +25,14 @@ import { ClientFileActionsComponent } from './client-file-actions/client-file-ac
 import {
   AssignmentsApiService, CHECKIN_HAS_ANSWERS, checkinHasAnswers, CheckinBulkResult, correctionPending, FormAssignment,
 } from '../../forms/services/assignments-api.service';
-import { Subject, takeUntil, from, of, Observable, forkJoin } from 'rxjs';
+import { Subject, takeUntil, from, of, Observable, forkJoin, distinctUntilChanged, debounceTime, catchError } from 'rxjs';
 import { FormsApiService, Form, SendingPaused } from '../../forms/services/forms-api.service';
 import { CheckinDetailComponent, CheckinReviewed } from '../../forms/checkin-detail/checkin-detail.component';
 import { SignupAnswers, SubmissionsApiService } from '../../forms/services/submissions-api.service';
 import { CoachWebsiteLead, WebsiteService } from 'app/service/website.service';
+import { CoachDashboardService } from 'app/service/coach-dashboard.service';
+import { ChatUnreadService } from 'app/service/chat-unread.service';
+import { ClientLimits, ClientProfileSaved, ClientSection, ClientSheet, ClientSheetService } from 'app/service/client-sheet.service';
 import { switchMap, finalize, map, mergeMap } from 'rxjs/operators';
 import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
 import { CalendarClientsComponent } from '../../calendar/calendar-clients/calendar-clients.component';
@@ -37,18 +40,14 @@ import { ProgressPicturesComponent } from 'app/components/progress-pictures-modu
 import { BodyMeasurementsComponent } from 'app/components/body-measurements/body-measurements.component';
 import { BodyMeasurement, BodyMeasurementsService } from 'app/service/body-measurements.service';
 import { FeatherModule } from 'angular-feather';
-import { MyTasksComponent } from '../my-tasks/my-tasks.component';
-import { MyAssignmentsComponent } from '../../forms/my-assignments-component/my-assignments.component';
 import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { ChatService } from 'app/service/chat.service';
 import { ChatComponent } from '../../chat/chat/chat.component';
-import { ClientWorkoutsComponent } from '../client-workouts/client-workouts.component';
 import { ClientNavPanelComponent } from '../client-nav-panel/client-nav-panel.component';
 import { ClientTasksTabComponent } from './client-tasks-tab/client-tasks-tab.component';
 import { arLocaleOr, enOrAr, intlLocale, normalizeLang } from '@shared/i18n/app-lang';
 
 const CLIENT_NAV_OPEN_KEY = 'clientNavPanelOpen';
-import { ClientNutritionComponent } from '../client-nutrition/client-nutrition.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AssignScheduleComponent } from '@shared/components/assign-schedule/assign-schedule.component';
 import { AssignConfirmComponent, AssignConfirmRow } from '@shared/components/assign-confirm/assign-confirm.component';
@@ -61,15 +60,18 @@ import { ClientActivityDetailComponent } from './client-activity/client-activity
 import { RecentActivitiesComponent } from '../../coach-dashboard/recent-activities/recent-activities.component';
 import { ClientTodayComponent, TodayExercise, TodayStatus, TodayWorkoutView } from './overview/client-today.component';
 import { ClientProgressGlanceComponent } from './overview/client-progress-glance.component';
+import { ClientTrendsComponent } from './overview/client-trends.component';
+import { ClientWinsComponent } from './overview/client-wins.component';
 import { ClientNotesComponent } from './overview/client-notes.component';
-import { TeamSpaceService } from '../../../service/team-space.service';
+import { TeamModule, TeamSpaceService } from '../../../service/team-space.service';
+import { TeamReadOnlyBannerComponent } from '../../team/team-read-only-banner.component';
 import { ClientTeamAssigneesComponent } from '../../team/client-team-assignees.component';
 import { allExercises, capitalizeFirst, estimatedWorkoutMinutes, exerciseCardImage } from '../shared/client-plan-utils';
-import { WeightGoalProgress, weightGoalProgress } from '../shared/weight-goal';
 import { isWarmupSetType } from '@shared/models/exercise-groups';
 import { isRepeatingSend, plannedSendDate, scheduleRhythm } from '../../forms/schedule-rhythm';
 import { displayFullName } from '@shared/models/display-name';
 import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
+import { ClientAppPreviewComponent, ClientPreviewSection } from '../client-app-preview/client-app-preview.component';
 import { plannedMeals } from '@shared/models/calendar-day';
 import {
   NutritionActivity,
@@ -82,7 +84,6 @@ import {
   workoutActivityMode,
   workoutActivityStatusLabel,
 } from './client-activity/client-activity';
-import { clientObjectivesLabel } from '../../../models/client-objective';
 import { AiQuotaComponent } from 'app/components/ai-quota/ai-quota.component';
 import { WorkoutAiDialogComponent, workoutPrefillFromClient } from '../../program-library/workout-ai-dialog/workout-ai-dialog.component';
 import { WorkoutAiDraft, workoutDraftWeeks } from '../../../service/workout-ai.service';
@@ -105,6 +106,16 @@ type TabId =
 
 /** Sections grouped under the "Progress" main tab (sub-tabs). */
 const PROGRESS_TABS: readonly TabId[] = ['measurements', 'pictures', 'progress'];
+
+/**
+ * Audit équipe 2026-12-28: the team module of each tab (the read-only banner, the tabs an address may open in a team
+ * space). The overview mixes several parts (each says it itself, the notes included); the payments are the head coach's.
+ */
+const TAB_MODULES: Partial<Record<TabId, TeamModule[]>> = {
+  workouts: ['TRAINING'], nutrition: ['NUTRITION'], calendar: ['TRAINING', 'NUTRITION'], chat: ['CHAT'],
+  checkins: ['TRACKING'], tasks: ['TRACKING'], measurements: ['TRACKING'], progress: ['TRACKING'], pictures: ['PHOTOS'],
+};
+const NO_TAB_MODULES: TeamModule[] = [];
 
 
 
@@ -145,14 +156,14 @@ export interface ScheduledCheckIn {
 type CheckinListKind = 'late' | 'due' | 'missed' | 'to_review' | 'reviewed';
 interface CheckinListItem { key: string; kind: CheckinListKind; assignment: FormAssignment; }
 
-type ClientPreviewSection = 'workouts' | 'nutrition' | 'tasks' | 'chat' | 'checkins' | 'settings' | 'measurements' | 'pictures';
 
 import { isFilePlan } from '@shared/models/program-file-check';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
+import { ClientThemeService } from 'app/core/service/client-theme.service';
 @Component({
   selector: 'app-profil-client',
   standalone: true,
-  imports: [FileDropDirective, IfFeatureOnDirective, CheckinWhenEditComponent, CheckinsPausedComponent,
+  imports: [FileDropDirective, IfFeatureOnDirective, CheckinWhenEditComponent, CheckinsPausedComponent, TeamReadOnlyBannerComponent,
     CommonModule,
     FormsModule,
     ClientPaymentsTabComponent,
@@ -169,19 +180,18 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
     ExerciseProgressComponent,
     ClientTodayComponent,
     ClientProgressGlanceComponent,
+    ClientTrendsComponent,
+    ClientWinsComponent,
     ClientNotesComponent,
     ClientTeamAssigneesComponent,
     BodyMeasurementsComponent,
     DisplayNamePipe,
+    ClientAppPreviewComponent,
     forwardRef(() => ChatComponent), // ChatComponent also imports this component: lazy reference breaks the cycle
-    ClientWorkoutsComponent,
-    ClientNutritionComponent,
     ClientNavPanelComponent,
     ClientTasksTabComponent,
-    MyTasksComponent,
     WorkoutAiDialogComponent,
     AiQuotaComponent,
-    MyAssignmentsComponent,
     FeatherModule,
     TranslateModule,
     AssignScheduleComponent,
@@ -259,22 +269,10 @@ export class ProfilClientComponent implements OnDestroy {
   assignedLoaded = false;
   /** Form names do not change while on the profile: each form is asked once. */
   private formNames = new Map<string, string>();
+  /** « Voir comme mon client » (ClientAppPreviewComponent, 2026-12-30): open, on which part, on a file program. */
   clientPreviewOpen = false;
   clientPreviewFiles = false;
-  clientPreviewDevice: 'desktop' | 'mobile' = 'mobile';
-  clientPreviewSection: ClientPreviewSection = 'workouts';
-  /** Same entries, order and icons as the client's own menu (sidebar items of ROLE_CLIENT). */
-  readonly clientPreviewMenu: Array<{ key: ClientPreviewSection; title: string; icon: string }> = [
-    { key: 'workouts', title: 'WORKOUTS', icon: 'dumbbell' },
-    { key: 'nutrition', title: 'NUTRITION', icon: 'apple' },
-    { key: 'tasks', title: 'TASKS', icon: 'check-square' },
-    { key: 'chat', title: 'CHAT', icon: 'message-square' },
-    { key: 'checkins', title: 'MY_CHECK_INS', icon: 'message-square' },
-    { key: 'settings', title: 'SETTINGS', icon: 'settings' },
-    { key: 'measurements', title: 'BODY_MEASUREMENTS', icon: 'activity' },
-    { key: 'pictures', title: 'SIDEBAR_PROGRESS', icon: 'camera' },
-  ];
-  clientPreviewSidebarOpen = false;
+  clientPreviewStart: ClientPreviewSection = 'home';
   private checkinsLoaded = false;
 
   /** « Voir le suivi » of a tab: the calendar opens on that tab's calendar (workout or nutrition) and day. */
@@ -334,7 +332,30 @@ export class ProfilClientComponent implements OnDestroy {
    * ready in the message field (a missed workout), the coach changes it or sends it.
    */
   openChatPanel(draft?: string | null): void {
+    // Audit équipe 2026-12-28: an assistant without the messages has no chat to open (the server refuses it).
+    if (!this.teamSpace.canRead('CHAT')) return;
     if (this.clientId) this.chatService.openPanelWithClient(this.clientId, draft || undefined);
+  }
+
+  /** The team modules of the open tab (same arrays each time: the banner's input does not change for nothing). */
+  get activeTabModules(): TeamModule[] {
+    return TAB_MODULES[this.activeTab] ?? NO_TAB_MODULES;
+  }
+
+  /**
+   * Audit équipe 2026-12-28: an address may open, in a team space, only a tab the assistant can read; never the head
+   * coach's payments. Everything in one's own space.
+   */
+  private tabOpenInTeam(tab: TabId): boolean {
+    if (!this.teamSpace.isTeamSpace()) return true;
+    if (tab === 'payments') return false;
+    const modules = TAB_MODULES[tab];
+    return !modules || modules.some((module) => this.teamSpace.canRead(module));
+  }
+
+  /** « Questionnaires » (check-ins, tasks, measurements) in « Lecture » for an assistant: nothing sent or changed here. */
+  get trackingLocked(): boolean {
+    return !this.teamSpace.canEdit('TRACKING');
   }
 
   setTab(tab: TabId) {
@@ -379,14 +400,6 @@ export class ProfilClientComponent implements OnDestroy {
   openProgress(): void {
     // Team of coaches: an assistant with « Photos » but not « Tracking » lands on the pictures.
     if (!this.isProgressTab) this.setTab(this.teamSpace.canRead('TRACKING') ? 'measurements' : 'pictures');
-  }
-
-  /** « Show progress summary »: weight + objective above the tabs (web only, the button is hidden on mobile). */
-  showClientStats = false;
-
-  toggleClientStats(): void {
-    this.showClientStats = !this.showClientStats;
-    if (this.activeTab === 'chat') this.fitChatPane();
   }
 
   /** Height of the profile chat: it fills the window below the tabs, the message bar is visible without scrolling. */
@@ -493,7 +506,7 @@ export class ProfilClientComponent implements OnDestroy {
 
   /** Last day with a workout up to today (client workout dates). */
   get lastWorkoutDate(): Date | null {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     const past = (this.client?.workoutDates || [])
       .map((value) => this.safeDate(value))
       .filter((date): date is Date => !!date && this.startOfDay(date).getTime() <= today)
@@ -547,11 +560,12 @@ export class ProfilClientComponent implements OnDestroy {
     }
   }
 
-  /** The training program going on (else the nutrition one) and its week. */
-  get heroProgram(): { name: string; week: number; weeks: number } | null {
+  /** The program going on (training first): a nutrition plan alone shows with its own icon (fiche client 2026-12-29). */
+  get heroProgram(): { name: string; week: number; weeks: number; nutrition: boolean } | null {
+    const nutrition = !this.headerWorkout?.current;
     const current = this.headerWorkout?.current || this.headerNutrition?.current;
     if (!current) return null;
-    return { name: current.program.name, week: current.week, weeks: current.weeks };
+    return { name: current.program.name, week: current.week, weeks: current.weeks, nutrition };
   }
 
   /** The first weigh-in, else the weight given at onboarding. */
@@ -563,6 +577,106 @@ export class ProfilClientComponent implements OnDestroy {
 
   openProfilePanel(): void {
     this.profilePanelOpen = true;
+    this.loadListLastActivity();
+    // Fiche client lot B (2026-12-29): the signup answers are shown in the profile too (read with the
+    // questionnaires otherwise, which an assistant without « Questionnaires » never opens).
+    if (!this.signupAnswers && !this.checkinsLoaded) this.loadSignupAnswers();
+  }
+
+  private readonly clientSheets = inject(ClientSheetService);
+
+  /**
+   * Fiche client lot B (2026-12-29): « Suivi depuis le … », the client's local time and language, and his injuries and
+   * limits (the coach's text, else his signup answer), shown and written in the « Notes » card of the overview.
+   * Null while it is read, or if it could not be.
+   */
+  sheet: ClientSheet | null = null;
+
+  /** The injuries and limits, sent with a program asked to the AI. */
+  get limitsText(): string {
+    return (this.sheet?.limits?.text || '').trim();
+  }
+
+  /** Same hands as the private notes; an archived or former client is read only. */
+  get canEditLimits(): boolean {
+    return !!this.client && !this.clientArchived && !this.clientFormer && this.teamSpace.canEdit('NOTES');
+  }
+
+  /** The profile fields: the head coach only (an assistant is refused by the server), an active client. */
+  get canEditProfile(): boolean {
+    return !!this.client && !this.clientArchived && !this.clientFormer && !this.teamSpace.isTeamSpace() && !this.client?.demo;
+  }
+
+  private loadSheet(): void {
+    const clientId = this.clientId;
+    this.sheet = null;
+    if (!clientId) return;
+    this.clientSheets.sheet(clientId).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (sheet) => {
+        if (clientId !== this.clientId) return;
+        const coachDay = this.clientToday().getTime();
+        this.sheet = sheet;
+        if (this.clientToday().getTime() !== coachDay) this.refreshClientDay();
+      },
+      // An older server or a refusal: no « Blessures et limites » in the notes card.
+      error: () => undefined,
+    });
+  }
+
+  /** Written in the notes card: kept here for the program asked to the AI (null: cleared). */
+  onLimitsChanged(limits: ClientLimits | null): void {
+    this.sheet = { ...(this.sheet || { coachingSince: null, timeZone: null, language: null }), limits };
+  }
+
+  /** Fiche client D5 (2026-12-29): « Nutrition · Photos de progression », the parts off for this client; '' none. */
+  get hiddenSectionsText(): string {
+    const hidden = this.clientFormer ? [] : this.sheet?.hiddenSections || [];
+    const keys: Record<string, string> = {
+      NUTRITION: 'CLIENT_SECTION_NUTRITION', TASKS: 'CLIENT_SECTION_TASKS', PHOTOS: 'CLIENT_SECTION_PHOTOS',
+    };
+    return hidden.filter((s) => keys[s]).map((s) => this.translate.instant(keys[s])).join(' · ');
+  }
+
+  onSectionsSaved(hidden: ClientSection[]): void {
+    if (!this.sheet) return;
+    this.sheet = { ...this.sheet, hiddenSections: hidden };
+  }
+
+  /** The coach corrected the profile (lot B): the header, the weight card and the panel show it at once. */
+  onProfileSaved(saved: ClientProfileSaved): void {
+    if (!this.client || !saved) return;
+    this.client = { ...this.client, ...saved } as Client;
+    this.profileCache.forget('client', this.clientId);
+  }
+
+  private readonly coachDashboard = inject(CoachDashboardService);
+  private readonly chatUnread = inject(ChatUnreadService);
+
+  /** Unread messages by client (their own conversation), for the badge of « Envoyer un message ». */
+  private unreadByClient = new Map<string, number>();
+
+  /** Fiche client 2026-12-29: unread messages of this client on « Envoyer un message » (as Trainerize, Everfit). */
+  get clientUnread(): number {
+    return this.unreadByClient.get(this.clientId) || 0;
+  }
+
+  /** « Dernière activité » of the client list (fiche client 2026-12-29: the panel said another day than the list). */
+  listLastActivityAt: string | null = null;
+  private listLastActivityOf = '';
+
+  private loadListLastActivity(): void {
+    const clientId = this.clientId;
+    if (!clientId || this.listLastActivityOf === clientId) return;
+    this.listLastActivityOf = clientId;
+    this.listLastActivityAt = null;
+    this.coachDashboard.getClientStats([clientId]).subscribe({
+      next: (stats) => {
+        if (this.clientId !== clientId) return;
+        this.listLastActivityAt = stats.find((row) => row.clientId === clientId)?.lastActivityAt || null;
+      },
+      // The programs' own value stays (an assistant, an older server).
+      error: () => (this.listLastActivityOf = ''),
+    });
   }
 
   /** Both « Programmes » tabs (shared with the prefetch): what the header and the profile panel show. */
@@ -572,11 +686,11 @@ export class ProfilClientComponent implements OnDestroy {
     this.headerWorkout = this.programSchedule.overviewSnapshot('WORKOUT', clientId);
     this.headerNutrition = this.programSchedule.overviewSnapshot('NUTRITION', clientId);
     this.programSchedule.overview('WORKOUT', clientId).subscribe({
-      next: overview => { if (this.clientId === clientId) this.headerWorkout = overview; },
+      next: overview => { if (this.clientId === clientId) this.onHeaderOverview(() => (this.headerWorkout = overview)); },
       error: () => {},
     });
     this.programSchedule.overview('NUTRITION', clientId).subscribe({
-      next: overview => { if (this.clientId === clientId) this.headerNutrition = overview; },
+      next: overview => { if (this.clientId === clientId) this.onHeaderOverview(() => (this.headerNutrition = overview)); },
       error: () => {},
     });
   }
@@ -711,31 +825,6 @@ export class ProfilClientComponent implements OnDestroy {
   get currentWeight(): number | null {
     const items = this.bodyweightMeasurements;
     return items.length ? items[items.length - 1].value : null;
-  }
-
-  /** The way to the goal weight, for a loss as well as a gain (weight-goal.ts). */
-  get weightGoal(): WeightGoalProgress {
-    return weightGoalProgress(this.startWeight, this.currentWeight, this.clientTargetWeight);
-  }
-
-  /** Change since the first weigh-in (below 0: lost). */
-  get weightChange(): number | null {
-    return this.weightGoal.change;
-  }
-
-  get weightToGoal(): number | null {
-    return this.weightGoal.remaining;
-  }
-
-  get weightProgress(): number {
-    return this.weightGoal.percent;
-  }
-
-  get clientObjective(): string {
-    return (
-      clientObjectivesLabel(this.client as any, this.heroFr) ||
-      (this.clientTargetWeight ? `${this.heroFr ? 'Poids cible' : enOrAr('Goal weight')} ${this.formatWeight(this.clientTargetWeight)}` : '')
-    );
   }
 
   formatWeight(valueKg: number | null | undefined): string {
@@ -944,7 +1033,8 @@ export class ProfilClientComponent implements OnDestroy {
   applicationAnswers: SignupAnswers | null = null;
   private applicationEmail = '';
   private readonly websiteService = inject(WebsiteService);
-
+  /** The coach's colors in « Voir comme mon client », read again at each opening (2026-12-27). */
+  private readonly clientTheme = inject(ClientThemeService);
   preselectFormId: string | null = null;
   loadingScheduled = false;
   /** The automatic sends could not be read (the line above the list). */
@@ -1003,7 +1093,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private isToday(date: Date | null | undefined): boolean {
-    return !!date && this.isSameDate(date, this.startOfDay(new Date()));
+    return !!date && this.isSameDate(date, this.clientToday());
   }
 
   get todayWorkoutActivity(): WorkoutActivity | null {
@@ -1085,14 +1175,14 @@ export class ProfilClientComponent implements OnDestroy {
     });
     const value: NutritionMacroShares = {
       items: defs.map((def, index) => ({ ...def, percent: percents[index] })),
-      gradient: total ? `conic-gradient(${stops.join(', ')})` : 'light-dark(#e5e7eb, #33393d)',
+      gradient: total ? `conic-gradient(${stops.join(', ')})` : 'light-dark(#e5e7eb, #223455)',
     };
     this.macroSharesCache = { key, value };
     return value;
   }
 
   get latestWorkoutActivities(): WorkoutActivity[] {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     return this.workoutActivities
       .filter(activity =>
         activity.scheduledDate.getTime() <= today &&
@@ -1131,9 +1221,9 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private lastSevenDays<T extends { scheduledDate: Date }>(items: T[]): T[] {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     // By the calendar, not 6 × 24 h: a day can last 23 or 25 hours when the clocks change.
-    const fromDate = this.startOfDay(new Date());
+    const fromDate = this.clientToday();
     fromDate.setDate(fromDate.getDate() - 6);
     const from = fromDate.getTime();
     return items.filter(item => {
@@ -1159,7 +1249,7 @@ export class ProfilClientComponent implements OnDestroy {
    * only once something is reported (it is not over); « notLogged » is the days the « Non renseigné » filter shows.
    */
   get nutritionWeekSummary(): { logged: number; total: number; notLogged: number } {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     const days = this.lastSevenDays(this.nutritionActivities)
       .filter(activity => activity.scheduledDate.getTime() < today || activity.loggedMeals > 0 || activity.status !== 'IN_PROGRESS');
     const notLogged = days.filter(activity => activity.status === 'NOT_LOGGED').length;
@@ -1175,7 +1265,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   get latestNutritionActivities(): NutritionActivity[] {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     return this.nutritionActivities
       .filter(activity => activity.scheduledDate.getTime() <= today)
       .slice(0, 5);
@@ -1250,6 +1340,30 @@ export class ProfilClientComponent implements OnDestroy {
     private translate: TranslateService,
     private profileCache: ClientProfileCacheService,
   ) {
+    // The unread conversations, then whose they are (same reads as the dashboard's « Messages » card).
+    this.chatUnread.unreadCounts$
+      .pipe(
+        map((counts) => [...counts.entries()].filter(([, count]) => count > 0)),
+        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+        debounceTime(150),
+        switchMap((entries) => {
+          if (!entries.length) return of(new Map<string, number>());
+          const counts = new Map(entries);
+          return this.coachDashboard.getConversations(entries.map(([id]) => id)).pipe(
+            map((found) => {
+              const byClient = new Map<string, number>();
+              for (const conversation of found) {
+                if (conversation.group || !conversation.clientId) continue;
+                byClient.set(conversation.clientId, (byClient.get(conversation.clientId) || 0) + (counts.get(conversation.id) || 0));
+              }
+              return byClient;
+            }),
+            catchError(() => of(new Map<string, number>())),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((byClient) => (this.unreadByClient = byClient));
     // After an assignment or an « Annuler » (backlog-programmes.md A7): the programs shown are read again.
     this.programSchedule.changed$.pipe(takeUntilDestroyed()).subscribe(() => {
       this.loadDashboardPrograms();
@@ -1278,6 +1392,7 @@ export class ProfilClientComponent implements OnDestroy {
         tab = 'dashboard';
         setTimeout(() => this.openChatPanel());
       }
+      if (tab && !this.tabOpenInTeam(tab)) tab = 'dashboard';
       if (tab) {
         this.activeTab = tab;
         this.loadTabData(tab);
@@ -1452,6 +1567,7 @@ export class ProfilClientComponent implements OnDestroy {
     this.loadDashboardPrograms(false);
     this.loadTabData(this.activeTab);
     this.prefetchCheckins();
+    this.loadSheet();
   }
 
   private checkinsPrefetch?: ReturnType<typeof setTimeout>;
@@ -1688,7 +1804,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private extractTodaysWorkout(plans: any[]): TodaysWorkout | null {
-    const today = this.startOfDay(new Date());
+    const today = this.clientToday();
 
     for (const plan of this.sortPlansByStartDate(plans)) {
       const days = plan?.workoutDays || [];
@@ -1757,7 +1873,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private extractTodaysNutrition(plans: any[]): ActiveNutritionPlan | null {
-    const today = this.startOfDay(new Date());
+    const today = this.clientToday();
 
     for (const plan of this.sortPlansByStartDate(plans)) {
       const days = plan?.mealDays || [];
@@ -1843,6 +1959,46 @@ export class ProfilClientComponent implements OnDestroy {
     // « 2026-12-24 » is that day for the coach, wherever they are (not the day before west of London).
     const date = localDate(value);
     return date ? this.startOfDay(date) : null;
+  }
+
+  /**
+   * Fiche client 2026-12-29 (M4): « aujourd'hui » is the client's own calendar day (sent with the programs' overview,
+   * else from the time zone of the sheet), not the coach's: a client in Canada, in the evening in Tunisia, still has today's session to do. The
+   * coach's day while the sheet is read, or for an unknown zone.
+   */
+  private clientToday(): Date {
+    const now = new Date();
+    // The client's day as the server reads it (the « Programmes » overview, as in the app), else from their zone.
+    const serverDay = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.headerWorkout?.today || this.headerNutrition?.today || '');
+    if (serverDay) return new Date(Number(serverDay[1]), Number(serverDay[2]) - 1, Number(serverDay[3]));
+    const zone = this.sheet?.timeZone;
+    if (zone) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' })
+          .formatToParts(now);
+        const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+        const year = part('year');
+        const month = part('month');
+        const day = part('day');
+        if (year && month && day) return new Date(year, month - 1, day);
+      } catch {
+        // An unknown zone: the coach's day.
+      }
+    }
+    return this.startOfDay(now);
+  }
+
+  /** An overview arrived: when it says the client is on another day, today's session and meals are chosen again. */
+  private onHeaderOverview(set: () => void): void {
+    const before = this.clientToday().getTime();
+    set();
+    if (this.clientToday().getTime() !== before) this.refreshClientDay();
+  }
+
+  /** The sheet (and the client's time zone) arrived after the programs: today's session and meals are chosen again. */
+  private refreshClientDay(): void {
+    if (this.workoutDashboardLoaded) this.todaysWorkout = this.extractTodaysWorkout(this.assignedWorkoutPrograms);
+    if (this.nutritionDashboardLoaded) this.activeNutritionPlan = this.extractTodaysNutrition(this.assignedNutritionPrograms);
   }
 
   private startOfDay(date: Date): Date {
@@ -2104,7 +2260,7 @@ export class ProfilClientComponent implements OnDestroy {
     } as SignupAnswers;
   }
 
-  /** The signup answers (filled at onboarding), the last item of the list. */
+  /** The signup answers (filled at onboarding), the last item of the list (and in the profile panel). */
   private loadSignupAnswers(): void {
     const clientId = this.clientId;
     if (!clientId) return;
@@ -2682,13 +2838,37 @@ export class ProfilClientComponent implements OnDestroy {
     this.withdrawTarget = null;
   }
 
-  /** In the withdraw window: which check-in goes, « « Bilan hebdo », envoyé le 8 déc. » (withdrawn from its row). */
-  get withdrawLine(): string {
+  /** « 8 décembre »: the day in the windows' sentences (« déc. » would end in « déc.. » before their period). */
+  private longDay(value?: string | null): string {
+    const date = value ? new Date(value) : null;
+    if (!date || Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(intlLocale(this.currentLang, 'en-GB'), { day: 'numeric', month: 'long' });
+  }
+
+  /** The client's first name in the windows, « Votre client » without one. */
+  private get windowClient(): string {
+    return this.clientFirstName || this.translate.instant('CHECKIN_REMOVE.YOUR_CLIENT');
+  }
+
+  /** The withdraw window names the one that goes (2026-12-29): « Retirer « Bilan hebdo » ? ». */
+  get withdrawTitle(): string {
     const target = this.withdrawTarget;
-    if (!target || target === 'missed') return '';
+    if (!target) return '';
+    if (target === 'missed') {
+      return this.translate.instant('PROFILE_CHECKINS.WITHDRAW_ALL_TITLE', { count: this.withdrawableMissed.length });
+    }
     const title = target.formName || this.translate.instant('PROFILE_CHECKINS.UNNAMED_FORM');
-    const sent = this.shortDate(target.assignedAt);
-    return sent ? this.translate.instant('PROFILE_CHECKINS.WITHDRAW_WHAT', { title, date: sent }) : title;
+    return this.translate.instant('CHECKIN_REMOVE.WITHDRAW_TITLE', { title });
+  }
+
+  /** « Envoyé le 8 décembre. Sami ne le verra plus dans son application. » */
+  get withdrawText(): string {
+    const target = this.withdrawTarget;
+    if (!target) return '';
+    const client = this.windowClient;
+    if (target === 'missed') return this.translate.instant('CHECKIN_REMOVE.WITHDRAW_ALL_TEXT', { client });
+    const date = this.longDay(target.assignedAt);
+    return this.translate.instant(date ? 'CHECKIN_REMOVE.WITHDRAW_TEXT' : 'CHECKIN_REMOVE.WITHDRAW_TEXT_NO_DATE', { date, client });
   }
 
   confirmWithdraw(): void {
@@ -2847,32 +3027,26 @@ export class ProfilClientComponent implements OnDestroy {
     this.showProgramSelectionModal = true;
   }
 
-  /** {@code files}: « Voir comme mon client » on a file (audit PDF/Excel 2026-11-23, lot 3), the client's « Fichiers » tab. */
-  openClientPreview(section: 'workouts' | 'nutrition' = 'workouts', files = false): void {
+  /**
+   * « Voir comme mon client »: the client's app, read only, on his Home (as his app opens). {@code files}: from a
+   * file program (audit PDF/Excel 2026-11-23, lot 3), the client's « Fichiers » tab of that training or nutrition.
+   */
+  openClientPreview(section: ClientPreviewSection = 'home', files = false): void {
     this.clientPreviewFiles = files;
-    // The phone first: most clients use the app (2026-12-20); « Ordinateur » stays one click away.
-    this.clientPreviewDevice = 'mobile';
-    this.clientPreviewSection = section;
-    this.clientPreviewSidebarOpen = false;
+    this.clientPreviewStart = section;
     this.clientPreviewOpen = true;
     document.body.classList.add('client-preview-open');
+    this.clientTheme.refresh(); // the colors published since the last opening, without reloading the page
   }
 
   closeClientPreview(): void {
     this.clientPreviewOpen = false;
-    this.clientPreviewSidebarOpen = false;
     document.body.classList.remove('client-preview-open');
   }
 
-  setClientPreviewDevice(device: 'desktop' | 'mobile'): void {
-    this.clientPreviewDevice = device;
-    this.clientPreviewSidebarOpen = device === 'desktop';
-  }
-
-  setClientPreviewSection(section: ClientPreviewSection): void {
-    this.clientPreviewSection = section;
-    // As in the client app: the menu stays on a computer, the drawer closes on a phone.
-    if (this.clientPreviewDevice === 'mobile') this.clientPreviewSidebarOpen = false;
+  /** The parts turned off for this client (fiche client D5), none for a former client. */
+  get clientPreviewHidden(): ClientSection[] {
+    return this.clientFormer ? [] : this.sheet?.hiddenSections || [];
   }
 
   /** {@code start}: a start to propose (the first day of a gap, from the « Programmes » tab). */
@@ -3112,7 +3286,9 @@ export class ProfilClientComponent implements OnDestroy {
     this.aiWorkoutStartDate = this.clientWorkoutStartDate;
     const exampleClient = this.aiForExample;
     this.closeClientWorkoutCreateModal();
-    this.workoutAi?.open({ ...workoutPrefillFromClient(this.client), exampleClient });
+    // Fiche client lot B (2026-12-29): the client's injuries and limits go with the request (the AI avoids them).
+    const injuryOther = this.limitsText ? this.limitsText.slice(0, 300) : undefined;
+    this.workoutAi?.open({ ...workoutPrefillFromClient(this.client), ...(injuryOther ? { injuryOther } : {}), exampleClient });
   }
   private aiWorkoutStartDate = '';
   /** IA-51: opened from the "First steps" guide for the example client (its first AI program is free). */
@@ -3510,7 +3686,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   openCheckinModal() {
-    if (!this.canCoach()) return;
+    if (!this.canCoach() || this.trackingLocked) return;
     this.closeAllOverlays();
     this.assignType = 'CHECKIN';
     // The list of check-ins opens directly, « + Créer un nouveau check-in » on top (2026-12-09).
@@ -3590,27 +3766,34 @@ export class ProfilClientComponent implements OnDestroy {
     this.scheduledDeleteError = null;
   }
 
-  /** « Supprimer le check-in « Bilan de la semaine » ? »: the window names the one that goes. */
-  get scheduledDeleteTitle(): string {
-    const name = (this.selectedScheduledToDelete?.formTitle || '').trim();
-    if (!name) return this.tr('Delete this check-in?', 'Supprimer ce questionnaire ?');
-    return this.heroFr ? `Supprimer le questionnaire « ${name} » ?` : enOrAr(`Delete the check-in « ${name} »?`);
+  /**
+   * One name (2026-12-29): « Arrêter les envois » for a send that comes back, « Arrêter l'envoi » for a single one,
+   * « Retirer ce questionnaire » for one already sent: the link, the window's title and its red button.
+   */
+  stopActionKey(item: ClientScheduleItemDto | null | undefined): string {
+    if (item?.kind === 'ASSIGNED') return 'CHECKIN_REMOVE.WITHDRAW';
+    return this.isRepeating(item) ? 'CHECKIN_REMOVE.STOP' : 'CHECKIN_REMOVE.STOP_ONCE';
   }
 
-  /** A planned send stops every next one; a check-in already sent (due later) only leaves the client's list. */
+  /** « Arrêter les envois de « Bilan de la semaine » ? »: the window names the one that stops. */
+  get scheduledDeleteTitle(): string {
+    const item = this.selectedScheduledToDelete;
+    const title = (item?.formTitle || '').trim() || this.translate.instant('PROFILE_CHECKINS.UNNAMED_FORM');
+    const key = item?.kind === 'ASSIGNED' ? 'CHECKIN_REMOVE.WITHDRAW_TITLE'
+      : this.isRepeating(item) ? 'CHECKIN_REMOVE.STOP_TITLE' : 'CHECKIN_REMOVE.STOP_ONCE_TITLE';
+    return this.translate.instant(key, { title });
+  }
+
+  /** « Sami ne le recevra plus. Les questionnaires déjà envoyés restent. », « … ne le recevra pas le 12 décembre. » */
   get scheduledDeleteText(): string {
     const item = this.selectedScheduledToDelete;
+    const client = this.windowClient;
     if (item?.kind === 'ASSIGNED') {
-      const due = this.shortDate(item.dueAt);
-      if (due) {
-        return this.heroFr
-          ? `Le questionnaire à remplir pour le ${due} est retiré de la liste du client. Cela ne peut pas être annulé.`
-          : enOrAr(`The check-in due on ${due} is removed from the client's list. This can not be undone.`);
-      }
-      return this.tr('The check-in is removed from the client\'s list. This can not be undone.',
-        'Le questionnaire est retiré de la liste du client. Cela ne peut pas être annulé.');
+      const date = this.longDay(item.createdAt);
+      return this.translate.instant(date ? 'CHECKIN_REMOVE.WITHDRAW_TEXT' : 'CHECKIN_REMOVE.WITHDRAW_TEXT_NO_DATE', { date, client });
     }
-    return this.translate.instant('DELETE_SCHEDULED_CHECKIN_WARNING');
+    if (this.isRepeating(item)) return this.translate.instant('CHECKIN_REMOVE.STOP_TEXT', { client });
+    return this.translate.instant('CHECKIN_REMOVE.STOP_ONCE_TEXT', { client, date: this.longDay(item?.dueAt) });
   }
 
   confirmScheduledDelete(): void {
@@ -3647,7 +3830,7 @@ export class ProfilClientComponent implements OnDestroy {
           // refused with its own message.
           this.scheduledDeleteError = err?.error?.code === CHECKIN_HAS_ANSWERS && err?.error?.message
             ? err.error.message
-            : this.tr('Could not delete it. Try again.', 'La suppression a échoué. Réessayez.');
+            : this.translate.instant(item.kind === 'ASSIGNED' ? 'CHECKIN_REMOVE.WITHDRAW_FAILED' : 'CHECKIN_REMOVE.STOP_FAILED');
         }
       });
   }

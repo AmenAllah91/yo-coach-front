@@ -28,6 +28,9 @@ import { ToastService } from 'app/service/toast.service';
 import { WorkoutAiDialogComponent } from './workout-ai-dialog/workout-ai-dialog.component';
 import { AiQuotaComponent } from 'app/components/ai-quota/ai-quota.component';
 import { MAX_PROGRAM_WEEKS, WorkoutAiDraft, workoutDraftWeeks } from 'app/service/workout-ai.service';
+import { YoMateService } from 'app/service/yomate.service';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
+import { TeamSpaceService } from 'app/service/team-space.service';
 
 import { ProgramPdfService } from '@shared/program-pdf/program-pdf.service';
 import { offerToAssign } from '@shared/created-to-assign';
@@ -43,10 +46,12 @@ import { TeamLibraryService } from 'app/service/team-library.service';
 import { TemplatePreviewComponent } from './template-preview/template-preview.component';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 import { LibraryCopiesSplit, libraryCopiesSplit } from './create-workout/library-copies';
+import { goBackInApp } from '../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 @Component({
   selector: 'app-program-library',
   standalone: true,
-  imports: [FileDropDirective, RouterLink, IfFeatureOnDirective, WriteActionDirective, EmptyStateComponent, ProgramFileViewerComponent,
+  imports: [PaginationComponent, FileDropDirective, RouterLink, IfFeatureOnDirective, WriteActionDirective, EmptyStateComponent, ProgramFileViewerComponent,
     CommonModule,
     FormsModule,
     FeatherModule,
@@ -203,7 +208,7 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/coach-dashboard');
   }
 
   ngOnInit() {
@@ -650,7 +655,33 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
       this.openWorkoutCreateModal();
       return;
     }
+    // 2026-12-29 (the user): PDF / Excel off = no window of choice, even for Fenko: straight to the name of the program;
+    // Fenko stays in the editor (its round button, there as soon as the program is created).
+    if (!this.workoutFileEnabled) {
+      this.openWorkoutCreateModal();
+      return;
+    }
     this.showCreateTypeModal = true;
+  }
+
+  private readonly yomate = inject(YoMateService);
+  private readonly featureSwitches = inject(FeatureSwitchService);
+  private readonly teamSpace = inject(TeamSpaceService);
+
+  /** Fenko is offered here (like its button and its chat): switched on, the account's owner, not a team's space. */
+  get fenkoHere(): boolean {
+    return !this.teamSpace.isTeamSpace() && this.featureSwitches.isOn('ai.yomate') && this.yomate.available();
+  }
+
+  /**
+   * « Créer avec Fenko » (2026-12-29): Fenko's small window opens with a sentence begun (the coach's usual length of a
+   * program), which the coach finishes in a few words; nothing is sent (nor paid) before the coach sends it.
+   */
+  createWithFenko(): void {
+    this.showCreateTypeModal = false;
+    const weeks = this.coachSettingsService.getProgramWeeks();
+    const key = weeks === 1 ? 'YOMATE.SUGGEST_CREATE_PROGRAM_ONE' : 'YOMATE.SUGGEST_CREATE_PROGRAM';
+    this.yomate.openChat(this.translate.instant(key, { weeks }));
   }
 
   /** IA-33: the AI program (questions in a dialog, then the editor opens with the draft, nothing saved). */
@@ -1320,10 +1351,6 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
       this.currentPage++;
       this.applyProgramFilters();
     }
-  }
-
-  get pagesArray(): number[] {
-    return Array.from({ length: this.totalPages }, (_, index) => index);
   }
 
   onPageChange(page: number) {

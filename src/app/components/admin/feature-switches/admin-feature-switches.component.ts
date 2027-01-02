@@ -12,6 +12,7 @@ import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-
 import { ToastService } from 'app/service/toast.service';
 import { TranslateService } from '@ngx-translate/core';
 import { AiBudgetCardComponent } from './ai-budget-card.component';
+import { FenkoCostCardComponent } from './fenko-cost-card.component';
 
 /** i18n key of a switch's name and of what disappears when it is off. */
 export function switchKey(code: FeatureSwitchCode): string {
@@ -25,7 +26,7 @@ export function switchKey(code: FeatureSwitchCode): string {
 @Component({
   selector: 'app-admin-feature-switches',
   standalone: true,
-  imports: [CommonModule, TranslateModule, FeatherModule, AiBudgetCardComponent],
+  imports: [CommonModule, TranslateModule, FeatherModule, AiBudgetCardComponent, FenkoCostCardComponent],
   templateUrl: './admin-feature-switches.component.html',
   styleUrl: './admin-feature-switches.component.scss',
 })

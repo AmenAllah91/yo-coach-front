@@ -39,6 +39,13 @@ const ME_KEY = 'yc.teamMe';
  * every tab, so a space opened in another tab must not move the calls of this one into it. undefined = not read yet.
  */
 let tabOwnerId: string | null | undefined;
+/**
+ * Équipe 2026-12-29: what this tab keeps of ONE space (sessionStorage survives the reload that opens another space):
+ * the lists read earlier (nutrition plans), the place in the calendar. Forgotten when the tab works in another space,
+ * so that a page never shows the previous space's data, even for a moment. TAB_SPACE_KEY: the space they belong to.
+ */
+const TAB_SPACE_KEY = 'yc.tabSpace';
+export const SPACE_SESSION_PREFIXES = ['yo-coach:nutrition-plans:', 'yo-coach.calendar-place'];
 /** Roles never carried into a head coach's space (same list as the server's TeamAccessFilter). */
 const DROPPED_ROLES = ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_SUPPORT', 'ROLE_FINANCE', 'ROLE_CLIENT', 'ROLE_GYM_ADMIN'];
 
@@ -61,6 +68,11 @@ export class TeamSpaceService {
   });
   /** /api/team/me already read during this visit. */
   loaded = false;
+  /**
+   * Équipe 2026-12-29: the signed-in person's name after a change in « Mon compte » (null until then). The menu shows
+   * it at once; the sign-in token keeps the old name until it is renewed.
+   */
+  readonly accountName = signal<string | null>(null);
 
   isTeamSpace(): boolean {
     return !!this.ownerId();
@@ -90,7 +102,11 @@ export class TeamSpaceService {
     }
   }
 
-  /** Opens a space. The whole app loads again, so nothing read in the other space stays in memory. */
+  /**
+   * Opens a space. The whole app loads again, so nothing read in the other space stays in memory; what the tab keeps
+   * of the other space goes too (forgetOtherSpaceData), and the settings kept in the browser are per space
+   * (CoachSettingsService).
+   */
   open(ownerId: string | null, path = '/clients'): void {
     tabOwnerId = ownerId;
     try {
@@ -99,7 +115,28 @@ export class TeamSpaceService {
     } catch {
       /* ignore */
     }
+    TeamSpaceService.forgetOtherSpaceData(ownerId);
+    // Équipe 2026-12-29: « Précédent » of the browser may bring this page back as it was (back-forward cache), with
+    // the other space's data on screen: it loads again instead, in the space now chosen.
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) window.location.reload();
+    }, { once: true });
     window.location.assign(path);
+  }
+
+  /** What this tab keeps of another space (see SPACE_SESSION_PREFIXES) is forgotten; nothing when it is the same space. */
+  static forgetOtherSpaceData(ownerId: string | null): void {
+    try {
+      const space = ownerId ?? '';
+      if (sessionStorage.getItem(TAB_SPACE_KEY) === space) return;
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const key = sessionStorage.key(i);
+        if (key && SPACE_SESSION_PREFIXES.some((prefix) => key.startsWith(prefix))) sessionStorage.removeItem(key);
+      }
+      sessionStorage.setItem(TAB_SPACE_KEY, space);
+    } catch {
+      /* storage unavailable: nothing kept */
+    }
   }
 
   /** Sign-out: the next account starts in its own space. */
@@ -115,7 +152,11 @@ export class TeamSpaceService {
 
   /** The space of this tab (see tabOwnerId): the one kept in the browser when the page loaded, or opened since. */
   static storedOwnerId(): string | null {
-    if (tabOwnerId === undefined) tabOwnerId = TeamSpaceService.readStoredOwnerId();
+    if (tabOwnerId === undefined) {
+      tabOwnerId = TeamSpaceService.readStoredOwnerId();
+      // The space may have been changed by another tab since this one kept its data (one choice per browser).
+      TeamSpaceService.forgetOtherSpaceData(tabOwnerId);
+    }
     return tabOwnerId;
   }
 
