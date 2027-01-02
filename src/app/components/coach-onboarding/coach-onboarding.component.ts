@@ -49,6 +49,7 @@ export class CoachOnboardingComponent implements OnInit {
     this.detectedTimezone = (ONBOARDING_TIMEZONES as readonly string[]).includes(browserTimezone) ? browserTimezone : '';
     this.detectedCountry = this.detectCountry(browserTimezone);
     this.locationForm = this.fb.group({ country: [this.detectedCountry, Validators.required], timezone: [this.detectedTimezone, Validators.required], language: [this.languageService.languageCodeToName(this.languageService.getCurrentLanguage()), Validators.required] });
+    // 2027-01-02: « Distance » no longer asked (read nowhere); the server still needs it: km, or miles for the US / UK.
     this.unitsForm = this.fb.group({ weightUnit: ['kg', Validators.required], distanceUnit: ['km', Validators.required], measurementUnit: ['cm', Validators.required] });
   }
 
@@ -64,7 +65,7 @@ export class CoachOnboardingComponent implements OnInit {
   select(field: string, value: string): void { this.businessForm.get(field)?.setValue(value); this.businessForm.get(field)?.markAsTouched(); this.businessForm.updateValueAndValidity(); }
   toggleMulti(field: 'coachRoles' | 'coachingModes', value: string): void { const control = this.businessForm.get(field); const values = new Set<string>(control?.value || []); values.has(value) ? values.delete(value) : values.add(value); control?.setValue([...values]); control?.markAsTouched(); this.businessForm.updateValueAndValidity(); }
   isSelected(field: string, value: string): boolean { const current = this.businessForm.get(field)?.value; return Array.isArray(current) ? current.includes(value) : current === value; }
-  selectUnit(field: 'weightUnit' | 'distanceUnit' | 'measurementUnit', value: string): void { this.unitsForm.get(field)?.setValue(value); this.unitsForm.markAsDirty(); }
+  selectUnit(field: 'weightUnit' | 'measurementUnit', value: string): void { this.unitsForm.get(field)?.setValue(value); this.unitsForm.markAsDirty(); }
   continue(): void {
     this.submitError = ''; this.currentForm.markAllAsTouched(); this.currentForm.updateValueAndValidity(); if (this.currentForm.invalid || this.saving) return;
     this.saving = true; const step = this.activeStepIndex === 0 ? 'business-goals' : this.activeStepIndex === 1 ? 'location-timezone' : 'units';
