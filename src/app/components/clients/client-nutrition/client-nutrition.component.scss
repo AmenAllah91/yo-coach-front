@@ -443,6 +443,24 @@
       font-weight: 700;
     }
   }
+
+  // Left out of a « modified » meal by the client (2027-01-02).
+  &__not-eaten {
+    font-size: 12px;
+    font-weight: 700;
+    color: #d97706;
+  }
+
+  &.is-not-eaten {
+    .food-row__image {
+      opacity: 0.45;
+    }
+
+    .food-row__name strong {
+      color: var(--yc-text-hint);
+      text-decoration: line-through;
+    }
+  }
 }
 
 .swap-btn {
@@ -743,6 +761,100 @@
   &__note {
     background: light-dark(#f6f8fa, #101829);
     font-size: 14.5px;
+  }
+}
+
+// « Modifié » ticked off food by food (2027-01-02): each food ticked, the client unticks what he did not eat.
+.report__hint {
+  margin: -4px 0 0;
+  font-size: 12.5px;
+  color: var(--yc-text-secondary);
+}
+
+.report__none {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--yc-error);
+}
+
+.report-foods {
+  // The sheet scrolls: the list keeps its height (it was squeezed and cut in the column).
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--yc-border);
+  border-radius: 12px;
+  background: var(--yc-surface);
+  overflow: hidden;
+}
+
+.report-food {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid light-dark(#eff1f4, #213352);
+  background: transparent;
+  color: var(--yc-text-primary);
+  text-align: start;
+  cursor: pointer;
+
+  &:first-child {
+    border-top: 0;
+  }
+
+  &__box {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1.5px solid var(--yc-primary);
+    background: var(--yc-primary);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    i-feather {
+      width: 15px;
+      height: 15px;
+    }
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--yc-text-secondary);
+    white-space: pre-wrap;
+
+    strong {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--yc-text-primary);
+    }
+  }
+
+  &__kcal {
+    flex: none;
+    font-size: 12.5px;
+    color: var(--yc-text-secondary);
+  }
+
+  &.is-left-out {
+    .report-food__box {
+      border-color: var(--yc-border);
+      background: var(--yc-surface);
+    }
+
+    .report-food__name strong,
+    .report-food__kcal {
+      color: var(--yc-text-hint);
+      text-decoration: line-through;
+    }
   }
 }
 

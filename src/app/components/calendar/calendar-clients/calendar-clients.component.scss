@@ -3399,6 +3399,12 @@ button:focus-visible {
   font-size: 12px;
 }
 
+/* 2027-01-02: foods of a « modified » meal the client did not eat. */
+.dp-meal__not-eaten {
+  color: light-dark(#b45309, #f0b45a);
+  font-weight: 600;
+}
+
 /* Nothing planned that day: add a workout or a nutrition day. */
 .dp-adds {
   display: flex;

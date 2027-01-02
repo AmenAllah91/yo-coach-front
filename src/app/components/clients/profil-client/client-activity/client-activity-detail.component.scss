@@ -24,6 +24,9 @@
 .nutrition-report__eaten em { font-style:normal; font-weight:400; }
 .nutrition-report__eaten-hint { margin:6px 0 0; color:light-dark(#8192a6, #9299a1); font-size:10.5px; }
 .nutrition-meal__swapped { display:block; color:light-dark(#b45309, #f0b45a) !important; font-size:10px !important; font-weight:600 !important; text-transform:none !important; }
+/* 2027-01-02 : aliment d'un repas « Modifié » que le client n'a pas mangé (coché aliment par aliment). */
+.nutrition-meal__content li.is-not-eaten { color:light-dark(#98a2b3, #6b7a90); text-decoration:line-through; }
+.nutrition-meal__not-eaten { display:block; color:light-dark(#b45309, #f0b45a) !important; font-size:10px !important; font-weight:700 !important; text-transform:none !important; text-decoration:none; }
 
 /* 2026-12-30 : « Répondre » sous ce que le client a écrit (comme le panneau du jour du calendrier). */
 .activity-reply { flex:none; align-self:flex-start; display:inline-flex; align-items:center; gap:5px; margin-inline-start:auto; padding:4px 10px; border:1px solid transparent; border-radius:999px; background:none; color:light-dark(#1f87b3, #5cc2ee); font-size:12px; font-weight:700; line-height:1.2; cursor:pointer; transition:background .15s ease, border-color .15s ease; }

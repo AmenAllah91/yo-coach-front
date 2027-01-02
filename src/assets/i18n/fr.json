@@ -1849,6 +1849,8 @@
   "PROGRAM_TRACKING_WORKOUTS": "Séances",
   "PROGRAM_TRACKING_NUTRITION": "Nutrition",
   "MEAL_PHOTO_SENT": "Photo envoyée",
+  "MEAL_FOOD_NOT_EATEN": "Pas mangé",
+  "MEAL_NOT_EATEN_LIST": "Pas mangé : {{foods}}",
   "MEAL_PHOTO": "Photo du repas",
   "NO_ACTIVITY": "Aucune activité",
   "COMPLETION_MODE": "Mode de réalisation",

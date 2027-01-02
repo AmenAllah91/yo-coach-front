@@ -1850,6 +1850,8 @@
   "PROGRAM_TRACKING_WORKOUTS": "الحصص التدريبية",
   "PROGRAM_TRACKING_NUTRITION": "التغذية",
   "MEAL_PHOTO_SENT": "تم إرسال الصورة",
+  "MEAL_FOOD_NOT_EATEN": "لم يُؤكل",
+  "MEAL_NOT_EATEN_LIST": "لم يُؤكل: {{foods}}",
   "MEAL_PHOTO": "صورة الوجبة",
   "NO_ACTIVITY": "لا يوجد نشاط",
   "COMPLETION_MODE": "طريقة الإنجاز",
