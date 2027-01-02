@@ -92,9 +92,19 @@ export class ActivityListComponent implements OnDestroy {
     private cdr: ChangeDetectorRef,
   ) {}
 
-  /** Plain click on a workout or nutrition day: its detail over the feed (Ctrl/middle click still opens the profile). */
+  /**
+   * Plain click on a workout or nutrition day: its detail over the feed, closing it comes back to the feed (Ctrl/middle
+   * click still opens the profile). 2027-01-02: the client's name or photo opens their profile, only when the coach
+   * clicks them (« Fiche client » in the detail too).
+   */
   openRow(event: MouseEvent, row: ActivityRow): void {
-    if (this.embedded || !row.opensDetail || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (this.embedded || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if ((event.target as Element | null)?.closest?.('.to-profile')) {
+      event.preventDefault();
+      void this.router.navigate(['/clients/profil-client', row.activity.clientId]);
+      return;
+    }
+    if (!row.opensDetail) return;
     event.preventDefault();
     const activity = row.activity;
     const part = activity.category === 'WORKOUT' ? 'workouts' : 'nutrition';
