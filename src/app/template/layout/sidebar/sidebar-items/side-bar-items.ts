@@ -26,6 +26,8 @@ const adminItems: RouteInfo[] = [
   adminPage('/admin/invitations', 'ADMIN_COACH_INVITES', 'gift', SUPPORT),
   adminPage('/users', 'USERS_MANAGEMENT', 'list', ADMINS),
   adminSection('ADMIN_MENU_TO_HANDLE', SUPPORT),
+  // « Support YoCoach » (2027-01-02): its badge counts the requests nobody took yet.
+  adminPage('/admin/support', 'ADMIN_SUPPORT.MENU', 'life-buoy', SUPPORT),
   adminPage('/admin/chat-reports', 'ADMIN_CHAT_REPORTS', 'flag', SUPPORT),
   adminPage('/admin/feedback', 'ADMIN_APP_FEEDBACK', 'message-circle', SUPPORT),
   adminPage('/admin/emails', 'ADMIN_MENU_EMAILS', 'mail', ADMINS),

@@ -162,6 +162,13 @@ export class ChatWebsocketService {
     this.subscribeTrackedTopics();
   }
 
+  /** Stops a topic of {@link subscribeToTopic} (« Support »: the thread of the request the team has open). */
+  unsubscribeFromTopic(destination: string): void {
+    this.topicHandlers.delete(destination);
+    this.topicSubscriptions.get(destination)?.unsubscribe();
+    this.topicSubscriptions.delete(destination);
+  }
+
   private subscribeTrackedTopics(): void {
     if (!this.stompClient?.connected) return;
     for (const [destination, handler] of this.topicHandlers) {

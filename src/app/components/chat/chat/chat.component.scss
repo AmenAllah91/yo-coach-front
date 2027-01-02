@@ -4117,3 +4117,29 @@
   box-shadow: none;
   color: #fff;
 }
+
+/* « Support YoCoach » (2027-01-02): the row pinned on top of the coach's conversations. */
+button.chat-item--support {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid light-dark(#f3f4f6, #213049);
+  background: light-dark(#f5fbfe, #12243a);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  align-items: center;
+}
+button.chat-item--support:hover { background: light-dark(#eaf6fd, #173450); }
+.chat-avatar--support { display: flex; }
+.chat-avatar--support img { width: 100%; height: 100%; object-fit: contain; }
+.chat-item__support-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  margin-inline-start: auto;
+  border-radius: 999px;
+  background: #18aae8;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
