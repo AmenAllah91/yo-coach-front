@@ -22,6 +22,10 @@
 
 .avatar { @include avatar; position: relative; overflow: visible; img { border-radius: 50%; } }
 
+/* The client's name and photo open their profile (2027-01-02); the rest of the row opens the activity. */
+.client-name.to-profile:hover { text-decoration: underline; text-underline-offset: 2px; }
+.avatar.to-profile:hover { box-shadow: 0 0 0 2px light-dark(#cfe4f2, #2a4868); }
+
 .category {
   position: absolute; inset-inline-end: -4px; bottom: -4px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center;
   border: 2px solid light-dark(#fff, #1f2e45); background: #64748b; color: #fff;
