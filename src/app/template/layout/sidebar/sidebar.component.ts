@@ -145,14 +145,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   async ngOnInit() {
     this.setExpanded(this.isDesktop && this.readPinnedPreference());
     this.roles = await this.authService.extractRoles();
-    // Team of coaches (TEAM-10): in a head coach's space the account works as his assistant.
-    this.userRoleKey = this.teamSpace.isTeamSpace()
-      ? 'COACH_TEAM_ROLE_ASSISTANT'
-      : this.roles.includes('ROLE_COACH')
-      ? 'COACH'
-      : this.roles.some((role) => ADMIN_ROLES.includes(role))
-        ? 'ADMIN'
-        : 'CLIENT';
+    this.userRoleKey = SidebarComponent.roleLabelKey(this.roles, this.teamSpace.isTeamSpace());
 
     this.initializeSidebar();
     if (this.roles.includes('ROLE_COACH')) {
@@ -439,6 +432,21 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     this.activeItem = matchedItem;
     this.activeSubItem = matchedSub;
+  }
+
+  /**
+   * The role under the account's name. Team of coaches (TEAM-10): in a head coach's space the account works as his
+   * assistant. 2027-01-02: a Support or Finance account (no coach, admin nor client role) read « Client » and loaded a
+   * coach it does not have; it reads « Support » / « Finance » now.
+   */
+  static roleLabelKey(roles: string[], teamSpace: boolean): string {
+    if (teamSpace) return 'COACH_TEAM_ROLE_ASSISTANT';
+    if (roles.includes('ROLE_COACH')) return 'COACH';
+    if (roles.some((role) => ADMIN_ROLES.includes(role))) return 'ADMIN';
+    if (roles.includes('ROLE_CLIENT')) return 'CLIENT';
+    if (roles.includes('ROLE_SUPPORT')) return 'STAFF_SUPPORT';
+    if (roles.includes('ROLE_FINANCE')) return 'STAFF_FINANCE';
+    return 'CLIENT';
   }
 
   /**
