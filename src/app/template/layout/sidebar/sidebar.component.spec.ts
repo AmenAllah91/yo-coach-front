@@ -249,3 +249,19 @@ describe('SidebarComponent admin menu in sections (2027-01-02)', () => {
     expect(kept).toEqual(['B', 'b']);
   });
 });
+
+describe('SidebarComponent role under the name (2027-01-02)', () => {
+  it('says « Support » / « Finance » for those accounts instead of « Client »', () => {
+    expect(SidebarComponent.roleLabelKey(['ROLE_SUPPORT', 'offline_access'], false)).toBe('STAFF_SUPPORT');
+    expect(SidebarComponent.roleLabelKey(['ROLE_FINANCE'], false)).toBe('STAFF_FINANCE');
+  });
+
+  it('keeps the other accounts as they were', () => {
+    expect(SidebarComponent.roleLabelKey(['ROLE_COACH', 'ROLE_SUPPORT'], false)).toBe('COACH');
+    expect(SidebarComponent.roleLabelKey(['ROLE_ADMIN', 'ROLE_CLIENT'], false)).toBe('ADMIN');
+    expect(SidebarComponent.roleLabelKey(['ROLE_CLIENT', 'ROLE_FINANCE'], false)).toBe('CLIENT');
+    expect(SidebarComponent.roleLabelKey(['ROLE_CLIENT'], false)).toBe('CLIENT');
+    expect(SidebarComponent.roleLabelKey(['ROLE_COACH'], true)).toBe('COACH_TEAM_ROLE_ASSISTANT');
+    expect(SidebarComponent.roleLabelKey([], false)).toBe('CLIENT');
+  });
+});
