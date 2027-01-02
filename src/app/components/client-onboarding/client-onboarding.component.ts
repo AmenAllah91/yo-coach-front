@@ -89,6 +89,7 @@ export class ClientOnboardingComponent implements OnInit {
     const locale = String(navigator.language || '').toUpperCase();
     const imperial = locale.endsWith('-US');
     const miles = imperial || locale.endsWith('-GB');
+    // 2027-01-02: « Distance » no longer asked (read nowhere); the server still needs it: km, or miles for the US / UK.
     this.unitsForm = fb.group({ weightUnit: [imperial ? 'lbs' : 'kg', Validators.required], distanceUnit: [miles ? 'miles' : 'km', Validators.required], measurementUnit: [imperial ? 'in' : 'cm', Validators.required] });
     this.weightEntryUnit = imperial ? 'lbs' : 'kg';
   }
