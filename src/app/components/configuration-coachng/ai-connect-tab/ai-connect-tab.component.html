@@ -58,7 +58,7 @@
       <p *ngIf="saveError" class="save-error" role="alert">{{ 'AI_CONNECT.SAVE_ERROR' | translate }}</p>
     </div>
 
-    <!-- The address, the client ID and this month's count -->
+    <!-- The address and this month's count (2026-12-30: no client ID to type any more) -->
     <div class="settings-card card-body">
       <div class="field">
         <label class="field-label" for="ai-connect-url">{{ 'AI_CONNECT.ADDRESS' | translate }}</label>
@@ -66,16 +66,6 @@
           <input id="ai-connect-url" class="url-input" type="text" readonly dir="ltr" [value]="s.url" (focus)="$any($event.target).select()" />
           <button type="button" class="btn btn--accent" (click)="copyUrl()">
             <i-feather [name]="copied ? 'check' : 'copy'"></i-feather>{{ (copied ? 'AI_CONNECT.COPIED' : 'AI_CONNECT.COPY') | translate }}
-          </button>
-        </div>
-      </div>
-
-      <div class="field">
-        <label class="field-label" for="ai-connect-client-id">{{ 'AI_CONNECT.CLIENT_ID_LABEL' | translate }}</label>
-        <div class="url-row">
-          <input id="ai-connect-client-id" class="url-input" type="text" readonly dir="ltr" [value]="clientId" (focus)="$any($event.target).select()" />
-          <button type="button" class="btn btn--outline copy-id-button" (click)="copyClientId()">
-            <i-feather [name]="idCopied ? 'check' : 'copy'"></i-feather>{{ (idCopied ? 'AI_CONNECT.ID_COPIED' : 'AI_CONNECT.COPY_ID') | translate }}
           </button>
         </div>
       </div>
@@ -100,8 +90,7 @@
           <li>{{ 'AI_CONNECT.CHATGPT_STEP_1' | translate }}</li>
           <li>{{ 'AI_CONNECT.CHATGPT_STEP_2' | translate }}</li>
           <li>{{ 'AI_CONNECT.CHATGPT_STEP_3' | translate }}</li>
-          <li>{{ 'AI_CONNECT.CHATGPT_STEP_4' | translate: { clientId: clientId } }}</li>
-          <li>{{ 'AI_CONNECT.CHATGPT_STEP_5' | translate }}</li>
+          <li>{{ 'AI_CONNECT.CHATGPT_STEP_4' | translate }}</li>
         </ol>
       </div>
       <div class="settings-card card-body">
@@ -109,8 +98,7 @@
         <ol class="steps">
           <li>{{ 'AI_CONNECT.CLAUDE_STEP_1' | translate }}</li>
           <li>{{ 'AI_CONNECT.CLAUDE_STEP_2' | translate }}</li>
-          <li>{{ 'AI_CONNECT.CLAUDE_STEP_3' | translate: { clientId: clientId } }}</li>
-          <li>{{ 'AI_CONNECT.CLAUDE_STEP_4' | translate }}</li>
+          <li>{{ 'AI_CONNECT.CLAUDE_STEP_3' | translate }}</li>
         </ol>
       </div>
     </div>
